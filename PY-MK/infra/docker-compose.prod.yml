@@ -24,6 +24,8 @@ services:
       - "443:443/udp"  # HTTP/3
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Sitios extra que se activan en la VM, p. ej. el staging (sitios/README.md).
+      - ./sitios:/etc/caddy/sitios:ro
       - caddy_data:/data
       - caddy_config:/config
     environment:
