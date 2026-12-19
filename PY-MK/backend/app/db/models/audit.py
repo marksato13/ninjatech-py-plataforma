@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.time_utils import utcnow
@@ -46,3 +46,29 @@ class Audit(Base):
 
     client = relationship("Client")
     lead_auditor = relationship("User", foreign_keys=[lead_auditor_id])
+
+
+class AuditProgramItem(Base):
+    """26-P2: una prueba del programa de trabajo, sobre un objetivo COBIT 2019.
+
+    El resultado empieza en `not_tested`; `tested_at` se fija al registrarlo.
+    La madurez (0-5) es la del objetivo según la prueba.
+    """
+
+    __tablename__ = "audit_program_items"
+    __table_args__ = (
+        CheckConstraint("maturity_level IS NULL OR (maturity_level >= 0 AND maturity_level <= 5)",
+                        name="ck_audit_program_maturity"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    audit_id: Mapped[int] = mapped_column(ForeignKey("audits.id", ondelete="CASCADE"), nullable=False, index=True)
+    objective_code: Mapped[str] = mapped_column(String(10), nullable=False)
+    procedure: Mapped[str] = mapped_column(Text, nullable=False)
+    assigned_to: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    result: Mapped[str] = mapped_column(String(30), nullable=False, default="not_tested", server_default="not_tested")
+    maturity_level: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    tested_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)

@@ -13,7 +13,7 @@ from __future__ import annotations
 from sqlalchemy import Select, or_, select
 from sqlalchemy.orm import Session
 
-from app.db.models.audit import Audit
+from app.db.models.audit import Audit, AuditProgramItem
 from app.db.models.client import Client
 from app.db.models.client_profile import ClientProfile
 from app.db.models.client_site import ClientSite
@@ -38,7 +38,11 @@ def trabajo_por_cliente(user_id: int) -> dict[str, Select]:
         "orden": select(WorkOrder.client_id).where(WorkOrder.assigned_to == user_id),
         "ticket": select(SupportTicket.client_id).where(SupportTicket.assigned_to == user_id),
         "revision": select(SecurityReview.client_id).where(SecurityReview.reviewer_user_id == user_id),
-        "auditoria": select(Audit.client_id).where(Audit.lead_auditor_id == user_id),
+        # Auditor líder del encargo o, desde 26-P2, con pruebas asignadas en su programa.
+        "auditoria": select(Audit.client_id).where(or_(
+            Audit.lead_auditor_id == user_id,
+            Audit.id.in_(select(AuditProgramItem.audit_id).where(AuditProgramItem.assigned_to == user_id)),
+        )),
     }
 
 
