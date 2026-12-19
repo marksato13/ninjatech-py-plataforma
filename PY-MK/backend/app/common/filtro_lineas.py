@@ -97,6 +97,7 @@ POR_PADRE: dict[str, tuple[str, str]] = {
     "report_runs": ("report_id", "reports"),
     "risk_assets": ("client_id", "clients"),
     "risks": ("client_id", "clients"),
+    "risk_controls": ("risk_id", "risks"),
     "security_reviews": ("client_id", "clients"),
     "review_attachments": ("review_id", "security_reviews"),
     "review_checklist_items": ("review_id", "security_reviews"),
