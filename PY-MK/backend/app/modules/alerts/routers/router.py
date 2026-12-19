@@ -2,7 +2,7 @@ import asyncio
 import logging
 from datetime import date, datetime, timedelta
 
-from app.common.alcance import condicion_equipos, limitar
+from app.common.alcance import clientes_visibles, condicion_equipos, limitar
 from app.core.time_utils import utcnow
 
 from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
@@ -16,7 +16,9 @@ from app.common.modulos_persona import apagados, permite_destino
 from app.core.modulos import POR_ALERTA
 from app.common.deps.auth import CurrentUser, get_current_user, require_roles
 from app.common.deps.database import get_db
+from app.db.models.client import Client
 from app.db.models.client_site import ClientSite
+from app.db.models.risk import Risk
 from app.db.models.device import Device
 from app.db.models.enums import (
     CertificationStatus, FindingSeverity, FindingStatus, RoleCode, SkillStatus, TicketStatus, UserStatus,
@@ -125,6 +127,7 @@ def compute_active_alerts(
     )
 
     alerts.extend(_work_alerts(db, user, client_id, (now - timedelta(hours=5)).date()))
+    alerts.extend(_risk_review_alerts(db, user, client_id, (now - timedelta(hours=5)).date()))
     if client_id is None and de_persona(db, user).modulos["training"].level in ("read", "write"):
         alerts.extend(_certificate_alerts(db, user, now))
         alerts.extend(_review_alerts(db, user, now))
@@ -256,6 +259,26 @@ def _work_alerts(db: Session, user: CurrentUser, client_id: int | None, today: d
                                     entity_type="work_order", entity_id=order.id, line_id=line,
                                     message=f"Orden {order.number} sin responsable.", created_at=order.created_at))
     return alerts
+
+
+def _risk_review_alerts(db: Session, user: CurrentUser, client_id: int | None, today: date) -> list[AlertItem]:
+    """25-P3 · regla 4: riesgo abierto cuya fecha de revisión ya pasó (día de Lima)."""
+    if user.role not in (RoleCode.SUPER_ADMIN.value, RoleCode.ADMIN.value, RoleCode.COLLABORATOR.value):
+        return []
+    if not permite_destino(db, user, "risks"):
+        return []
+    stmt = (select(Risk).join(Client, Client.id == Risk.client_id)
+            .where(Client.id.in_(clientes_visibles(user)), Risk.review_date.is_not(None),
+                   Risk.review_date < today, Risk.status != "closed")
+            .order_by(Risk.review_date, Risk.id))
+    if client_id is not None:
+        stmt = stmt.where(Risk.client_id == client_id)
+    return [
+        AlertItem(type="risk_review_overdue", severity="warning", entity_type="risk", entity_id=risk.id,
+                  message=f"La revisión del riesgo «{risk.title}» venció el {risk.review_date:%d/%m/%Y}.",
+                  created_at=datetime.combine(risk.review_date, datetime.min.time()))
+        for risk in db.scalars(stmt)
+    ]
 
 
 @router.get("/active", response_model=list[AlertItem])

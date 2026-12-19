@@ -76,7 +76,28 @@ export type RiskItem = {
   updated_at: string;
   threats: RiskCatalogItem[];
   vulnerabilities: RiskCatalogItem[];
+  // 25-P3
+  controls: RiskControl[];
+  acceptance_justification: string | null;
+  accepted_by_user_id: number | null;
+  accepted_at: string | null;
+  inconsistencies: string[];
+  review_overdue: boolean;
 };
+
+export type RiskControlStatus = "planned" | "in_progress" | "implemented";
+
+export type RiskControl = {
+  id: number;
+  control_id: number;
+  control_code: string;
+  control_title: string;
+  owner_user_id: number | null;
+  due_date: string | null;
+  status: RiskControlStatus;
+};
+
+export type RiskTreatmentChanges = Partial<Pick<RiskItem, "treatment" | "status" | "owner_user_id" | "review_date">>;
 
 export type RiskCreatePayload = {
   client_id: number;
@@ -113,3 +134,15 @@ export const createRiskVulnerability = (payload: { code: string; name: string; c
 
 export const getRiskHeatmap = (clientId?: number) =>
   request<HeatmapCell[]>(`/risks/heatmap${clientId ? `?client_id=${clientId}` : ""}`);
+
+// 25-P3 · tratamiento, controles y aceptación formal.
+export const updateRiskTreatment = (id: number, changes: RiskTreatmentChanges) =>
+  request<RiskItem>(`/risks/${id}`, { method: "PUT", body: JSON.stringify(changes) });
+export const acceptRisk = (id: number, justification: string) =>
+  request<RiskItem>(`/risks/${id}/accept`, { method: "POST", body: JSON.stringify({ justification }) });
+export const addRiskControl = (id: number, payload: { control_id: number; owner_user_id?: number | null; due_date?: string | null; status?: RiskControlStatus }) =>
+  request<RiskItem>(`/risks/${id}/controls`, { method: "POST", body: JSON.stringify(payload) });
+export const updateRiskControl = (id: number, riskControlId: number, changes: Partial<Pick<RiskControl, "owner_user_id" | "due_date" | "status">>) =>
+  request<RiskItem>(`/risks/${id}/controls/${riskControlId}`, { method: "PATCH", body: JSON.stringify(changes) });
+export const removeRiskControl = (id: number, riskControlId: number) =>
+  request<RiskItem>(`/risks/${id}/controls/${riskControlId}`, { method: "DELETE" });

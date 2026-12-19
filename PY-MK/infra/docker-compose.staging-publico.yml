@@ -1,0 +1,86 @@
+# ════════════════════════════════════════════════════════════════════
+# Staging PÚBLICO que sigue `develop`, en la misma VM que producción.
+# ════════════════════════════════════════════════════════════════════
+# Se monta encima de docker-compose.prod.yml:
+#
+#   docker compose -p ninjasec-develop \
+#     --env-file /etc/ninjasec-develop/staging.env \
+#     -f docker-compose.prod.yml -f docker-compose.staging-publico.yml up -d --build
+#
+# Cómo encaja con producción, que es la dueña de los puertos 80 y 443:
+#
+#   internet ─▶ Caddy de producción ─▶ ninjasec-develop-puerta ─▶ backend / frontend de staging
+#               (certificado real)       (contraseña de acceso)
+#
+# - Este stack no publica NINGÚN puerto en el anfitrión.
+# - Su base de datos, sus volúmenes y su red son propios: no comparte datos
+#   con producción. Solo `puerta` se asoma a la red de producción, con un
+#   nombre que no choca con nada de allí.
+# - Sin Google, sin correo y sin GitHub App: datos de prueba nada más.
+#
+# Guía completa: README-STAGING-PUBLICO.md
+# ════════════════════════════════════════════════════════════════════
+
+services:
+  # El Caddy de producción ya sirve 80/443; este stack no levanta el suyo.
+  caddy:
+    profiles: ["desactivado"]
+
+  # Datos de prueba: no hacen falta respaldos.
+  respaldos:
+    profiles: ["desactivado"]
+
+  postgres:
+    container_name: ninjasec-develop-postgres
+    ports: !reset []
+
+  backend:
+    container_name: ninjasec-develop-backend
+    environment:
+      GOOGLE_CLIENT_ID: ""
+      RECOVERY_ORIGIN: ""
+      SMTP_HOST: ""
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+      GITHUB_APP_ID: ""
+      GITHUB_APP_PRIVATE_KEY_PATH: ""
+      HOMEPAGE_ORGANIZATION_ID: ${HOMEPAGE_ORGANIZATION_ID:-0}
+
+  frontend:
+    container_name: ninjasec-develop-frontend
+
+  # La única puerta de entrada: pide usuario y contraseña antes de enseñar nada.
+  puerta:
+    image: caddy:2-alpine
+    container_name: ninjasec-develop-puerta
+    restart: unless-stopped
+    depends_on:
+      frontend:
+        condition: service_healthy
+    volumes:
+      - ./Caddyfile.staging-publico:/etc/caddy/Caddyfile:ro
+    environment:
+      STAGING_USUARIO: ${STAGING_USUARIO:?STAGING_USUARIO requerido}
+      STAGING_CLAVE_HASH: ${STAGING_CLAVE_HASH:?STAGING_CLAVE_HASH requerido (caddy hash-password)}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - ninjasec-net
+      - produccion
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  ninjasec-net:
+    name: ninjasec-develop-net
+  # La red del stack de producción (proyecto `ninjasec`). Debe existir antes.
+  produccion:
+    external: true
+    name: ${STAGING_RED_PRODUCCION:-ninjasec_ninjasec-net}

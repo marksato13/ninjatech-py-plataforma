@@ -153,6 +153,8 @@ test("Todos los clientes mantiene el mapa inherente y no monta el editor ni comp
     "@/components/ui/scale-picker": { ScalePicker: () => null }, "@/components/ui/severity-badge": { SeverityBadge: () => null },
     "@/components/ui/severity": load("components/ui/severity.ts"),
     "./risk-threshold": { RiskThreshold: () => assert.fail("La vista global no debe consultar un umbral") },
+    "./risk-treatment": { RiskTreatment: () => assert.fail("La vista global no monta el tratamiento por cliente") },
+    "@/lib/auth": { getStoredUser: () => ({ id: 13, role: "admin" }) },
   }).default;
   const html = renderToStaticMarkup(React.createElement(query.QueryClientProvider, { client: cache }, React.createElement(Page)));
   assert.match(html, /Selecciona un cliente para consultar su umbral/);

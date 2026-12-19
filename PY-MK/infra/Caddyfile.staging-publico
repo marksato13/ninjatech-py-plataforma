@@ -1,0 +1,37 @@
+# Puerta del staging público. Solo la alcanza el Caddy de producción, que pone
+# el certificado; aquí se pide la contraseña y se reparte entre API y web.
+{
+	admin off
+	auto_https off
+	servers {
+		# Las peticiones llegan del Caddy de producción: la IP real viene en
+		# X-Forwarded-For y solo se cree si llega por una red privada.
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
+	# /health queda libre para el chequeo del contenedor.
+	@protegido not path /health
+	basic_auth @protegido {
+		{$STAGING_USUARIO} {$STAGING_CLAVE_HASH}
+	}
+
+	handle /health {
+		respond "ok" 200
+	}
+
+	handle /api/* {
+		reverse_proxy backend:8024 {
+			header_up X-Real-IP {client_ip}
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+
+	handle {
+		reverse_proxy frontend:3018 {
+			header_up X-Real-IP {client_ip}
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+}

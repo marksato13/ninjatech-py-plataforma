@@ -1,0 +1,18 @@
+# Staging público que sigue `develop`.
+#
+# 1. Copia este archivo como `staging.caddy` (sin `.ejemplo`) en la VM.
+# 2. Cambia el dominio por el subdominio que apunta a esta VM.
+# 3. Reinicia solo Caddy:  docker compose -p ninjasec -f docker-compose.prod.yml restart caddy
+#
+# Caddy pide el certificado a Let's Encrypt la primera vez. La contraseña de
+# acceso la pone el propio staging (STAGING_USUARIO y STAGING_CLAVE_HASH en
+# su archivo de entorno), no este archivo.
+
+staging.example.com {
+	encode zstd gzip
+	header {
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+	reverse_proxy ninjasec-staging-puerta:80
+}
