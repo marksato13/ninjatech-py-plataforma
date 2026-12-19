@@ -1,0 +1,21 @@
+[Unit]
+Description=NinjaSec - desplegar en el staging lo que haya entrado en develop
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# Mismo script que producción, apuntando a otro clon, otra rama y otro proyecto.
+Environment=NINJASEC_DESTINO=/opt/ninjasec-develop
+Environment=NINJASEC_RAMA=develop
+Environment=NINJASEC_PROYECTO=ninjasec-develop
+Environment="NINJASEC_COMPOSE_ARCHIVOS=docker-compose.prod.yml docker-compose.staging-publico.yml"
+Environment=NINJASEC_ENV_FILE=/etc/ninjasec-develop/staging.env
+Environment="NINJASEC_CONTENEDORES=ninjasec-develop-backend ninjasec-develop-frontend ninjasec-develop-puerta"
+Environment=NINJASEC_SALUD_URL=
+ExecStart=/bin/bash /opt/ninjasec-develop/PY-MK/infra/actualizar.sh
+TimeoutStartSec=900
+Restart=no
+# Que construir el staging nunca le quite CPU a producción.
+Nice=10
+CPUWeight=50

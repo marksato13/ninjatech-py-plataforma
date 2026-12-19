@@ -22,8 +22,18 @@ set -euo pipefail
 
 DESTINO="${NINJASEC_DESTINO:-/opt/ninjasec}"
 RAMA="${NINJASEC_RAMA:-main}"
-COMPOSE="docker compose -p ninjasec -f docker-compose.prod.yml"
 ESPERA_SEGUNDOS="${NINJASEC_ESPERA:-180}"
+
+# El mismo script sirve al staging que sigue `develop` (README-STAGING-PUBLICO.md).
+# Sin estas variables se comporta exactamente como siempre para producción.
+PROYECTO="${NINJASEC_PROYECTO:-ninjasec}"
+ARCHIVOS="${NINJASEC_COMPOSE_ARCHIVOS:-docker-compose.prod.yml}"
+CONTENEDORES="${NINJASEC_CONTENEDORES:-ninjasec-backend ninjasec-frontend}"
+SALUD_URL="${NINJASEC_SALUD_URL-http://localhost/health}"
+
+COMPOSE="docker compose -p $PROYECTO"
+[ -n "${NINJASEC_ENV_FILE:-}" ] && COMPOSE="$COMPOSE --env-file $NINJASEC_ENV_FILE"
+for archivo in $ARCHIVOS; do COMPOSE="$COMPOSE -f $archivo"; done
 
 cd "$DESTINO"
 
@@ -40,7 +50,7 @@ if [ "$ACTUAL" = "$NUEVO" ]; then
     exit 0   # sin novedad; en silencio, que esto corre cada pocos minutos
 fi
 
-registro "main avanzo: ${ACTUAL:0:7} -> ${NUEVO:0:7}"
+registro "$RAMA avanzo: ${ACTUAL:0:7} -> ${NUEVO:0:7}"
 git --no-pager log --oneline "$ACTUAL..$NUEVO" | sed 's/^/    /'
 
 # --------------------------------------------------- red de seguridad
@@ -51,10 +61,11 @@ git --no-pager log --oneline "$ACTUAL..$NUEVO" | sed 's/^/    /'
 # salud de los dos contenedores, que si ejecutan su propio healthcheck.
 salud() {
     local c
-    for c in ninjasec-backend ninjasec-frontend; do
+    for c in $CONTENEDORES; do
         [ "$(docker inspect -f '{{.State.Health.Status}}' "$c" 2>/dev/null)" = "healthy" ] || return 1
     done
-    curl -fsS -o /dev/null --max-time 5 http://localhost/health 2>/dev/null
+    # El staging no tiene Caddy propio: se le deja la URL vacía y basta con los contenedores.
+    [ -z "$SALUD_URL" ] || curl -fsS -o /dev/null --max-time 5 "$SALUD_URL" 2>/dev/null
 }
 
 volver_atras() {
