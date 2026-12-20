@@ -119,9 +119,28 @@ Propuesta de orden, de lo que más ahorra a lo que más cuesta separar:
 5. **Patrones con prueba** (C, patrón A): aislamiento por organización y
    clasificación de tablas, cada uno con su prueba que falla si se olvida.
 
-Cada paso es un PR a `develop` de `ninjatech-forja` con sus pruebas en
-verde. py-00 no cambia por esto: la plantilla se copia, no se comparte como
-dependencia, porque compartirla ataría los despliegues de los dos.
+Cada paso es un PR a `ninjatech-forja` con sus pruebas en verde. py-00 no
+cambia por esto: la plantilla se copia, no se comparte como dependencia,
+porque compartirla ataría los despliegues de los dos.
+
+### Lo que ya existe en la Forja
+
+Revisado el 2026-12-20. El catálogo de la Forja (`docs/CATALOGO.md`) ordena
+las plantillas así: 02 es el **núcleo** (auth, multi-tenant, colas) y 04 es
+el **portal del cliente**, que «ya existe a medias dentro de
+`ninjasec-platform`: hay que extraerlo». T-32 es esa plantilla 04.
+
+El núcleo ya está en marcha en el PR #1 de la Forja
+(`t14-nucleo-servicios`, en borrador): FastAPI con MFA, RLS forzado en
+PostgreSQL y bitácora de auditoría. Es una reescritura, no una copia de
+py-00, y cubre los pasos 2 y 3 de arriba con un aislamiento más fuerte que
+el de py-00 (la base rechaza la fila de otra organización, no solo el
+filtro de la consulta).
+
+Por eso los pasos 2 y 3 **no se copian desde py-00**: el portal se
+construye encima del núcleo cuando este se fusione. Lo que sí sale de py-00
+sin pisar el PR #1 son los pasos 1 y 4: el kit de despliegue y CI, y el
+frontend base.
 
 ## Lo que este documento no decide
 
