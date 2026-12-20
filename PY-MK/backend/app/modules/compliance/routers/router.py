@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
 from app.common.deps.auth import CurrentUser, require_roles
@@ -10,6 +10,7 @@ from app.modules.compliance.services.device_evidence import DeviceEvidence, get_
 from app.modules.compliance.services.incident_evidence import IncidentEvidence, get_incident_evidence
 from app.modules.compliance.services.portal_access_evidence import PortalAccessEvidence, get_portal_access_evidence
 from app.modules.compliance.services.review_evidence import ReviewEvidence, get_review_evidence
+from app.modules.compliance.services.soa_export import exportar_soa
 from app.modules.compliance.services.soa_service import ComplianceService
 
 router = APIRouter(prefix="/compliance", tags=["compliance"])
@@ -34,6 +35,21 @@ def get_soa(
     db: Session = Depends(get_db),
 ) -> SoaSummary:
     return ComplianceService(db, current_user).soa_summary(client_id)
+
+
+@router.get("/soa/export-xlsx")
+def export_soa_xlsx(
+    client_id: int,
+    current_user: CurrentUser = Depends(require_roles(*_READ_ROLES)),
+    db: Session = Depends(get_db),
+) -> Response:
+    """24-P3 · requisito 28: la SoA del cliente en XLSX, con el mismo alcance que `/soa`."""
+    contenido, nombre = exportar_soa(db, current_user, client_id)
+    return Response(
+        content=contenido,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{nombre}"'},
+    )
 
 
 @router.get("/evidence/devices", response_model=DeviceEvidence)

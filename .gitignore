@@ -114,3 +114,6 @@ PY-MK/backend/oficina-demo.db
 # `api.ts.bak` de 52 KB sin `api.ts` vivo se lee como codigo del producto.
 *.bak
 *.orig
+
+# Sitios extra de Caddy: son de cada VM (PY-MK/infra/sitios/README.md)
+PY-MK/infra/sitios/*.caddy

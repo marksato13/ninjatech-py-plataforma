@@ -100,7 +100,7 @@ backend/app/
         └── services/   # lógica de negocio
 ```
 
-**Módulos activos:** `auth`, `organizations`, `users`, `clients`, `client_sites`, `client_contacts`, `collaborators`, `devices`, `catalogs`, `skills`, `certifications`, `projects`, `services`, `leads`, `recruitment` (job_applications), `integrations`, `collection`, `reports`, `docs`, `audit`, `support_tickets`, `security_reviews`, `dashboard`, `alerts`.
+**Módulos activos:** `auth`, `organizations`, `users`, `clients` (incluye sedes, contactos y servicios contratados: rutas `/client-sites`, `/client-contacts` y `/client-services`), `collaborators`, `devices`, `catalogs`, `skills`, `certifications`, `projects`, `services`, `leads`, `recruitment` (job_applications), `integrations`, `collection`, `reports`, `docs`, `audit`, `support_tickets`, `security_reviews`, `dashboard`, `alerts`.
 
 Para agregar un módulo nuevo: crear carpeta en `modules/`, implementar routers/schemas/services, registrar el router en `api/router.py`.
 

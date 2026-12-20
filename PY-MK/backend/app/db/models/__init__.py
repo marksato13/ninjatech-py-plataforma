@@ -53,7 +53,7 @@ from app.db.models.requirement_version import RequirementItem, RequirementVersio
 from app.db.models.project_type import ProjectType
 from app.db.models.report import Report
 from app.db.models.report_run import ReportRun
-from app.db.models.risk import Risk, RiskAsset
+from app.db.models.risk import Risk, RiskAsset, RiskControl
 from app.db.models.role import Role
 from app.db.models.security_review import (
     ReviewAttachment,
@@ -156,6 +156,7 @@ __all__ = [
     "ReportRun",
     "Risk",
     "RiskAsset",
+    "RiskControl",
     "ReviewAttachment",
     "ReviewChecklistItem",
     "ReviewFinding",

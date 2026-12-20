@@ -195,9 +195,21 @@ class ClientService:
 
 ---
 
-## Fase 5 — Consolidación del dominio clients (4-6 horas) 🟢
+## Fase 5 — Consolidación del dominio clients ✅ Hecha el 2026-12-19
 
-Unificar `client_sites`, `client_contacts`, `client_services` dentro de `clients/`:
+Unificar `client_sites`, `client_contacts`, `client_services` dentro de `clients/`.
+
+**Estado:** hecha (T-72). Los tres routers ya vivían en `clients/routers/`; ahora
+la lógica está en `clients/services/` (`site_service.py`, `contact_service.py`,
+`contract_service.py`), el aislamiento por organización en un único
+`clients/services/tenencia.py`, y los esquemas en `clients/schemas/`
+(`site.py`, `contact.py`, `contract.py`). Las carpetas `modules/client_sites`,
+`modules/client_contacts` y `modules/client_services` desaparecieron. El
+router de contratos conserva el nombre `client_services.py` y las rutas no
+cambian: el esquema OpenAPI es idéntico. Pruebas en
+`backend/tests/test_clientes_sedes_contactos_contratos.py`.
+
+Diseño original:
 
 ```
 modules/clients/

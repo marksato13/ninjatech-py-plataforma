@@ -81,6 +81,7 @@ class CatalogDeviceLinkRead(ORMModel):
     url: str
     archive_url: str | None = None
     last_checked_at: datetime | None = None
+    broken_since: datetime | None = None
     created_at: datetime | None = None
 
 

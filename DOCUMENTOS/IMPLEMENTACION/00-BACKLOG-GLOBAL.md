@@ -4,12 +4,12 @@
 
 <!-- avance:inicio -->
 
-**Falta el 16,1 %** · 45 de 279 compromisos abiertos. Hay 234 cerrados (83,9 %).
+**Falta el 15,7 %** · 44 de 280 compromisos abiertos. Hay 236 cerrados (84,3 %).
 
 | Bloque | Total | Cerrados | Abiertos | Falta |
 | --- | ---: | ---: | ---: | ---: |
-| 01–22 · Operación y portal | 189 | 184 | 5 | 2,6 % |
-| 23–32 · Módulos por fases | 46 | 17 | 29 | 63,0 % |
+| 01–22 · Operación y portal | 190 | 185 | 5 | 2,6 % |
+| 23–32 · Módulos por fases | 46 | 18 | 28 | 60,9 % |
 | 33 · Entrega y automatización | 11 | 5 | 6 | 54,5 % |
 | 34–37 · Líneas de negocio, órdenes y permisos | 33 | 28 | 5 | 15,2 % |
 
@@ -21,7 +21,7 @@ El nombre abre el checklist y la última columna abre los requisitos. La columna
 | --- | ---: | ---: | --- | --- |
 | [01 · Roles y Accesos](01-ROLES-Y-ACCESOS.md) | 20/20 | 0,0 % | — | [Plan 01](../PLANIFICACION/01-ROLES-Y-ACCESOS.md) |
 | [02 · Inicio de Ninja Tech](02-MODULO-DASHBOARD.md) | 9/9 | 0,0 % | — | [Plan 02](../PLANIFICACION/02-MODULO-DASHBOARD.md) |
-| [03 · Clientes](03-MODULO-CLIENTES.md) | 9/9 | 0,0 % | — | [Plan 03](../PLANIFICACION/03-MODULO-CLIENTES.md) |
+| [03 · Clientes](03-MODULO-CLIENTES.md) | 10/10 | 0,0 % | — | [Plan 03](../PLANIFICACION/03-MODULO-CLIENTES.md) |
 | [04 · Integraciones](04-MODULO-INTEGRACIONES.md) | 3/3 | 0,0 % | — | [Plan 04](../PLANIFICACION/04-MODULO-INTEGRACIONES.md) |
 | [05 · Dispositivos](05-MODULO-DISPOSITIVOS.md) | 5/5 | 0,0 % | — | [Plan 05](../PLANIFICACION/05-MODULO-DISPOSITIVOS.md) |
 | [06 · Revisiones de Seguridad](06-MODULO-REVISIONES.md) | 5/5 | 0,0 % | — | [Plan 06](../PLANIFICACION/06-MODULO-REVISIONES.md) |
@@ -47,7 +47,7 @@ El nombre abre el checklist y la última columna abre los requisitos. La columna
 | [26 · Auditorías de Sistemas (COBIT 2019 / ISO 19011)](26-MODULO-AUDITORIAS-COBIT.md) | 1/6 | 83,3 % | P2, P3, P4, P5, P6 | [Plan 26](../PLANIFICACION/26-MODULO-AUDITORIAS-COBIT.md) |
 | [27 · Arquitectura Empresarial (TOGAF / ArchiMate)](27-MODULO-ARQUITECTURA-EMPRESARIAL.md) | 2/5 | 60,0 % | P3, P4, P5 | [Plan 27](../PLANIFICACION/27-MODULO-ARQUITECTURA-EMPRESARIAL.md) |
 | [28 · NetDoctor — Diagnóstico Multi-Vendor](28-MODULO-NETDOCTOR.md) | 0/6 | 100,0 % | P1, P2, P3, P4, P5, P6 | [Plan 28](../PLANIFICACION/28-MODULO-NETDOCTOR.md) |
-| [29 · Catálogo de Equipos de Red](29-MODULO-CATALOGO-EQUIPOS.md) | 4/6 | 33,3 % | P5, P6 | [Plan 29](../PLANIFICACION/29-MODULO-CATALOGO-EQUIPOS.md) |
+| [29 · Catálogo de Equipos de Red](29-MODULO-CATALOGO-EQUIPOS.md) | 5/6 | 16,7 % | P6 | [Plan 29](../PLANIFICACION/29-MODULO-CATALOGO-EQUIPOS.md) |
 | [30 · Integraciones Open Source y Mini-SOAR](30-MODULO-INTEGRACIONES-OPENSOURCE.md) | 1/7 | 85,7 % | P1, P2, P3, P5, P6, P7 | [Plan 30](../PLANIFICACION/30-MODULO-INTEGRACIONES-OPENSOURCE.md) |
 | [31 · Hardening Técnico Automatizado](31-MODULO-HARDENING-TECNICO.md) | 1/1 | 0,0 % | — | [Plan 31](../PLANIFICACION/31-MODULO-HARDENING-TECNICO.md) |
 | [32 · Inventario de Vulnerabilidades](32-MODULO-INVENTARIO-VULNERABILIDADES.md) | 1/2 | 50,0 % | P2 | [Plan 32](../PLANIFICACION/32-MODULO-INVENTARIO-VULNERABILIDADES.md) |

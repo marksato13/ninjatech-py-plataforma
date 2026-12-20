@@ -1,4 +1,5 @@
 from datetime import timedelta
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import and_, func, or_, select
@@ -18,6 +19,7 @@ from app.db.models.integration import Integration
 from app.db.repositories.base import Repository
 from app.modules.audit.services.audit_service import AuditService
 from app.core.time_utils import utcnow
+from app.modules.device_catalog import link_check
 from app.modules.device_catalog.renewal import RenewalReport, renewal_report
 from app.modules.device_catalog.schemas import (
     CatalogDeviceCreate,
@@ -171,6 +173,11 @@ def add_catalog_device_link(
     if not device:
         raise HTTPException(status_code=404, detail="Catalog device not found")
 
+    # 29-P5: el verificador solo visita http(s). Otro esquema (javascript:,
+    # file:, ftp:) no es un enlace al fabricante y en la ficha sería peligroso.
+    for campo in (payload.url, payload.archive_url):
+        if campo and urlsplit(campo).scheme not in ("http", "https"):
+            raise HTTPException(status_code=422, detail="El enlace debe empezar por https:// o http://.")
     link = CatalogDeviceLink(catalog_device_id=device_id, **payload.model_dump())
     db.add(link)
     db.commit()
@@ -181,6 +188,35 @@ def add_catalog_device_link(
         "catalog_device_links",
         str(link.id),
         current_user.id,
+    )
+    return CatalogDeviceLinkRead.model_validate(link)
+
+
+@router.post("/{device_id}/links/{link_id}/check", response_model=CatalogDeviceLinkRead)
+def check_catalog_device_link(
+    device_id: int,
+    link_id: int,
+    current_user: CurrentUser = Depends(require_roles(*_WRITE_ROLES)),
+    db: Session = Depends(get_db),
+) -> CatalogDeviceLinkRead:
+    """29-P5: comprobar ahora un enlace, sin esperar al barrido diario."""
+    link = db.scalar(
+        select(CatalogDeviceLink).where(
+            CatalogDeviceLink.id == link_id,
+            CatalogDeviceLink.catalog_device_id == device_id,
+        )
+    )
+    if not link:
+        raise HTTPException(status_code=404, detail="Link not found")
+    with link_check.nuevo_cliente() as client:
+        resultado = link_check.verificar_enlace(db, link, client)
+    AuditService(db).record(
+        current_user.organization_id,
+        "catalog_device_link.checked",
+        "catalog_device_links",
+        str(link.id),
+        current_user.id,
+        metadata_json=resultado,
     )
     return CatalogDeviceLinkRead.model_validate(link)
 

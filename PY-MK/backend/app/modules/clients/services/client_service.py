@@ -151,8 +151,18 @@ class ClientService:
             raise HTTPException(status_code=404, detail="Client not found")
         if client.organization_id != self.current_user.organization_id:
             raise HTTPException(status_code=404, detail="Client not found")
-        self.db.delete(client)
-        self.db.commit()
+        try:
+            self.db.delete(client)
+            self.db.commit()
+        except IntegrityError:
+            # Antes respondía 500: sus sedes, contactos, contratos, equipos o
+            # tickets lo referencian y la base no deja borrarlo. Nada se pierde.
+            self.db.rollback()
+            raise HTTPException(
+                status_code=409,
+                detail="El cliente tiene registros asociados (sedes, contactos, servicios u otros). "
+                "Retíralos antes o cambia su estado a pausado.",
+            ) from None
         self._audit.record(
             self.current_user.organization_id,
             "client.deleted",

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { request } from "./client";
+import { downloadFile, request } from "./client";
 
 export type Applicability = "applicable" | "not_applicable";
 export type ImplementationStatus = "not_implemented" | "planned" | "partial" | "implemented";
@@ -159,4 +159,9 @@ export async function getFindingEvidence(clientId: number) {
     throw new Error("No se pudo confirmar la evidencia de revisiones del cliente.");
   }
   return result;
+}
+
+/** 24-P3 · requisito 28: la SoA del cliente en XLSX, para entregar o auditar. */
+export function exportComplianceSoaXlsx(clientId: number): Promise<void> {
+  return downloadFile(`/compliance/soa/export-xlsx?client_id=${clientId}`, `soa-cliente-${clientId}.xlsx`);
 }

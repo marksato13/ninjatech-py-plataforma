@@ -138,6 +138,13 @@ class ComplianceService:
                 detail="justification es obligatoria para declarar un control not_applicable",
             )
 
+        responsable = data.get("responsible_user_id")
+        if responsable is not None and self.db.scalar(
+            select(User.id).where(User.id == responsable, User.organization_id == self.current_user.organization_id)
+        ) is None:
+            # Antes se aceptaba un usuario de otra organización como responsable.
+            raise HTTPException(status_code=404, detail="Responsable no encontrado")
+
         if status is None:
             status = ClientControlStatus(client_id=client_id, control_id=control_id)
             self.db.add(status)

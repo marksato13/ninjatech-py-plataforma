@@ -35,6 +35,8 @@ export type CatalogDeviceLink = {
   url: string;
   archive_url: string | null;
   last_checked_at: string | null;
+  /** 29-P5: desde cuándo falla el enlace. Se marca, no se borra. */
+  broken_since: string | null;
 };
 
 export type CatalogDeviceSummary = {
@@ -87,6 +89,10 @@ export const addCatalogDeviceLink = (
     method: "POST",
     body: JSON.stringify(payload),
   });
+
+/** 29-P5: comprobar ahora un enlace oficial, sin esperar al barrido diario. */
+export const checkCatalogDeviceLink = (deviceId: number, linkId: number) =>
+  request<CatalogDeviceLink>(`/catalog/devices/${deviceId}/links/${linkId}/check`, { method: "POST" });
 
 export const deleteCatalogDeviceLink = (deviceId: number, linkId: number) =>
   request<void>(`/catalog/devices/${deviceId}/links/${linkId}`, { method: "DELETE" });

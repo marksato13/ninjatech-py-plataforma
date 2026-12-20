@@ -8,6 +8,7 @@
 | Comprobar una entrega o revisar pruebas | [Checklists y evidencias](IMPLEMENTACION/) |
 | Seguir un proceso que cruza varios módulos | [Flujos](FLUJOS/) |
 | Administrar niveles de acceso | [Guía de permisos por persona y línea](GUIAS/accesos-por-persona-y-linea.md) |
+| Ver qué rol puede llamar cada ruta de la API | [Matriz de acceso por rol](GUIAS/matriz-de-acceso-por-rol.md), generada desde el código |
 | Consultar el modelo de datos | [Diccionario de datos](DICCIONARIO-DE-DATOS.md) |
 | Revisar decisiones técnicas y de entrega | [Estrategia](ESTRATEGIA/) |
 

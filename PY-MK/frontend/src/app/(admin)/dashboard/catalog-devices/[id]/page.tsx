@@ -5,17 +5,19 @@ import { ConMarca } from "@/components/ui/marca-icono";
 import { useState } from "react";
 import { useParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Plus, Trash2 } from "lucide-react";
+import { Archive, ExternalLink, Plus, RefreshCw, Trash2 } from "lucide-react";
 
 import {
   addCatalogDeviceLink,
   CatalogDeviceDetail,
+  checkCatalogDeviceLink,
   deleteCatalogDeviceLink,
   getCatalogDevice,
   upsertCatalogDeviceSummary,
 } from "@/lib/api";
 import { confirmDelete, notifyError, notifySuccess } from "@/lib/alerts";
 import { getStoredUser } from "@/lib/auth";
+import { fecha, fechaHora } from "@/components/portal/etiquetas";
 import { QK } from "@/lib/query-keys";
 
 const LINK_TYPES = ["datasheet", "config_manual", "firmware", "eol_notice", "security_advisory"];
@@ -44,6 +46,7 @@ export default function CatalogDeviceDetailPage() {
 
   const [linkForm, setLinkForm] = useState({ link_type: "datasheet", url: "" });
   const [savingLink, setSavingLink] = useState(false);
+  const [checkingLink, setCheckingLink] = useState<number | null>(null);
   const [summaryDraft, setSummaryDraft] = useState<string | null>(null);
   const [sourceNoteDraft, setSourceNoteDraft] = useState<string | null>(null);
   const [savingSummary, setSavingSummary] = useState(false);
@@ -69,6 +72,20 @@ export default function CatalogDeviceDetailPage() {
       notifyError("No se pudo agregar el enlace", err instanceof Error ? err.message : undefined);
     } finally {
       setSavingLink(false);
+    }
+  }
+
+  async function handleCheckLink(linkId: number) {
+    setCheckingLink(linkId);
+    try {
+      const link = await checkCatalogDeviceLink(deviceId, linkId);
+      if (link.broken_since) notifyError("El enlace no responde", "Queda marcado y se ofrece la copia del archivo web.");
+      else notifySuccess("Enlace comprobado");
+      reload();
+    } catch (err) {
+      notifyError("No se pudo comprobar el enlace", err instanceof Error ? err.message : undefined);
+    } finally {
+      setCheckingLink(null);
     }
   }
 
@@ -161,18 +178,34 @@ export default function CatalogDeviceDetailPage() {
           <div className="empty-state">Sin enlaces registrados.</div>
         ) : (
           <div className="table-like">
-            <div className="table-row table-head !grid-cols-[minmax(0,1fr)_minmax(0,2fr)_60px] max-[760px]:!hidden">
+            <div className="table-row table-head !grid-cols-[minmax(0,1fr)_minmax(0,2fr)_96px] max-[760px]:!hidden">
               <span>Tipo</span><span>URL</span><span>Acciones</span>
             </div>
             {device.links.map((link) => (
-              <div className="table-row items-center !grid-cols-[minmax(0,1fr)_minmax(0,2fr)_60px] max-[760px]:!grid-cols-[minmax(0,1fr)]" key={link.id}>
+              <div className="table-row items-center !grid-cols-[minmax(0,1fr)_minmax(0,2fr)_96px] max-[760px]:!grid-cols-[minmax(0,1fr)]" key={link.id}>
                 <span>{LINK_TYPE_LABEL[link.link_type] ?? link.link_type}</span>
                 <span>
                   <a className="link-inline [overflow-wrap:anywhere]" href={link.url} target="_blank" rel="noreferrer">
                     {link.url} <ExternalLink size={12} />
                   </a>
+                  <span className="muted-small" style={{ display: "block" }}>
+                    {link.broken_since ? (
+                      <span style={{ color: "var(--danger)" }}>No responde desde el {fecha(link.broken_since)}. </span>
+                    ) : null}
+                    {link.last_checked_at ? `Comprobado: ${fechaHora(link.last_checked_at)}` : "Sin comprobar todavía"}
+                  </span>
+                  {link.broken_since && link.archive_url ? (
+                    <a className="link-inline muted-small [overflow-wrap:anywhere]" href={link.archive_url} target="_blank" rel="noreferrer">
+                      <Archive size={12} /> Copia en el archivo web
+                    </a>
+                  ) : null}
                 </span>
                 <span className="table-actions">
+                  {isAdmin && (
+                    <button className="button button-ghost button-sm" type="button" aria-label={`Comprobar enlace: ${LINK_TYPE_LABEL[link.link_type] ?? link.link_type}`} onClick={() => handleCheckLink(link.id)} disabled={checkingLink === link.id}>
+                      <RefreshCw size={14} />
+                    </button>
+                  )}
                   {isAdmin && (
                     <button className="button button-ghost button-sm" type="button" aria-label={`Eliminar enlace: ${LINK_TYPE_LABEL[link.link_type] ?? link.link_type}`} onClick={() => handleDeleteLink(link.id)}>
                       <Trash2 size={14} />

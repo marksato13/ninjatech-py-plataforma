@@ -25,4 +25,7 @@ class CatalogDeviceLink(Base):
     url: Mapped[str] = mapped_column(String(500), nullable=False)
     archive_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     last_checked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # 29-P5: desde cuándo falla. El enlace no se borra: la ficha lo marca y
+    # ofrece el respaldo. Vuelve a None en cuanto responde otra vez.
+    broken_since: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
