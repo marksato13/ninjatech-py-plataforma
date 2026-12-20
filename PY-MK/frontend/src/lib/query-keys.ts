@@ -80,6 +80,8 @@ export const QK = {
 
   // Audit
   audits:          (viewerId: number)          => ["audits", viewerId]            as const,
+  auditProgram:    (auditId: number)           => ["audit-program", auditId]      as const,
+  cobitObjectives: ()                          => ["cobit-objectives"]            as const,
   auditLogs:       (limit?: number)            => ["audit-logs", limit]          as const,
 
   // Dashboard

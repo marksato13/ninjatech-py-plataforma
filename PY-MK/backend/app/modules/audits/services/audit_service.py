@@ -3,11 +3,11 @@ from __future__ import annotations
 from datetime import date
 
 from fastapi import HTTPException
-from sqlalchemy import extract, func, select
+from sqlalchemy import extract, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.common.alcance import clientes_visibles
-from app.db.models.audit import Audit
+from app.db.models.audit import Audit, AuditProgramItem
 from app.db.models.client import Client
 from app.db.models.enums import RoleCode, UserStatus
 from app.db.models.project import Project
@@ -101,8 +101,10 @@ class AuditManagementService:
             Audit.client_id.in_(clientes_visibles(self.current_user)),
         )
         # Compartir cliente no equivale a formar parte del encargo.
+        # 26-P2: también ve el encargo quien tiene pruebas asignadas en su programa.
         if self.current_user.role == RoleCode.COLLABORATOR.value:
-            stmt = stmt.where(Audit.lead_auditor_id == self.current_user.id)
+            asignadas = select(AuditProgramItem.audit_id).where(AuditProgramItem.assigned_to == self.current_user.id)
+            stmt = stmt.where(or_(Audit.lead_auditor_id == self.current_user.id, Audit.id.in_(asignadas)))
         return stmt
 
     def list(self, client_id: int | None = None) -> list[AuditRead]:

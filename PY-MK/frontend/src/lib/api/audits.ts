@@ -34,3 +34,56 @@ export function createAudit(payload: AuditCreate) {
 export function downloadAuditPlan(audit: Pick<Audit, "id" | "code">) {
   return downloadFile(`/audits/${audit.id}/plan-pdf`, `plan_${audit.code}.pdf`);
 }
+
+// 26-P2 · programa de trabajo sobre objetivos COBIT 2019.
+export const PROGRAM_RESULTS = ["not_tested", "effective", "partially_effective", "ineffective"] as const;
+export type ProgramResult = typeof PROGRAM_RESULTS[number];
+
+export type CobitObjective = { code: string; domain: string; domain_name: string; title: string };
+
+export type ProgramItem = {
+  id: number;
+  audit_id: number;
+  objective_code: string;
+  objective_title: string;
+  procedure: string;
+  assigned_to: number | null;
+  assigned_to_name: string | null;
+  result: ProgramResult;
+  maturity_level: number | null;
+  notes: string | null;
+  tested_at: string | null;
+};
+
+export type ProgramSummary = {
+  audit_id: number;
+  total: number;
+  tested: number;
+  progress_percentage: number;
+  by_result: Record<ProgramResult, number>;
+  items: ProgramItem[];
+};
+
+export function getCobitObjectives() {
+  return request<CobitObjective[]>("/audits/cobit-objectives");
+}
+
+export function getAuditProgram(auditId: number) {
+  return request<ProgramSummary>(`/audits/${auditId}/program`);
+}
+
+export function addProgramItem(auditId: number, payload: { objective_code: string; procedure: string; assigned_to?: number | null }) {
+  return request<ProgramSummary>(`/audits/${auditId}/program`, { method: "POST", body: JSON.stringify(payload) });
+}
+
+export function updateProgramItem(
+  auditId: number,
+  itemId: number,
+  changes: Partial<Pick<ProgramItem, "procedure" | "assigned_to" | "result" | "maturity_level" | "notes">>,
+) {
+  return request<ProgramSummary>(`/audits/${auditId}/program/${itemId}`, { method: "PATCH", body: JSON.stringify(changes) });
+}
+
+export function removeProgramItem(auditId: number, itemId: number) {
+  return request<ProgramSummary>(`/audits/${auditId}/program/${itemId}`, { method: "DELETE" });
+}

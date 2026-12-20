@@ -88,6 +88,7 @@ POR_PADRE: dict[str, tuple[str, str]] = {
     "architecture_elements": ("model_id", "architecture_models"),
     "architecture_relationships": ("model_id", "architecture_models"),
     "audits": ("client_id", "clients"),
+    "audit_program_items": ("audit_id", "audits"),
     "client_control_status": ("client_id", "clients"),
     "integrations": ("client_id", "clients"),
     "collection_snapshots": ("integration_id", "integrations"),

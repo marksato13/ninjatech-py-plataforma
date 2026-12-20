@@ -112,6 +112,23 @@ test("lista, alta y plan PDF usan las rutas de encargos del cliente compartido",
     ["/audits/3/plan-pdf", "plan_AUD-2026-003.pdf"]]);
 });
 
+test("el programa de trabajo usa las rutas del encargo", async () => {
+  const requests = [];
+  const service = load("lib/api/audits.ts", { "./client": { request: (...args) => requests.push(args) } });
+  await service.getCobitObjectives();
+  await service.getAuditProgram(3);
+  await service.addProgramItem(3, { objective_code: "APO13", procedure: "Revisar la política vigente" });
+  await service.updateProgramItem(3, 9, { result: "effective" });
+  await service.removeProgramItem(3, 9);
+  assert.deepEqual(requests, [
+    ["/audits/cobit-objectives"],
+    ["/audits/3/program"],
+    ["/audits/3/program", { method: "POST", body: JSON.stringify({ objective_code: "APO13", procedure: "Revisar la política vigente" }) }],
+    ["/audits/3/program/9", { method: "PATCH", body: JSON.stringify({ result: "effective" }) }],
+    ["/audits/3/program/9", { method: "DELETE" }],
+  ]);
+});
+
 function clientFixture() {
   return new query.QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
 }
@@ -126,6 +143,7 @@ function page(role, level, rows = [audit, other]) {
   if (rows) client.setQueryData(QK.audits(11), rows);
   const component = load(route + "page.tsx", {
     ...shared,
+    "./audit-program": { AuditProgram: () => null },
     "@/lib/hooks/use-mi-acceso": {
       useMiAcceso: () => ({ cargado: true, nivelDeRuta: path => path === "/dashboard/audits" && level }),
     },
@@ -133,15 +151,18 @@ function page(role, level, rows = [audit, other]) {
   return render(client, component.default);
 }
 
-test("el alta exige gestión y escritura, el colaborador solo ve los planes que lidera", () => {
+test("el alta exige gestión y escritura; el colaborador ve los encargos que le devuelve el servidor", () => {
   for (const role of ["admin", "super_admin"]) {
     const html = page(role, "write");
     assert.match(html, /Nuevo encargo/);
     assert.match(html, /AUD-2026-004/);
+    assert.match(html, /Abrir el programa de trabajo de AUD-2026-004/);
     assert.doesNotMatch(page(role, "read"), /Nuevo encargo/);
   }
-  const html = page("collaborator", "write");
+  // 26-P2: el servidor ya limita al colaborador a los encargos que lidera o con pruebas suyas.
+  const html = page("collaborator", "write", [audit]);
   assert.match(html, /Descargar plan PDF de AUD-2026-003/);
+  assert.match(html, /pruebas asignadas a ti/);
   assert.doesNotMatch(html, /Nuevo encargo|AUD-2026-004|Otra empresa/);
   for (const denied of [page("admin", "none"), page("client", "write"), page("partner", "write")]) {
     assert.match(denied, /No tienes acceso/);
@@ -152,7 +173,7 @@ test("el alta exige gestión y escritura, el colaborador solo ve los planes que 
 test("distingue la espera, la lista vacía y la ausencia de encargos propios", () => {
   assert.match(page("admin", "read", null), /Cargando encargos/);
   assert.match(page("admin", "read", []), /Aún no hay encargos/);
-  assert.match(page("collaborator", "read", [other]), /No tienes auditorías asignadas/);
+  assert.match(page("collaborator", "read", []), /No tienes auditorías asignadas/);
 });
 
 async function submitForm(conflict) {

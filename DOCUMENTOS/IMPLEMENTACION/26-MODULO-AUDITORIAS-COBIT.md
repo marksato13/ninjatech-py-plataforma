@@ -62,16 +62,28 @@ exit=0
 
 **⏭️ No se ejecutó** el recorrido completo contra un servidor real durante esta prueba local. El CI del PR se consulta por separado.
 
-## ⏳ P2 — Programa de trabajo
+## ✅ P2 — Programa de trabajo
 
-| # | Requisito | Estado |
-|---|-----------|--------|
-| 9 | Modelo `AuditProgram` con procedimiento y resultado | ⏳ |
-| 10 | Seed del catálogo de objetivos COBIT 2019 | ⏳ |
-| 11 | Asignación de pruebas a auditores | ⏳ |
-| 12 | Registro de resultado (`effective` a `ineffective`) | ⏳ |
-| 13 | Nivel de madurez 0-5 por objetivo | ⏳ |
-| 14 | Vista de avance en porcentaje | ⏳ |
+| # | Requisito | Estado | Evidencia |
+|---|-----------|--------|-----------|
+| 9 | Modelo `AuditProgram` con procedimiento y resultado | ✅ | `AuditProgramItem` en `db/models/audit.py`, tabla `audit_program_items` (migración `20261222_13`). Una prueba por fila: objetivo, procedimiento, auditor, resultado, madurez, notas y fecha de la prueba. |
+| 10 | Seed del catálogo de objetivos COBIT 2019 | ✅ | Los 40 objetivos en `modules/audits/cobit2019.py`, catálogo fijo en código como el del Anexo A, servido en `GET /audits/cobit-objectives`. ⚠️ Escrito de memoria: verificar contra la publicación de ISACA antes de un encargo real. |
+| 11 | Asignación de pruebas a auditores | ✅ | Administración y el auditor líder arman el programa. El auditor asignado pasa la misma regla de independencia que el líder (ISO 19011) y ve el encargo y su cliente: `alcance.py` suma las pruebas asignadas al motivo «auditoria». |
+| 12 | Registro de resultado (`effective` a `ineffective`) | ✅ | `not_tested`, `effective`, `partially_effective`, `ineffective`. El asignado registra solo sus pruebas y solo resultado, madurez y notas. Registrar fija `tested_at`; volver a «sin probar» la borra. Una prueba con resultado no se borra. |
+| 13 | Nivel de madurez 0-5 por objetivo | ✅ | Por prueba, validado en esquema y con `CHECK` en la base. |
+| 14 | Vista de avance en porcentaje | ✅ | `GET /audits/{id}/program` devuelve total, probadas, porcentaje y recuento por resultado. La pantalla de encargos abre el programa de cada auditoría. |
+
+Con la auditoría cerrada, el programa queda de solo lectura (422 al escribir). Cada alta, cambio y baja queda en el audit log (`audit.program_item_*`).
+
+### Verificación local de 26-P2 · 19 de diciembre de 2026
+
+| Puerta | Resultado y evidencia |
+|---|---|
+| Pruebas nuevas | ✅ Pasó. `test_auditoria_programa_26_p2.py`: 8 casos con roles, independencia, cierre, borrado, otra organización y colaborador sin asignación. Con `test_alcance_por_cliente.py` y `test_audits.py`: `53 passed in 9.78s`. |
+| Suite backend completa | ✅ Pasó. `1934 passed, 1 skipped in 370.18s (0:06:10)`. |
+| Migración en PostgreSQL 16 efímero | ✅ Pasó. `test_alembic_bootstrap.py`: `2 passed in 10.83s`; `downgrade 20261222_12` quita la tabla y `upgrade head` la vuelve a crear con sus 11 columnas. |
+| Frontend | ✅ Pasó. `npm test`: `# tests 431`, `# pass 431`, `# fail 0`. TypeScript y ESLint con código 0. `npm run build`: `✓ Compiled successfully in 16.4s` y `✓ Generating static pages using 3 workers (70/70)`. |
+| Navegador contra servidor real | ⏭️ No se ejecutó en local. |
 
 ## ⏳ P3 — Hallazgos
 
