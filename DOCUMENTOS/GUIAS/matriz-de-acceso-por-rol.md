@@ -2,7 +2,7 @@
 
 <!-- Generado por PY-MK/backend/scripts/matriz_de_acceso.py. No editar a mano. -->
 
-**467 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
+**472 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
 
 ## Cómo leerla
 
@@ -427,8 +427,13 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | PUT | `/api/v1/architecture/relationships/{relationship_id}` | ✅ | ✅ | — | — | — |
 | GET | `/api/v1/audits/` | ✅ | ✅ | ✅ | — | — |
 | POST | `/api/v1/audits/` | ✅ | ✅ | — | — | — |
+| GET | `/api/v1/audits/cobit-objectives` | ✅ | ✅ | ✅ | — | — |
 | PUT | `/api/v1/audits/{audit_id}` | ✅ | ✅ | — | — | — |
 | GET | `/api/v1/audits/{audit_id}/plan-pdf` | ✅ | ✅ | ✅ | — | — |
+| GET | `/api/v1/audits/{audit_id}/program` | ✅ | ✅ | ✅ | — | — |
+| POST | `/api/v1/audits/{audit_id}/program` | ✅ | ✅ | ✅ | — | — |
+| DELETE | `/api/v1/audits/{audit_id}/program/{item_id}` | ✅ | ✅ | ✅ | — | — |
+| PATCH | `/api/v1/audits/{audit_id}/program/{item_id}` | ✅ | ✅ | ✅ | — | — |
 | GET | `/api/v1/compliance/controls` | ✅ | ✅ | ✅ | — | — |
 | PUT | `/api/v1/compliance/controls/{control_id}` | ✅ | ✅ | — | — | — |
 | GET | `/api/v1/compliance/evidence/configurations` | ✅ | ✅ | ✅ | — | — |
