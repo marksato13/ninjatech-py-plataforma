@@ -2,7 +2,7 @@
 
 <!-- Generado por PY-MK/backend/scripts/matriz_de_acceso.py. No editar a mano. -->
 
-**466 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
+**467 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
 
 ## Cómo leerla
 
@@ -437,6 +437,7 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | GET | `/api/v1/compliance/evidence/incidents` | ✅ | ✅ | ✅ | — | — |
 | GET | `/api/v1/compliance/evidence/portal-access` | ✅ | ✅ | — | — | — |
 | GET | `/api/v1/compliance/soa` | ✅ | ✅ | ✅ | — | — |
+| GET | `/api/v1/compliance/soa/export-xlsx` | ✅ | ✅ | ✅ | — | — |
 
 ### soc-report
 

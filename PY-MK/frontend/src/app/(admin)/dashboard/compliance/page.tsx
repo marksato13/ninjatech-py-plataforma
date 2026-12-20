@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, ClipboardList } from "lucide-react";
+import { Building2, ClipboardList, Download } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getClients } from "@/lib/api/clients";
-import { getComplianceSoa, type ControlStatus } from "@/lib/api/compliance";
+import { exportComplianceSoaXlsx, getComplianceSoa, type ControlStatus } from "@/lib/api/compliance";
+import { notifyError } from "@/lib/alerts";
 import { getStoredUser, isAdminRole } from "@/lib/auth";
 import { useMiAcceso } from "@/lib/hooks/use-mi-acceso";
 import { QK } from "@/lib/query-keys";
@@ -67,6 +68,18 @@ function ClientControls(access: AccessProps) {
   const clients = useQuery({ queryKey: QK.clients(), queryFn: getClients });
   const client = clients.data?.find(item => item.id === selected);
   const locked = !!client && access.canEdit && editing !== null;
+  const [exporting, setExporting] = useState(false);
+
+  async function exportar(clientId: number) {
+    setExporting(true);
+    try {
+      await exportComplianceSoaXlsx(clientId);
+    } catch (err) {
+      notifyError("No se pudo exportar la declaración", err instanceof Error ? err.message : undefined);
+    } finally {
+      setExporting(false);
+    }
+  }
 
   return (
     <section className="page-stack">
@@ -86,6 +99,11 @@ function ClientControls(access: AccessProps) {
               {clients.data.map(item => <option key={item.id} value={item.id}>{item.company_name}</option>)}
             </select>
           </label>
+        )}
+        {client && (
+          <Button variant="secondary" loading={exporting} onClick={() => void exportar(client.id)}>
+            <Download size={14} /> Exportar a Excel
+          </Button>
         )}
       </header>
       {clients.isPending ? <p role="status">Cargando clientes…</p>

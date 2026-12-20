@@ -149,10 +149,21 @@ El corte cubre únicamente el portal por cliente. La matriz de roles internos, l
 | 25 | Comparación estado actual vs. objetivo | ⏳ |
 | 26 | Priorización por riesgo (consume módulo 25) | ⏳ |
 | 27 | Plan de implementación con responsable y fecha | ⏳ |
-| 28 | **Export SoA a XLSX** | ⏳ |
+| 28 | **Export SoA a XLSX** | ✅ 2026-12-19. `GET /compliance/soa/export-xlsx?client_id=`, mismo alcance que `/soa`. Botón «Exportar a Excel» en Controles del SGSI. Deja `compliance.soa_exported` en auditoría. |
 | 29 | **Export SoA a PDF** | ⏳ |
 | 30 | Panel: % global, radar de 4 categorías, evolución | ⏳ |
 | 31 | Vista ejecutiva para el rol `client` | ⏳ |
+
+### Exportación de la SoA a XLSX · 19 de diciembre de 2026
+
+El libro trae el cliente, el marco, el porcentaje de cumplimiento y la hora de Lima, y una fila por cada control con categoría, aplicabilidad, justificación, implementación, madurez, responsable, fecha objetivo y última actualización. Lleva filtros y la cabecera fija. Avisa de que los títulos del catálogo de la plataforma no salen del texto oficial de la norma, igual que `iso27001_2022.py`.
+
+De paso, `PUT /compliance/controls/{id}` ya no acepta como responsable a un usuario de otra organización (404).
+
+- ✅ Pruebas nuevas: `test_soa_exportar_xlsx.py`, `5 passed in 1.27s`. Cubren los 93 controles, el estado editado, la auditoría, el 404 de otra organización, el alcance del colaborador, el 403 del portal y el responsable ajeno.
+- ✅ Suite backend completa: `1919 passed, 1 skipped in 333.25s (0:05:33)`.
+- ✅ Frontend: `npm test` con `# pass 430`, `# fail 0`; TypeScript y ESLint con código 0; `npm run build` con `✓ Generating static pages using 3 workers (70/70)`.
+- ⏭️ Abrir el libro en Excel o LibreOffice: no se hizo; la prueba lo relee con openpyxl.
 
 ## ⏳ P4 — Segundo marco
 
