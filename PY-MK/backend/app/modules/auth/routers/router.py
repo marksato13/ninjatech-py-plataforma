@@ -133,7 +133,10 @@ def google_login_config() -> GoogleConfigResponse:
     return GoogleConfigResponse(enabled=True, client_id=settings.google_client_id)
 
 
-@router.post("/google", response_model=LoginResponse)
+google_limit = rate_limit(max_requests=settings.login_rate_limit_max, window_seconds=300, name="login_google")
+
+
+@router.post("/google", response_model=LoginResponse, dependencies=[Depends(google_limit)])
 def login_with_google(payload: GoogleLoginRequest, db: Session = Depends(get_db)) -> LoginResponse:
     service = AuthService(db)
     user = service.authenticate_google(payload.credential)

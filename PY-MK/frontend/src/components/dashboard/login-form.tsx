@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useSearchParams } from "next/navigation";
 
-import { login } from "@/lib/api";
+import { login, loginWithGoogle, type LoginResponse } from "@/lib/api";
 import { persistSession } from "@/lib/auth";
 import { loginSchema, type LoginFormValues } from "@/lib/validation";
 import { GoogleSignInButton } from "./google-sign-in-button";
@@ -18,6 +18,8 @@ export function LoginForm() {
   const sessionExpired = searchParams.get("expired") === "1";
   const [apiError, setApiError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const pending = useRef(false);
+  const [googlePending, setGooglePending] = useState(false);
 
   const {
     register,
@@ -28,27 +30,45 @@ export function LoginForm() {
     defaultValues: { email: "", password: "" },
   });
 
-  async function onSubmit(values: LoginFormValues) {
+  const signIn = useCallback(async (authenticate: () => Promise<LoginResponse>) => {
+    if (pending.current) return;
+    pending.current = true;
     setApiError("");
     try {
-      const response = await login(values.email, values.password);
+      const response = await authenticate();
       persistSession(response.access_token, response.user);
       router.replace(response.redirect_to);
       router.refresh();
     } catch (err) {
+      pending.current = false;
+      setGooglePending(false);
       setApiError(err instanceof Error ? err.message : "Error al iniciar sesión");
     }
+  }, [router]);
+
+  const onCredential = useCallback((credential: string) => {
+    void signIn(() => {
+      setGooglePending(true);
+      return loginWithGoogle(credential);
+    });
+  }, [signIn]);
+
+  function onSubmit(values: LoginFormValues) {
+    return signIn(() => login(values.email, values.password));
   }
 
   return (
-    <form className="login-form" onSubmit={handleSubmit(onSubmit)} noValidate>
+    <form className="login-form" onSubmit={(event) => void handleSubmit(onSubmit)(event)} noValidate>
       {sessionExpired && !apiError ? (
         <p className="form-error" style={{ background: "color-mix(in srgb, var(--warning) 12%, transparent)", padding: "8px 12px", borderRadius: 6 }}>
           Tu sesión expiró. Por favor, inicia sesión nuevamente.
         </p>
       ) : null}
+      <GoogleSignInButton onCredential={onCredential} busy={isSubmitting || googlePending} />
+      {googlePending && <p role="status">Verificando tu cuenta con Google…</p>}
+      {apiError && <p role="alert" className="form-error">{apiError}</p>}
       <label>
-        <span>Email</span>
+        <span>Correo electrónico</span>
         <input
           type="email"
           autoComplete="email"
@@ -98,13 +118,10 @@ export function LoginForm() {
 
       <Link href="/recuperar" style={{ color: "var(--primary)", justifySelf: "end" }}>¿Olvidaste tu contraseña?</Link>
 
-      {apiError && <p className="form-error">{apiError}</p>}
-
-      <button className="button button-primary" type="submit" disabled={isSubmitting}>
+      <button className="button button-primary" type="submit" disabled={isSubmitting || googlePending}>
         {isSubmitting ? "Ingresando..." : "Ingresar"}
       </button>
 
-      <GoogleSignInButton onError={setApiError} />
     </form>
   );
 }

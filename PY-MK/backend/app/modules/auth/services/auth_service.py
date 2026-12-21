@@ -1,14 +1,18 @@
+from google.auth.exceptions import GoogleAuthError, TransportError
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token as google_id_token
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.exceptions import AppError
 from app.core.security import create_access_token, verify_password
 from app.core.time_utils import utcnow
-from app.db.models.enums import RoleCode
+from app.db.models.enums import RoleCode, UserStatus
 from app.db.models.user import User
 from app.db.repositories.users import UserRepository
+from app.modules.audit.services.audit_service import AuditService
 
 
 class AuthService:
@@ -27,55 +31,54 @@ class AuthService:
         return user
 
     def authenticate_google(self, credential: str) -> User:
-        """Verifica el ID token que Google Identity Services entrega en el
-        navegador (respuesta del boton "Sign in with Google") y lo asocia a
-        una cuenta ya existente por email.
-
-        Se usa verificacion de ID token, no el flujo completo de
-        Authorization Code: Google Identity Services ya hace el intercambio
-        con Google en el navegador y entrega un JWT firmado por Google. El
-        backend solo valida esa firma contra las claves publicas de Google
-        (`verify_oauth2_token`, sin red hacia credenciales propias) y que la
-        audiencia (`aud`) coincida con `settings.google_client_id`. No hace
-        falta `client_secret` ni `redirect_uri` para este flujo -- son del
-        flujo de Authorization Code, que no es el que se implemento aca.
-
-        Politica deliberada: Google solo funciona como METODO DE ENTRADA a
-        una cuenta que ya existe (creada por un admin en el modulo de
-        Usuarios). No se auto-crea una cuenta nueva a partir de un login de
-        Google -- decidir automaticamente a que organizacion asignar a un
-        desconocido es una decision de seguridad multi-tenant real, y la
-        opcion segura es no tomarla sola.
-        """
+        """Valida la identidad y conserva el rol y la organización de la cuenta local."""
         if not settings.google_client_id:
-            raise AppError("Google login no esta configurado", 503)
+            raise AppError("El ingreso con Google está desactivado.", 503)
 
         try:
             payload = google_id_token.verify_oauth2_token(
                 credential, google_requests.Request(), settings.google_client_id
             )
-        except Exception as exc:
-            raise AppError("Token de Google invalido", 401) from exc
+        except TransportError as exc:
+            raise AppError("Google no responde. Ingresa con tu contraseña o vuelve a intentarlo.", 503) from exc
+        except (ValueError, TypeError, GoogleAuthError) as exc:
+            raise AppError("La sesión de Google no es válida. Inténtalo nuevamente.", 401) from exc
 
-        if not payload.get("email_verified"):
-            raise AppError("El email de Google no esta verificado", 401)
+        subject = payload.get("sub")
+        email = payload.get("email")
+        if not isinstance(subject, str) or not subject.strip() or len(subject) > 255 or not isinstance(email, str):
+            raise AppError("Identidad de Google incompleta.", 401)
+        email = email.strip().lower()
+        if not email or payload.get("email_verified") is not True:
+            raise AppError("Google debe verificar tu correo.", 401)
 
-        email = (payload.get("email") or "").strip().lower()
-        if not email:
-            raise AppError("Token de Google invalido", 401)
+        # Google puede verificar un correo externo sin seguir controlando su buzón.
+        if not email.endswith("@gmail.com") and not payload.get("hd"):
+            raise AppError("Usa tu contraseña de Ninja Tech para este correo externo.", 403)
 
-        user = self.user_repository.get_by_email(email)
-        if not user:
-            raise AppError(
-                "No existe una cuenta con este email. "
-                "Contacta a tu administrador para que te de de alta.",
-                404,
-            )
+        # Puede haber direcciones antiguas que solo difieren por mayúsculas.
+        matches = self.db.scalars(
+            select(User).where(func.lower(User.email) == email).limit(2).with_for_update()
+        ).all()
+        if len(matches) != 1:
+            raise AppError("Consulta a tu administrador para habilitar el acceso con este correo.", 404)
+        user = matches[0]
+        if not user.is_active or user.status != UserStatus.ACTIVE or user.archived_at is not None:
+            raise AppError("Tu cuenta está inactiva. Consulta a tu administrador.", 403)
+        if user.must_change_password:
+            raise AppError("Configura primero tu contraseña con el enlace de bienvenida o recuperación.", 403)
+        if user.google_subject is not None and user.google_subject != subject:
+            raise AppError("Esta identidad de Google no corresponde a tu cuenta.", 403)
 
+        if user.google_subject is None:
+            user.google_subject = subject
+            try:
+                self.db.flush()
+            except IntegrityError as exc:
+                self.db.rollback()
+                raise AppError("Esta identidad de Google ya está vinculada a otra cuenta.", 403) from exc
         user.last_login_at = utcnow()
-        self.db.add(user)
-        self.db.commit()
-        self.db.refresh(user)
+        AuditService(self.db).record(user.organization_id, "user.google_login", "users", str(user.id), user.id)
         return user
 
     def build_login_response(self, user: User) -> dict[str, object]:
