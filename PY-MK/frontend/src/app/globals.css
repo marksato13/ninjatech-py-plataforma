@@ -2088,6 +2088,21 @@ button.metric-card[aria-pressed="true"] .inline-meta { color: var(--brand-text);
   gap: 8px;
 }
 
+.google-signin-block[hidden],
+.google-signin-button[hidden] {
+  display: none;
+}
+
+.google-retry {
+  color: var(--primary);
+  font: inherit;
+  text-decoration: underline;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
 .google-signin-block {
   display: grid;
   gap: 12px;

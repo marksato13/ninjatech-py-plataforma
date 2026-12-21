@@ -1,4 +1,4 @@
-from app.db.models.audit import Audit
+from app.db.models.audit import Audit, AuditProgramItem
 from app.db.models.audit_log import AuditLog
 from app.db.models.dashboard_goal import DashboardGoal
 from app.db.models.application_assignment import ApplicationAssignment
@@ -53,7 +53,7 @@ from app.db.models.requirement_version import RequirementItem, RequirementVersio
 from app.db.models.project_type import ProjectType
 from app.db.models.report import Report
 from app.db.models.report_run import ReportRun
-from app.db.models.risk import Risk, RiskAsset
+from app.db.models.risk import Risk, RiskAsset, RiskControl
 from app.db.models.role import Role
 from app.db.models.security_review import (
     ReviewAttachment,
@@ -100,6 +100,7 @@ from app.db.models.vulnerability_inventory import CveInventoryCache
 
 __all__ = [
     "Audit",
+    "AuditProgramItem",
     "AuditLog",
     "DashboardGoal",
     "ApplicationAssignment",
@@ -156,6 +157,7 @@ __all__ = [
     "ReportRun",
     "Risk",
     "RiskAsset",
+    "RiskControl",
     "ReviewAttachment",
     "ReviewChecklistItem",
     "ReviewFinding",

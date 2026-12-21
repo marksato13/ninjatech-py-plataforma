@@ -112,6 +112,18 @@
 | ~~03-P-06~~ | ~~Crear migración Alembic para los campos city/country~~ | ✅ **Resuelto** (verificado 2026-08-06): `app/db/migrations/versions/20260522_01_pending_schema_updates.py:27-30` agrega `clients.city` y `clients.country` con guarda `_has_column()` idempotente |
 | ~~03-P-07~~ | ~~Nombre, razón social y RUC editables; alta sin correo~~ | ✅ **Implementado** (2026-12-01): `legal_name` y `tax_id` (migración `20261210_01`). Además el nombre editado no se guardaba, el alta exigía correo aunque quedara vacío, y guardaba el contacto en «tamaño» y su correo en «notas»: ahora crea el contacto |
 | ~~03-P-08~~ | ~~Consultar y crear proyectos desde la ficha del cliente~~ | ✅ Lista proyectos autorizados vinculados por el identificador exacto del cliente, con estado, enlace y estados de carga, error y vacío. Permite el alta con el cliente de la ficha cuando los accesos de Clientes y Proyectos lo autorizan; respeta solo lectura y módulo bloqueado. |
+| ~~03-P-10~~ | ~~Sedes, contactos y servicios contratados con su capa de servicios (T-72)~~ | ✅ **Implementado** (2026-12-19): la lógica salió de los tres routers a `clients/services/` y el aislamiento por organización quedó en un único `tenencia.py`. Corrige cinco fallos: estado de sede inválido y nombre vacío o `null` respondían 500, varios contactos principales por cliente, contratos con fin anterior al inicio y borrar un cliente con registros asociados respondía 500 (ahora 409, sin perder nada). El esquema OpenAPI no cambia. |
+
+### Verificación de 03-P-10
+
+| Puerta | Resultado y evidencia |
+|---|---|
+| Suite backend completa | ✅ Pasó. `1885 passed, 1 skipped in 340.72s (0:05:40)`, Python 3.13 y SQLite descartable. |
+| Pruebas nuevas | ✅ Pasó. `test_clientes_sedes_contactos_contratos.py`, 13 casos, junto a `test_fuga_multitenant_clientes.py` y las demás de clientes: `167 passed in 49.89s`. |
+| Contrato OpenAPI | ✅ Pasó. El esquema generado con `app.openapi()` es idéntico byte a byte al de `develop` (929 122 bytes). |
+| Compilación con `NEXT_PUBLIC_API_URL=/api/v1 npm run build` | ✅ Pasó. `✓ Compiled successfully in 17.4s`, `✓ Generating static pages using 3 workers (70/70)`. |
+| ESLint de `dashboard/clients/page.tsx` con `--max-warnings 0` | ✅ Pasó, código 0 y salida vacía. |
+| Gitleaks, Semgrep y Trivy | ⏭️ No se ejecutaron en local: no están instalados en este entorno. Los corre el CI del PR. |
 
 ### Verificación de 03-P-08
 

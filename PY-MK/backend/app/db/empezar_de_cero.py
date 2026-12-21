@@ -37,7 +37,7 @@ SE_CONSERVAN = frozenset({
 SE_VACIAN = frozenset({
     "acceptance_case_requirements", "acceptance_cases", "application_assignments", "application_attachments", "application_events", "application_notes",
     "application_reviews", "architecture_elements", "architecture_models", "architecture_relationships", "audit_logs", "dashboard_goals",
-    "audits", "client_contacts", "client_lines", "client_control_status", "client_profiles", "client_services", "client_sites",
+    "audit_program_items", "audits", "client_contacts", "client_lines", "client_control_status", "client_profiles", "client_services", "client_sites",
     "client_system_deployments", "client_system_environments", "client_systems", "clients", "collaborator_profiles",
     "collection_snapshots", "device_configs", "device_connections", "devices", "integrations", "job_applications",
     # Se vacía, aunque sea configuración de la persona y no un dato de
@@ -50,7 +50,7 @@ SE_VACIAN = frozenset({
     "alliance_partners", "alliance_assignments", "alliance_deliveries", "alliance_settlements", "alliance_profit_agreements",
     "project_messages", "project_phases", "project_plan_steps", "project_plans", "project_recommendations", "project_repositories", "repository_access_requests", "project_requirements", "project_tasks", "project_updates", "projects", "quote_items",
     "quotes", "report_runs", "reports", "requirement_items", "requirement_versions", "review_attachments",
-    "review_checklist_items", "review_findings", "review_recommendations", "risk_assets", "risk_threats",
+    "review_checklist_items", "review_findings", "review_recommendations", "risk_assets", "risk_controls", "risk_threats",
     "risk_vulnerabilities", "risks", "security_reviews", "service_requests", "solution_leads", "solution_projects",
     "solutions", "study_enrollments", "study_progress", "study_repo_access_requests", "support_ticket_events", "support_tickets", "task_reviews",
     "ticket_links", "user_certifications", "user_lines", "user_module_blocks", "user_capabilities", "user_skills", "work_events", "work_order_projects", "work_orders", "work_requests",

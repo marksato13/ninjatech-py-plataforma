@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Integer, String, Table, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -69,6 +69,7 @@ class RiskAsset(Base):
     client = relationship("Client")
     device = relationship("Device")
     owner_user = relationship("User", foreign_keys=[owner_user_id])
+
     risks = relationship("Risk", back_populates="asset", cascade="all, delete-orphan")
 
 
@@ -92,11 +93,89 @@ class Risk(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="identified")
     owner_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     review_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # 25-P3: aceptar un riesgo es una decisión de dirección. Quién, cuándo y
+    # por qué quedan aquí y en el audit log.
+    acceptance_justification: Mapped[str | None] = mapped_column(Text, nullable=True)
+    accepted_by_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL", name="fk_risks_accepted_by_user_id_users"), nullable=True
+    )
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
     client = relationship("Client")
     asset = relationship("RiskAsset", back_populates="risks")
     owner_user = relationship("User", foreign_keys=[owner_user_id])
+    controls: Mapped[list["RiskControl"]] = relationship(
+        back_populates="risk", cascade="all, delete-orphan", lazy="selectin", order_by="RiskControl.id"
+    )
+
+    @property
+    def inconsistencies(self) -> list[str]:
+        """25-P3 · regla 3: estados que no cuadran con los controles."""
+        problemas: list[str] = []
+        if self.status == "treated" and not self.controls:
+            problemas.append("Marcado como tratado sin controles asociados.")
+        if self.treatment == "mitigate" and not self.controls:
+            problemas.append("Se eligió mitigar pero no hay controles en el plan.")
+        return problemas
+
+    @property
+    def review_overdue(self) -> bool:
+        """25-P3 · regla 4: la fecha de revisión ya pasó (día de Lima) y sigue abierto."""
+        if self.review_date is None or self.status == "closed":
+            return False
+        return self.review_date < (utcnow() - timedelta(hours=5)).date()
     threats: Mapped[list[Threat]] = relationship(secondary=risk_threats, lazy="selectin")
     vulnerabilities: Mapped[list[Vulnerability]] = relationship(secondary=risk_vulnerabilities, lazy="selectin")
+    controls: Mapped[list["RiskControl"]] = relationship(
+        back_populates="risk", cascade="all, delete-orphan", lazy="selectin", order_by="RiskControl.id"
+    )
+
+    @property
+    def inconsistencies(self) -> list[str]:
+        """25-P3 · regla 3: estados que no cuadran con los controles."""
+        problemas: list[str] = []
+        if self.status == "treated" and not self.controls:
+            problemas.append("Marcado como tratado sin controles asociados.")
+        if self.treatment == "mitigate" and not self.controls:
+            problemas.append("Se eligió mitigar pero no hay controles en el plan.")
+        return problemas
+
+    @property
+    def review_overdue(self) -> bool:
+        """25-P3 · regla 4: la fecha de revisión ya pasó (día de Lima) y sigue abierto."""
+        if self.review_date is None or self.status == "closed":
+            return False
+        return self.review_date < (utcnow() - timedelta(hours=5)).date()
+
+
+class RiskControl(Base):
+    """25-P3: un control del SGSI aplicado a un riesgo, con su plan de tratamiento.
+
+    El catálogo de controles es global (`compliance_controls`); el aislamiento
+    entre organizaciones lo da el riesgo, que pertenece a un cliente.
+    """
+
+    __tablename__ = "risk_controls"
+    __table_args__ = (UniqueConstraint("risk_id", "control_id", name="uq_risk_control_pair"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    risk_id: Mapped[int] = mapped_column(ForeignKey("risks.id", ondelete="CASCADE"), nullable=False, index=True)
+    control_id: Mapped[int] = mapped_column(ForeignKey("compliance_controls.id", ondelete="RESTRICT"), nullable=False)
+    owner_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="planned", server_default="planned")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+    risk: Mapped[Risk] = relationship(back_populates="controls")
+    control = relationship("ComplianceControl", lazy="joined")
+
+    @property
+    def control_code(self) -> str:
+        return self.control.code
+
+    @property
+    def control_title(self) -> str:
+        return self.control.title

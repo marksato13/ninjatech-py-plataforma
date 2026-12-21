@@ -62,9 +62,11 @@
 | auth | ❌ | ✅ | ✅ | ✅ | ❌ |
 | users | ✅ | ✅ | ✅ | ❌ | 🔲 |
 | clients | ✅ | ✅ | ✅ | ✅ | ✅ |
-| client_sites | ✅ | ✅ | ✅ | ❌ | 🔲 |
-| client_contacts | ✅ | ✅ | ✅ | ❌ | 🔲 |
-| client_services | ✅ | ✅ | ✅ | ❌ | 🔲 |
+| client_sites | 🔲 | 🔲 | 🔲 | 🔲 | 🔲 |
+| client_contacts | 🔲 | 🔲 | 🔲 | 🔲 | 🔲 |
+| client_services | 🔲 | 🔲 | 🔲 | 🔲 | 🔲 |
+
+> `client_sites`, `client_contacts` y `client_services` dejaron de ser módulos propios el 2026-12-19 (Fase 5): sus routers, esquemas y servicios están en `clients/`, que cumple todas las columnas.
 | collaborators | ❌ | ✅ | ✅ | ❌ | 🔲 |
 | devices | ❌ | ✅ | ✅ | ✅ | ✅ |
 | integrations | ❌ | ✅ | ✅ | ✅ | ❌ |

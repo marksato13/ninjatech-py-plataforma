@@ -83,6 +83,7 @@ POR_ALERTA = {
     "user_skill": "training",
     "quote": "quotes", "work_order": "work-orders",
     "integration": "integrations", "review_finding": "reviews", "device": "devices", "support_ticket": "tickets",
+    "risk": "risks",
 }
 
 # Pantallas de una familia que no son de ningún módulo.

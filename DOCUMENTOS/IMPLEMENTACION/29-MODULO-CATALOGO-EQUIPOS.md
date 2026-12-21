@@ -2,7 +2,7 @@
 
 > [Plan y alcance](../PLANIFICACION/29-MODULO-CATALOGO-EQUIPOS.md) · Creado el 2026-08-05 · Revisado el 2026-12-14 en `5ec0a0f` (33-P-12).
 
-**P1 y P2 integradas (#85).** Las mejoras de búsqueda y recuento por filtro se detallan en las filas 8 y 9. **P3 completa.** La [ficha del modelo](../../PY-MK/frontend/src/app/%28admin%29/dashboard/catalog-devices/%5Bid%5D/page.tsx) muestra las coincidencias con el inventario. El informe y las alertas usan el vínculo persistente cuando existe.
+**P1 y P2 integradas (#85).** Las mejoras de búsqueda y recuento por filtro se detallan en las filas 8 y 9. **P3 y P5 completas.** La [ficha del modelo](../../PY-MK/frontend/src/app/%28admin%29/dashboard/catalog-devices/%5Bid%5D/page.tsx) muestra las coincidencias con el inventario. El informe y las alertas usan el vínculo persistente cuando existe.
 
 ---
 
@@ -77,14 +77,29 @@ Base `982cc83`. La comparación usa las [especificaciones del listado](../../PY-
 | PDF A4 de la tabla completa y filtrada con Chromium, a partir del documento de impresión aislado | ✅ Pasó | `PDF A4 generado en memoria 1 página, 5 filas` · `PDF A4 generado en memoria 1 página, 18 filas` · `Impresión aislada, reintento correcto, sin instancias ni consultas adicionales` · `Selección vacía, 0 solicitudes de red` |
 | Cuadro de impresión del sistema, compilación completa, suites generales, seguridad y CI | ⏭️ No se ejecutó | Verificación local del componente y el documento imprimible, con la función de impresión del navegador simulada. Sin cambios de API ni servicios reales. |
 
-## ⏳ P5 — Mantenimiento de enlaces
+## ✅ P5 — Mantenimiento de enlaces
 
-| # | Requisito | Estado |
-|---|-----------|--------|
-| 26 | Job de verificación periódica de URLs | ⏳ |
-| 27 | Marca de enlace caído sin eliminarlo | ⏳ |
-| 28 | Sugerencia automática del respaldo en archivo web | ⏳ |
-| 29 | `last_checked_at` visible en la ficha | ⏳ |
+| # | Requisito | Estado | Evidencia |
+|---|-----------|--------|-----------|
+| 26 | Job de verificación periódica de URLs | ✅ | [`link_check.py`](../../PY-MK/backend/app/modules/device_catalog/link_check.py): proceso aparte con `--enable`, diario en hora de Lima o `--once` para cron. Además, `POST /catalog/devices/{id}/links/{link_id}/check` comprueba uno al momento (solo administración). |
+| 27 | Marca de enlace caído sin eliminarlo | ✅ | Columna `broken_since` (migración `20261222_11`). Conserva la primera fecha de caída y vuelve a vacío cuando el enlace responde. 401, 403 y 429 no cambian la marca: el fabricante bloquea robots y eso no prueba nada. |
+| 28 | Sugerencia automática del respaldo en archivo web | ✅ | Si cae y no hay respaldo, se propone `https://web.archive.org/web/<url>`. Un respaldo puesto a mano nunca se pisa. |
+| 29 | `last_checked_at` visible en la ficha | ✅ | La [ficha](../../PY-MK/frontend/src/app/%28admin%29/dashboard/catalog-devices/%5Bid%5D/page.tsx) muestra la última comprobación en hora de Lima, la marca de caído, el enlace a la copia y el botón «Comprobar». |
+
+**Seguridad.** El verificador sale a internet, así que solo visita `http` y `https`, y cada salto, también las redirecciones, debe resolver a direcciones públicas: `localhost`, la red interna y `169.254.169.254` no se visitan nunca. El alta de enlaces rechaza otros esquemas (`javascript:`, `file:`, `ftp:`). El registro del barrido solo guarda recuentos, nunca URLs.
+
+**Activación.** El barrido diario no arranca solo. Para encenderlo en un servidor hay que lanzar `python -m app.modules.device_catalog.link_check --enable` (o `--enable --once` desde cron) dentro del contenedor del backend. Esa decisión es del responsable del servidor.
+
+### Verificación local de 29-P5 · 19 de diciembre de 2026
+
+| Puerta | Resultado y evidencia |
+|---|---|
+| Pruebas nuevas | ✅ Pasó. `test_catalogo_enlaces_29_p5.py` y `test_catalog_device_detail.py`: `35 passed in 1.52s`. DNS y HTTP simulados: ninguna prueba sale a internet. |
+| Suite backend completa | ✅ Pasó. `1901 passed, 1 skipped in 306.62s (0:05:06)`, Python 3.13 y SQLite descartable. |
+| Migración en PostgreSQL 16 efímero | ✅ Pasó. `test_alembic_bootstrap.py`: `2 passed in 8.08s`; además `upgrade head`, `downgrade 20261222_10` y `upgrade head` dejan la columna `broken_since`. |
+| Compilación con `NEXT_PUBLIC_API_URL=/api/v1 npm run build` | ✅ Pasó. `✓ Compiled successfully in 5.7s`, `Finished TypeScript in 22.4s`, `✓ Generating static pages using 3 workers (70/70)`. |
+| ESLint de la ficha y del cliente API con `--max-warnings 0` | ✅ Pasó, código 0 y salida vacía. |
+| Enlaces reales de fabricantes | ⏭️ No se ejecutó. Las pruebas no salen a internet a propósito. |
 
 ## ⏳ P6 — Vínculo con NetDoctor
 

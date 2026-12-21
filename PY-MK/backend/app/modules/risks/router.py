@@ -12,7 +12,10 @@ from app.modules.risks.schemas import (
     RiskAssetCreate,
     RiskAssetRead,
     RiskAssetUpdate,
+    RiskAcceptPayload,
     RiskAssociationsUpdate,
+    RiskControlUpdate,
+    RiskControlWrite,
     RiskCreate,
     RiskRead,
     RiskThresholdRead,
@@ -23,6 +26,7 @@ from app.modules.risks.service import RiskService
 
 router = APIRouter(prefix="/risks", tags=["risks"])
 ROLES = (RoleCode.SUPER_ADMIN.value, RoleCode.ADMIN.value, RoleCode.COLLABORATOR.value)
+ADMINS = (RoleCode.SUPER_ADMIN.value, RoleCode.ADMIN.value)
 
 
 @router.get("/assets", response_model=list[RiskAssetRead])
@@ -110,6 +114,27 @@ def update_risk(risk_id: int, payload: RiskUpdate, user: CurrentUser = Depends(r
 @router.put("/{risk_id}/associations", response_model=RiskRead)
 def update_risk_associations(risk_id: int, payload: RiskAssociationsUpdate, user: CurrentUser = Depends(require_roles(*ROLES)), db: Session = Depends(get_db)):
     return RiskService(db, user).update_associations(risk_id, payload)
+
+
+# 25-P3 · aceptación formal y plan de tratamiento: decisiones de administración.
+@router.post("/{risk_id}/accept", response_model=RiskRead)
+def accept_risk(risk_id: int, payload: RiskAcceptPayload, user: CurrentUser = Depends(require_roles(*ADMINS)), db: Session = Depends(get_db)):
+    return RiskService(db, user).accept_risk(risk_id, payload.justification)
+
+
+@router.post("/{risk_id}/controls", response_model=RiskRead, status_code=status.HTTP_201_CREATED)
+def add_risk_control(risk_id: int, payload: RiskControlWrite, user: CurrentUser = Depends(require_roles(*ADMINS)), db: Session = Depends(get_db)):
+    return RiskService(db, user).add_control(risk_id, payload)
+
+
+@router.patch("/{risk_id}/controls/{risk_control_id}", response_model=RiskRead)
+def update_risk_control(risk_id: int, risk_control_id: int, payload: RiskControlUpdate, user: CurrentUser = Depends(require_roles(*ADMINS)), db: Session = Depends(get_db)):
+    return RiskService(db, user).update_control(risk_id, risk_control_id, payload)
+
+
+@router.delete("/{risk_id}/controls/{risk_control_id}", response_model=RiskRead)
+def remove_risk_control(risk_id: int, risk_control_id: int, user: CurrentUser = Depends(require_roles(*ADMINS)), db: Session = Depends(get_db)):
+    return RiskService(db, user).remove_control(risk_id, risk_control_id)
 
 
 @router.delete("/{risk_id}", status_code=status.HTTP_204_NO_CONTENT)

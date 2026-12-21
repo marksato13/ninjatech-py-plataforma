@@ -177,7 +177,7 @@ if client_id:
 **Modelo ORM:** ya existe (`client_service.py`)  
 **Falta:** módulo completo con endpoints HTTP.
 
-**Directorio a crear:** `backend/app/modules/client_services/`
+**Hecho.** Vive en `backend/app/modules/clients/` (router `routers/client_services.py`, servicio `services/contract_service.py`). Ver Fase 5 de `ARQUITECTURA/03-PLAN-REFACTORING.md`.
 
 ### Endpoints
 

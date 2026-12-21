@@ -8,6 +8,7 @@ from app.common.schemas.base import ORMModel
 AssetType = Literal["hardware", "software", "information", "service", "people", "facility"]
 Treatment = Literal["mitigate", "transfer", "avoid", "accept"]
 RiskStatus = Literal["identified", "assessed", "treated", "accepted", "closed"]
+ControlPlanStatus = Literal["planned", "in_progress", "implemented"]
 
 
 class RiskThresholdWrite(BaseModel):
@@ -112,6 +113,35 @@ class RiskAssociationsUpdate(ORMModel):
     vulnerability_ids: list[int] = Field(default_factory=list)
 
 
+class RiskControlWrite(ORMModel):
+    """25-P3: plan de tratamiento de un control sobre un riesgo."""
+
+    control_id: int
+    owner_user_id: int | None = None
+    due_date: date | None = None
+    status: ControlPlanStatus = "planned"
+
+
+class RiskControlUpdate(ORMModel):
+    owner_user_id: int | None = None
+    due_date: date | None = None
+    status: ControlPlanStatus | None = None
+
+
+class RiskControlRead(ORMModel):
+    id: int
+    control_id: int
+    control_code: str
+    control_title: str
+    owner_user_id: int | None = None
+    due_date: date | None = None
+    status: ControlPlanStatus
+
+
+class RiskAcceptPayload(BaseModel):
+    justification: str = Field(min_length=20, max_length=2000)
+
+
 class RiskRead(RiskBase):
     id: int
     inherent_score: int
@@ -119,6 +149,13 @@ class RiskRead(RiskBase):
     updated_at: datetime
     threats: list[CatalogEntryRead] = Field(default_factory=list)
     vulnerabilities: list[CatalogEntryRead] = Field(default_factory=list)
+    # 25-P3
+    controls: list[RiskControlRead] = Field(default_factory=list)
+    acceptance_justification: str | None = None
+    accepted_by_user_id: int | None = None
+    accepted_at: datetime | None = None
+    inconsistencies: list[str] = Field(default_factory=list)
+    review_overdue: bool = False
 
 
 class HeatmapCell(ORMModel):

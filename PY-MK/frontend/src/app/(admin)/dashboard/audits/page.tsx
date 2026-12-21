@@ -15,6 +15,7 @@ import { downloadAuditPlan, getAudits, type Audit } from "@/lib/api/audits";
 import { useMiAcceso } from "@/lib/hooks/use-mi-acceso";
 import { QK } from "@/lib/query-keys";
 import { AuditDialog } from "./audit-dialog";
+import { AuditProgram } from "./audit-program";
 import { auditTypes, filterAudits, frameworks, initialFilters, statuses } from "./model";
 import styles from "./audits.module.css";
 
@@ -30,7 +31,7 @@ function Schedule({ audit }: { audit: Audit }) {
   </>;
 }
 
-function AuditTable({ audits }: { audits: Audit[] }) {
+function AuditTable({ audits, openId, onOpen }: { audits: Audit[]; openId: number | null; onOpen: (id: number | null) => void }) {
   const plan = useMutation({
     mutationFn: downloadAuditPlan,
     onError: () => void notifyError("No se pudo descargar el plan", "Actualiza la lista y vuelve a intentarlo."),
@@ -44,7 +45,7 @@ function AuditTable({ audits }: { audits: Audit[] }) {
           <th scope="col">Auditor líder</th>
           <th scope="col">Fechas previstas</th>
           <th scope="col">Estado</th>
-          <th scope="col">Plan</th>
+          <th scope="col">Plan y programa</th>
         </tr></thead>
         <tbody>
           {audits.map(audit => (
@@ -66,6 +67,11 @@ function AuditTable({ audits }: { audits: Audit[] }) {
                   onClick={() => plan.mutate(audit)}>
                   <Download aria-hidden="true" />Plan PDF
                 </Button>
+                <Button variant="link" className="button-sm" aria-expanded={openId === audit.id}
+                  aria-label={`${openId === audit.id ? "Cerrar" : "Abrir"} el programa de trabajo de ${audit.code}`}
+                  onClick={() => onOpen(openId === audit.id ? null : audit.id)}>
+                  {openId === audit.id ? "Cerrar programa" : "Programa"}
+                </Button>
               </td>
             </tr>
           ))}
@@ -75,15 +81,18 @@ function AuditTable({ audits }: { audits: Audit[] }) {
   );
 }
 
-function AuditList({ viewerId, canCreate, assignedOnly }: {
-  viewerId: number; canCreate: boolean; assignedOnly: boolean;
+function AuditList({ viewerId, canCreate, assignedOnly, isAdmin }: {
+  viewerId: number; canCreate: boolean; assignedOnly: boolean; isAdmin: boolean;
 }) {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: QK.audits(viewerId), queryFn: getAudits });
   const [creating, setCreating] = useState(false);
   const [filters, setFilters] = useState(initialFilters);
   const [page, setPage] = useState(1);
-  const audits = (query.data ?? []).filter(audit => !assignedOnly || audit.lead_auditor_id === viewerId);
+  // El servidor ya limita al colaborador a sus encargos y a los que tienen pruebas suyas (26-P2).
+  const audits = query.data ?? [];
+  const [openId, setOpenId] = useState<number | null>(null);
+  const opened = audits.find(audit => audit.id === openId);
   const clients = new Map(audits.map(audit => [audit.client_id, audit.client_name ?? `Cliente #${audit.client_id}`]));
   const filtered = filterAudits(audits, filters);
   const current = Math.min(page, Math.ceil(filtered.length / PAGE_SIZE) || 1);
@@ -101,7 +110,7 @@ function AuditList({ viewerId, canCreate, assignedOnly }: {
       <div className="section-heading">
         <div>
           <h2>Encargos de auditoría</h2>
-          {assignedOnly && <p className="muted-small">Aquí aparecen las auditorías a tu cargo.</p>}
+          {assignedOnly && <p className="muted-small">Aquí aparecen las auditorías a tu cargo y las que tienen pruebas asignadas a ti.</p>}
         </div>
         {canCreate && <Button onClick={() => setCreating(true)}><Plus aria-hidden="true" />Nuevo encargo</Button>}
       </div>
@@ -146,8 +155,9 @@ function AuditList({ viewerId, canCreate, assignedOnly }: {
             </Button>
           </div>
           {filtered.length ? <>
-            <AuditTable audits={filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)} />
+            <AuditTable audits={filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)} openId={openId} onOpen={setOpenId} />
             <Pagination page={current} pageSize={PAGE_SIZE} total={filtered.length} onChange={setPage} />
+            {opened && <AuditProgram key={opened.id} audit={opened} viewerId={viewerId} isAdmin={isAdmin} />}
           </> : <EmptyState icon={SearchX} title="Ningún encargo coincide" description="Cambia la búsqueda o limpia los filtros." />}
         </div>
       )}
@@ -181,5 +191,5 @@ export default function AuditsPage() {
   if (!id || (!admin && role !== "collaborator") || (level !== "read" && level !== "write")) {
     return <p className="state-panel" role="alert">No tienes acceso a los encargos de auditoría.</p>;
   }
-  return <AuditList key={id} viewerId={id} canCreate={admin && level === "write"} assignedOnly={!admin} />;
+  return <AuditList key={id} viewerId={id} canCreate={admin && level === "write"} assignedOnly={!admin} isAdmin={admin} />;
 }

@@ -125,3 +125,17 @@ PASS ideas 1440 dark después crear, editar, Escape, cancelar borrado y filtros
 ```
 
 Pasaron el build (65/65 páginas) y ESLint focalizado (código 0). La prueba con servicios simulados cubre presentación e interacción; la persistencia de altas, edición y borrado en el lote real corresponde a la prueba independiente de QA. Impeccable no estaba disponible; se usó la guía de interfaz y la inspección de capturas para la crítica.
+
+
+## 01-P-06 · Seguimiento del ingreso con Google
+
+El primer botón y la API ya existían. Esta revisión agrega una asociación única por identidad de Google, control de cuentas inactivas o con alta incompleta, límite de intentos y auditoría. Si falla el proveedor, el formulario ofrece reintentar o usar contraseña. El [procedimiento de activación](../ARQUITECTURA/ACCESO-GOOGLE.md) distingue pruebas locales y aceptación con Google.
+
+| Comprobación en esta rama | Resultado |
+| --- | --- |
+| Backend de acceso, perfil, recuperación y baja en SQLite temporal | Pasó. `101 passed, 4 warnings in 134.54s (0:02:14)`. Incluye 20 pruebas de Google con verificación simulada y los cinco roles. |
+| Frontend | Pasó. `tests 431`, `pass 431`, `fail 0`. Compilación de Next.js completada y ESLint sin avisos en los componentes modificados. |
+| Chromium con proveedor y API simulados en `qa/e2e/publico/google.spec.ts` | Pasó. `2 passed (3.9s)`. Opción apagada, caída, reintento, rechazo y redirección. |
+| Chromium con Next.js, FastAPI y SQLite temporales. Solo se simuló el proveedor | Pasó. `google /portal client errores HTTP []` y `password /portal client errores HTTP []`. Un evento de Google. `DB temporal retirada: True`. |
+| SQL para PostgreSQL | Pasó la generación sin conexión. `Running upgrade 20261222_13 -> 20261222_14`. La aplicación efectiva corresponde a la prueba con PostgreSQL. |
+| Consentimiento y firma de Google en una cuenta de QA real | No se ejecutó. Falta configurar el cliente web del entorno y autorizar una identidad de prueba. Ninguna cuenta de producción se usó para estas comprobaciones. |

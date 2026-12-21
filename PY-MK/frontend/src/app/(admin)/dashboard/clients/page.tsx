@@ -88,7 +88,7 @@ function ClientList({ list }: { list: ReturnType<typeof useDashboardList> }) {
   async function handleDeleteClient(clientId: number) {
     const confirmed = await confirmDelete({
       title: "¿Eliminar este cliente?",
-      text: "Esta acción eliminará el cliente y todos sus datos asociados de forma permanente.",
+      text: "Solo se puede eliminar un cliente sin sedes, contactos, servicios ni otros registros asociados. Si los tiene, cámbialo a pausado.",
     });
     if (!confirmed) return;
     try {

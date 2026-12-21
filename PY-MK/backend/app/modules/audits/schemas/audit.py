@@ -82,3 +82,78 @@ class AuditUpdate(ORMModel):
         if value is not None and value not in VALID_OPINIONS:
             raise ValueError(f"opinion debe ser uno de {sorted(VALID_OPINIONS)}")
         return value
+
+
+# --- 26-P2 · programa de trabajo -----------------------------------------
+
+VALID_RESULTS = {"not_tested", "effective", "partially_effective", "ineffective"}
+
+
+class CobitObjectiveRead(ORMModel):
+    code: str
+    domain: str
+    domain_name: str
+    title: str
+
+
+class ProgramItemCreate(ORMModel):
+    objective_code: str
+    procedure: str
+    assigned_to: int | None = None
+
+    @field_validator("objective_code")
+    @classmethod
+    def _codigo(cls, value: str) -> str:
+        return value.strip().upper()
+
+    @field_validator("procedure")
+    @classmethod
+    def _procedimiento(cls, value: str) -> str:
+        if len(value.strip()) < 10:
+            raise ValueError("Describe el procedimiento de prueba (al menos 10 caracteres).")
+        return value.strip()
+
+
+class ProgramItemUpdate(ORMModel):
+    procedure: str | None = None
+    assigned_to: int | None = None
+    result: str | None = None
+    maturity_level: int | None = None
+    notes: str | None = None
+
+    @field_validator("result")
+    @classmethod
+    def _resultado(cls, value: str | None) -> str | None:
+        if value is not None and value not in VALID_RESULTS:
+            raise ValueError(f"result debe ser uno de {sorted(VALID_RESULTS)}")
+        return value
+
+    @field_validator("maturity_level")
+    @classmethod
+    def _madurez(cls, value: int | None) -> int | None:
+        if value is not None and not 0 <= value <= 5:
+            raise ValueError("maturity_level debe estar entre 0 y 5")
+        return value
+
+
+class ProgramItemRead(ORMModel):
+    id: int
+    audit_id: int
+    objective_code: str
+    objective_title: str
+    procedure: str
+    assigned_to: int | None = None
+    assigned_to_name: str | None = None
+    result: str
+    maturity_level: int | None = None
+    notes: str | None = None
+    tested_at: datetime | None = None
+
+
+class ProgramSummary(ORMModel):
+    audit_id: int
+    total: int
+    tested: int
+    progress_percentage: float
+    by_result: dict[str, int]
+    items: list[ProgramItemRead]

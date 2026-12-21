@@ -27,7 +27,9 @@ import { ChipPicker } from "@/components/ui/chip-picker";
 import { ScalePicker } from "@/components/ui/scale-picker";
 import { SeverityBadge } from "@/components/ui/severity-badge";
 import { levelTone, riskTone, SEVERITY_LABEL } from "@/components/ui/severity";
+import { getStoredUser } from "@/lib/auth";
 import { RiskThreshold } from "./risk-threshold";
+import { RiskTreatment } from "./risk-treatment";
 
 // Las consolas (integrations) y la puntuacion por host son de la capsula de
 // telemetria. Apagada, sus rutas no existen en el backend: no se consultan ni se
@@ -63,6 +65,8 @@ export default function RisksPage() {
   const [vulnForm, setVulnForm] = useState(emptyCatalogForm);
 
   const activeClientId = clientFilter === "" ? undefined : clientFilter;
+  const role = getStoredUser()?.role;
+  const isAdmin = role === "admin" || role === "super_admin";
 
   const clientQuery = useQuery({ queryKey: QK.clients(), queryFn: getClients });
   const clients = clientQuery.isSuccess ? clientQuery.data : [];
@@ -311,6 +315,8 @@ export default function RisksPage() {
           </div>
         )}
       </article>
+
+      {selectedClient ? <RiskTreatment clientId={selectedClient.id} isAdmin={isAdmin} /> : null}
 
       {activeClientId !== undefined && hostScores.length > 0 && (
         <article className="panel" style={{ overflowX: "auto" }}>

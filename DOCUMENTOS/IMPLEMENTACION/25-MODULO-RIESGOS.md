@@ -50,16 +50,34 @@
 - Smoke test manual end-to-end vía `curl`: login → crear cliente → crear activo → crear riesgo con `threat_ids`/`vulnerability_ids` del catálogo global sembrado → `GET /risks/heatmap?client_id=` refleja la celda ocupada → `PUT /risks/{id}/associations` reemplaza amenazas/vulnerabilidades reutilizando filas existentes → crear entrada de catálogo duplicada (`code` ya usado en la misma org) → `409` → referenciar `threat_ids` inexistente → `404`.
 - Página `/dashboard/risks` (nueva): formulario de alta de activos y de riesgos con selección de amenazas/vulnerabilidades del catálogo, mapa de calor interactivo y gestión del catálogo (alta rápida de amenaza/vulnerabilidad). Enlazada en el sidebar. `npx tsc --noEmit` sin errores.
 
-## ⏳ P3 — Tratamiento y vínculo con controles
+## 🟡 P3 — Tratamiento y vínculo con controles
 
-| # | Requisito | Estado |
-|---|-----------|--------|
-| 19 | Modelo `RiskControl` (N:N con controles del SGSI) | ⏳ |
-| 20 | Cálculo de riesgo residual tras controles | ⏳ |
-| 21 | Plan de tratamiento con responsable y fecha | ⏳ |
-| 22 | **Aceptar riesgo: rol admin+, justificación obligatoria, audit log** | ⏳ 🔴 |
-| 23 | Marca de inconsistencia: `treated` sin controles | ⏳ |
-| 24 | Alerta de `review_date` vencida | ⏳ |
+**Cinco de seis requisitos hechos (2026-12-19).** Falta el 20: decidir cómo reduce el riesgo residual cada control (ver abajo).
+
+| # | Requisito | Estado | Evidencia |
+|---|-----------|--------|-----------|
+| 19 | Modelo `RiskControl` (N:N con controles del SGSI) | ✅ | Tabla `risk_controls` (migración `20261222_12`), única por riesgo y control. El catálogo de controles es global; el aislamiento lo da el riesgo, que pertenece a un cliente. |
+| 20 | Cálculo de riesgo residual tras controles | 🟡 | Sigue valorándose a mano (probabilidad × impacto residuales), y la regla 2 bloquea un residual mayor que el inherente. **Pendiente de decisión:** cuánto reduce cada control implementado. Inventar ese método cambiaría los puntajes de los informes sin que nadie lo haya aprobado. |
+| 21 | Plan de tratamiento con responsable y fecha | ✅ | Cada control del plan lleva responsable (de la organización), fecha comprometida y estado (`planned`, `in_progress`, `implemented`). `POST`, `PATCH` y `DELETE /risks/{id}/controls`. |
+| 22 | **Aceptar riesgo: rol admin+, justificación obligatoria, audit log** | ✅ | `POST /risks/{id}/accept` solo para administración, con justificación de 20 a 2000 caracteres. Guarda autor y fecha en el riesgo y la justificación en `risk.accepted`. El `PUT` ya no deja poner `accepted` ni `accept` (422), y deshacer una aceptación es de administración y queda como `risk.acceptance_revoked`. |
+| 23 | Marca de inconsistencia: `treated` sin controles | ✅ | `RiskRead.inconsistencies`: «tratado sin controles» y «mitigar sin controles en el plan». La pantalla lo muestra en rojo. |
+| 24 | Alerta de `review_date` vencida | ✅ | `risk_review_overdue` en `GET /alerts/active`, por día de Lima, solo para riesgos abiertos de clientes visibles. `RiskRead.review_overdue` lo marca en el registro. |
+
+**Reglas de negocio que se aplican ahora.** Regla 1 (aceptar es de dirección), regla 3 (inconsistencia), regla 4 (alerta de revisión) y regla 6 (cerrar exige un control implementado; tampoco se puede quitar el único control implementado de un riesgo cerrado). Además, según la tabla de roles, asignar tratamiento o responsable es de administración: el colaborador recibe 403. El responsable de un riesgo, un activo o un control tiene que ser de la organización; antes no se comprobaba.
+
+**Pantalla.** En `/dashboard/risks`, al elegir un cliente aparece «Registro y tratamiento»: cada riesgo con su tratamiento, estado y avisos, y al abrirlo, el plan de controles del SGSI aplicables a ese cliente y la acción «Aceptar riesgo» con su justificación.
+
+### Verificación local de 25-P3 · 19 de diciembre de 2026
+
+| Puerta | Resultado y evidencia |
+|---|---|
+| Pruebas nuevas | ✅ Pasó. `test_riesgos_tratamiento_25_p3.py`: `12 passed in 2.74s`. Cubren roles, aislamiento entre organizaciones, auditoría, cierre y alerta. |
+| Pruebas de riesgos, alertas y accesos | ✅ Pasó. `186 passed in 54.45s`. |
+| Suite backend completa | ✅ Pasó. `1926 passed, 1 skipped in 344.97s (0:05:44)`. La primera pasada encontró dos tablas sin clasificar (`risk_controls` en `filtro_lineas.py` y en `empezar_de_cero.py`); quedaron corregidas antes de esta. |
+| Migración en PostgreSQL 16 efímero | ✅ Pasó. `test_alembic_bootstrap.py`: `2 passed in 8.70s`; `downgrade 20261222_11` borra la tabla y las tres columnas y `upgrade head` las devuelve. |
+| TypeScript y ESLint de la pantalla con `--max-warnings 0` | ✅ Pasó. `npx tsc --noEmit` y ESLint con código 0. |
+| Compilación con `npm run build` | ✅ Pasó. `✓ Compiled successfully in 6.0s`, `Finished TypeScript in 23.1s`, `✓ Generating static pages using 3 workers (70/70)`. |
+| Navegador conectado a un backend real | ⏭️ No se ejecutó en local. Lo cubre el E2E del CI solo en las rutas que ya recorre. |
 
 ## ⏳ P4 — Generación automática
 
