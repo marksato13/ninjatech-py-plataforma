@@ -2,7 +2,9 @@
 
 [Avance y pendientes por módulo](IMPLEMENTACION/00-BACKLOG-GLOBAL.md) · [Requisitos](PLANIFICACION/README.md) · [Entrega segura](FLUJOS/FLUJO-ENTREGA-SEGURA.md)
 
-**Corte del 16 de diciembre de 2026.** Hay **48 compromisos abiertos de 279**. El release #481 sincronizó el contenido de `main` y `develop`. Oracle confirmó el despliegue de `ad517c1`. [Publicación #481](https://github.com/marksato13/py-00/pull/481) · [CI posterior](https://github.com/marksato13/py-00/actions/runs/49922251818).
+**Revisión documental del 21 de diciembre de 2026.** Consultar el [tablero generado](IMPLEMENTACION/00-BACKLOG-GLOBAL.md) para las cifras y la ficha de cada módulo para sus criterios. El porcentaje mide compromisos documentados. La disponibilidad y validación por entorno se acreditan por separado.
+
+Referencia de código · [versión #510](https://github.com/marksato13/py-00/pull/510) · [Mapa de módulos y cambios](ARQUITECTURA/MODULOS-Y-CAMBIOS.md) · [Evidencia histórica de la versión #481](https://github.com/marksato13/py-00/actions/runs/49922251818).
 
 ## 1. Continuar desde la versión publicada
 
@@ -11,8 +13,8 @@
 | [#466 · Incidencias del Excel](https://github.com/marksato13/py-00/pull/466) | En [36-P-07](IMPLEMENTACION/36-MODULO-ORDENES-DE-TRABAJO.md) queda cotejar el libro definitivo con la vista previa y autorizar la carga real. |
 | [#467 · Tema por línea](https://github.com/marksato13/py-00/pull/467) | En [34-P-03](IMPLEMENTACION/34-MODOS-NINJA-SEC-Y-NINJA-DEV.md) queda decidir el modo inicial del colaborador. Conservar la visibilidad de sus proyectos asignados. |
 | [#468 · Tareas de GitHub](https://github.com/marksato13/py-00/pull/468) | Mantener los casos de regresión de paginación, duplicados y lectura parcial para conservar el último avance válido. |
-| [#476 · Auditorías](https://github.com/marksato13/py-00/pull/476), [#477 · SGSI](https://github.com/marksato13/py-00/pull/477) y [#479 · Arquitectura](https://github.com/marksato13/py-00/pull/479) | Conservar las pruebas de permisos de las tres rutas. Los siguientes incrementos son programa de auditoría, evidencias SGSI y sincronización de la capa tecnológica, según sus fichas. |
-| [#478 · Renovación de equipos](https://github.com/marksato13/py-00/pull/478) | En [29-P3](IMPLEMENTACION/29-MODULO-CATALOGO-EQUIPOS.md) queda la vinculación persistente del dispositivo con el catálogo. El informe y las alertas de fin de vida ya están disponibles. |
+| [Auditorías](IMPLEMENTACION/26-MODULO-AUDITORIAS-COBIT.md), [SGSI](IMPLEMENTACION/24-MODULO-CUMPLIMIENTO-SGSI.md) y [Arquitectura](IMPLEMENTACION/27-MODULO-ARQUITECTURA-EMPRESARIAL.md) | Programa de auditoría y sincronización tecnológica ya cuentan con evidencia. Siguen 26-P3 (hallazgos), 24-P2 (ciclo de evidencias, permisos y verificación) y 27-P3 (editor visual). Mantener las regresiones de acceso. |
+| [#478 · Renovación de equipos](https://github.com/marksato13/py-00/pull/478) | La asociación persistente y el informe ya figuran cerrados. Seguir con [29-P6](IMPLEMENTACION/29-MODULO-CATALOGO-EQUIPOS.md) y su dependencia de NetDoctor. |
 
 ## 2. Resolver las decisiones que condicionan el trabajo
 
@@ -26,8 +28,8 @@
 
 ## 3. Completar las primeras fases
 
-1. Completar el umbral de aceptación por cliente en [25-P1](IMPLEMENTACION/25-MODULO-RIESGOS.md). La vista debe distinguir el umbral de la aceptación formal de un riesgo. Verificar el límite exacto, clientes sin configuración, acceso de lectura y escritura por perfil y aislamiento entre clientes.
-2. Completar la vinculación persistente de [29-P3](IMPLEMENTACION/29-MODULO-CATALOGO-EQUIPOS.md) y comprobar que el informe existente conserva los casos sin coincidencia o con modelos ambiguos. En [Integraciones](IMPLEMENTACION/30-MODULO-INTEGRACIONES-OPENSOURCE.md), completar el esquema común con datos simulados antes de normalizar y correlacionar eventos.
+1. Definir en [25-P3](IMPLEMENTACION/25-MODULO-RIESGOS.md) el criterio para reducir el riesgo residual por control. Preservar el umbral ya implementado y comprobar el aislamiento entre clientes.
+2. Preparar [28-P1](IMPLEMENTACION/28-MODULO-NETDOCTOR.md) con ejemplos ficticios de búsqueda por síntoma. Para [29-P6](IMPLEMENTACION/29-MODULO-CATALOGO-EQUIPOS.md) verificar el enlace por modelo y firmware, incluida la ausencia de coincidencia. En [30-P1](IMPLEMENTACION/30-MODULO-INTEGRACIONES-OPENSOURCE.md) aprovechar la envoltura común existente y completar consulta, vista por evento, filtros y retención.
 3. Mantener [28-P3](IMPLEMENTACION/28-MODULO-NETDOCTOR.md) y `30-P6` bloqueados por sus puertas de seguridad. El tablero no autoriza acciones sobre infraestructura de clientes.
 
 ## Controles antes de promover una versión

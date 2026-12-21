@@ -167,6 +167,16 @@ FICHAS_MD=2 ENLACES_LOCALES=50 SIN_DESTINO=0
 
 ⏭️ No se ejecutaron la aplicación ni el despliegue por tratarse de documentación. La revisión de #115 fue por lectura de código. Ruff no está instalado.
 
+### 33-P-12 · Mapa de responsabilidades y orden de trabajo · 2026-12-21
+
+Se comparó el [mapa de módulos](../ARQUITECTURA/MODULOS-Y-CAMBIOS.md) con las 49 carpetas del backend y los 78 archivos de página de la revisión base. Se distinguieron las rutas activables de las propuestas. El [orden de trabajo](../ROADMAP.md) remite al tablero generado y deja de pedir fases que ya tenían evidencia. Esta revisión mantiene el denominador y los estados de los compromisos.
+
+| Control documental | Resultado local |
+|---|---|
+| `python -B DOCUMENTOS/actualizar_avance.py --check` | Pasó. `MODULOS=37 TOTAL=280 CERRADOS=237 ABIERTOS=43 FALTA=15,4 %` |
+| `python -B -m unittest discover -s DOCUMENTOS -p "test_avance.py"` | Pasó al repetir con acceso a temporales. `Ran 5 tests in 0.029s` · `OK`. El primer intento recibió `PermissionError` al crear el directorio de la prueba. |
+| Despliegue, restauración y pruebas funcionales en producción | No ejecutados. El cambio es documental y no altera las puertas pendientes de entrega. |
+
 ## 33-P-08 · Restauración de ensayo del 14 de diciembre
 
 Para incorporar el resumen administrativo de proyectos se verificó un respaldo lógico nuevo de la base activa. Se comprobó su integridad y se restauró en PostgreSQL aislado, sin red, con datos temporales. Se verificaron las tablas del buzón y Alianzas. Sobre la copia se ensayó la columna opcional de la revisión siguiente y se revirtió la transacción. No se exponen registros ni ubicaciones privadas.

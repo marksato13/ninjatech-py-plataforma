@@ -1,6 +1,8 @@
 # Ninja Tech · Mapa del sistema
 
-Base de revisión · `develop` en `e9ab010`. La vinculación estable de Google está propuesta en esta rama. El contenido de este mapa proviene del código y la documentación, no de registros de clientes.
+Base de revisión · [versión #510](https://github.com/marksato13/py-00/pull/510), con el mismo árbol de aplicación que `develop` en `3a5e9bf`. El código incluye vinculación estable de Google. Su disponibilidad se configura por ambiente. El mapa se deriva de los archivos versionados.
+
+[Módulos, recorridos y cambios](MODULOS-Y-CAMBIOS.md) · [Decisiones por entorno](ENTORNOS-Y-LIMITES.md) · [Controles de acceso](../GUIAS/matriz-de-acceso-por-rol.md)
 
 ## Explorar el sistema sin levantarlo
 
@@ -42,7 +44,7 @@ flowchart LR
   class C,R client
 ```
 
-Para primer ingreso con clave temporal se usa la ruta de cambio obligatorio. En esta propuesta Google solicita completar el alta antes de vincularse. Para una cuenta desconocida se sugiere contactar al administrador. El sistema no crea una cuenta ni envía un mensaje.
+Para el primer ingreso con clave temporal se usa la ruta de cambio obligatorio. La API exige completar ese paso antes de permitir la vinculación con Google. Una cuenta desconocida requiere gestión por el administrador. El intento de ingreso no da de alta a la persona ni envía un mensaje.
 
 | Persona | Primer destino | Qué debería resolver al entrar | Control que debe probar QA |
 | --- | --- | --- | --- |
