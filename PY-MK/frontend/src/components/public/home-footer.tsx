@@ -15,6 +15,8 @@ export function HomeFooter() {
           <Link href="/nosotros">Nosotros</Link>
           <Link href="/contacto">Contacto</Link>
           <Link href="/login">Ingresar</Link>
+          <Link href="/privacidad">Privacidad</Link>
+          <Link href="/condiciones">Condiciones de uso</Link>
         </nav>
       </div>
     </footer>
