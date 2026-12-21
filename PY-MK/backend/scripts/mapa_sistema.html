@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ninja Tech · Arquitectura</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fc;color:#152747;font:16px/1.55 system-ui,sans-serif}
+main{width:min(1100px,94%);margin:36px auto}header{padding:28px 34px;border-radius:20px;background:#0c213e;color:white}
+h1{font-size:clamp(24px,4vw,40px);line-height:1.2;margin:4px 0 12px}header strong{color:#67e8db;letter-spacing:.12em}
+header p{margin:0;color:#d3e2f9}nav,.tools{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}
+button,input,select{padding:11px 16px;font:inherit;border-radius:10px;border:1px solid #b7c7db;background:white;color:inherit}
+button{cursor:pointer}button:hover{background:#e1f0fc}button[aria-pressed=true]{background:#1c50ce;color:white;border-color:#1c50ce}
+input{flex:1;min-width:170px}select{max-width:100%}article{background:white;border:1px solid #d6e0ef;border-radius:18px;padding:24px}
+.cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;align-items:start}
+h2,h3{margin:0 0 10px}h3{font-size:15px;color:#476080}code{font-size:14px;overflow-wrap:anywhere}
+.table{padding:18px;border-radius:14px;background:#ecf5ff;border:1px solid #9bbde9;overflow-wrap:anywhere}
+.table b{font-size:20px;color:#1947ab}.table code{display:block;margin-top:5px}
+.relation{width:100%;display:block;text-align:left;margin-bottom:9px;padding:11px;overflow-wrap:anywhere}
+.relation small,li span{display:block;color:#516889}li{margin:9px 0;padding:8px 0;border-bottom:1px solid #e3ebf4;overflow-wrap:anywhere}
+ul{list-style:none;margin:0;padding:0}footer{font-size:14px;color:#52647e;margin:18px 0}
+@media(max-width:750px){.cols{grid-template-columns:1fr}.table{grid-row:1}article,header{padding:16px}nav button{flex:1}}
+[hidden]{display:none!important}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin:24px 0}
+.step{position:relative;text-align:left;background:#f0f5ff;border:1px solid #b0c8ef;padding:18px 14px;overflow:visible}
+.step:nth-child(3){background:#f5f0ff;border-color:#ccbbf2}
+.step:last-child{background:#e7fbf6;border-color:#84d4c4}
+.step:not(:last-child):after{content:'→';position:absolute;right:-23px;top:40%;font-size:19px;color:#2164c3}
+.step strong,.step code{display:block}.step code{margin-top:12px}
+.step:hover{border-color:#225ccd;box-shadow:0 4px 10px #203e7814}
+.note{border-left:4px solid #179e8b;padding:12px 18px;background:#effaf8}
+.roles{margin-bottom:22px;display:flex;gap:8px;flex-wrap:wrap}.roles button{font-size:15px;padding:9px 13px}
+@media(max-width:820px){.flow{grid-template-columns:1fr}.step:not(:last-child):after{content:'↓';right:50%;top:100%}}
+</style>
+<main>
+<header><strong>NINJA TECH</strong><h1>Mapa de arquitectura</h1><p id="summary"></p></header>
+<nav aria-label="Capas" id="tabs"></nav>
+<div class="tools">
+<input type="search" aria-label="Filtrar por nombre o ruta" id="search" placeholder="Buscar por nombre o ruta">
+<select id="entity" aria-label="Tabla"></select>
+</div>
+<article aria-live="polite" id="view"></article>
+<footer>Inventario de código con todas las cápsulas habilitadas. Las rutas del despliegue dependen de la configuración. Las relaciones representan claves foráneas declaradas. Cada vista muestra metadatos del sistema, sin consultar registros.</footer>
+</main>
+<script>
+const data = /*DATOS*/;
+const byId = id => document.getElementById(id);
+const tables = Object.keys(data.tables);
+const search = byId('search');
+const entity = byId('entity');
+const view = byId('view');
+const labels = {flows:'Recorridos',pages:'Frontend',api:'API',tables:'Base de datos'};
+let layer = 'flows';
+const paths = [
+  ['Cliente','Revisar mis proyectos','/portal','/portal/projects','GET /api/v1/projects/','projects',
+   'El perfil del cliente delimita su organización y sus proyectos. Comprobar que una segunda empresa no tenga acceso a sus documentos.'],
+  ['Aliado','Ver una colaboración','/portal/projects','/portal/projects/[projectId]','GET /api/v1/projects/','project_members',
+   'El aliado entra a proyectos. Comprobar su asignación y verificar la revocación del acceso al quitarla.'],
+  ['Colaborador','Organizar mi trabajo','/dashboard','/dashboard/mis-tareas','GET /api/v1/project-tasks/','project_tasks',
+   'Revisar las tareas del colaborador y sus permisos de edición antes de habilitar cambios de estado.'],
+  ['Admin','Gestionar la cartera','/dashboard','/dashboard/projects','GET /api/v1/projects/','projects',
+   'Comprobar la línea de negocio y la membresía. Ver un resumen no debe conceder acceso a detalles restringidos.'],
+  ['Superadmin','Gestionar accesos','/dashboard','/dashboard/users','GET /api/v1/users/','users',
+   'El alcance se limita a la organización. Verificar privilegios y auditoría de cambios críticos.'],
+  ['Visitante','Explorar servicios','/','/servicios','GET /api/v1/services/homepage','services',
+   'El catálogo público muestra lo publicado. La edición y la aprobación corresponden al equipo autorizado.'],
+];
+let current = 0;
+
+function changeLayer(key,filter='') {
+  layer = key;
+  for (const item of byId('tabs').children) item.setAttribute('aria-pressed',String(item.dataset.layer===key));
+  search.value = filter;
+  render();
+}
+
+function journeys() {
+  const roles = element('div','','roles');
+  paths.forEach(([role],index)=>{
+    const button = element('button',role);
+    button.setAttribute('aria-pressed',String(current===index));
+    button.onclick = () => {
+      current=index;
+      render();
+      view.querySelector('.roles button[aria-pressed=true]').focus();
+    };
+    roles.append(button);
+  });
+  const [role,title,home,page,api,table,note] = paths[current];
+  const flow = element('div','','flow');
+  for(const [label,kind,ref] of [['01 · Entrada','pages',home],['02 · Pantalla','pages',page],
+                                ['03 · Consulta','api',api],['04 · Datos','tables',table]]) {
+    const step=element('button','','step');
+    const ok=kind==='tables'?tables.includes(ref):data[kind].some(([id])=>id===ref);
+    step.append(element('strong',label),element('code',ref));
+    step.onclick=()=>{changeLayer(kind,ref); search.focus()};
+    if(!ok){step.disabled=true;step.append(element('small','Referencia por revisar'))}
+    flow.append(step);
+  }
+  view.append(roles,element('h2',title),element('p',role==='Visitante'?'Acceso público, sin iniciar sesión.':
+    'Desde /login puedes usar la contraseña o Google si está habilitado. La API confirma la sesión y el perfil.'),
+    flow,element('p',note,'note'),element('small','Selecciona un paso para explorar el código. Cada recorrido resume un caso de uso y sus datos principales. No reproduce tráfico real.'));
+}
+
+function element(tag,text,css) {
+  const item = document.createElement(tag);
+  item.textContent = text;
+  if (css) item.className = css;
+  return item;
+}
+
+function showTable(name) {
+  search.value = '';
+  render(name);
+  entity.focus();
+}
+
+function connections(title,links) {
+  const section = element('section','');
+  section.append(element('h3',title+' · '+links.length));
+  for (const [name,field] of links) {
+    const button = element('button',name,'relation');
+    button.append(element('small',field));
+    button.onclick = () => showTable(name);
+    section.append(button);
+  }
+  return section;
+}
+
+function diagram(name) {
+  const columns = element('div','','cols');
+  const table = data.tables[name];
+  const incoming = [];
+  for (const other of tables) {
+    for (const [field,target,key] of data.tables[other].relations) {
+      if (target === name) incoming.push([other,field+' → '+key]);
+    }
+  }
+  const outgoing = table.relations.map(([field,target,key])=>[target,field+' → '+key]);
+  const center = element('div','','table');
+  center.append(element('b',name));
+  for (const field of table.fields) center.append(element('code',field));
+  columns.append(connections('Referencias recibidas',incoming), center, connections('Apunta a',outgoing));
+  view.append(columns);
+}
+
+function render(preferred) {
+  const query = search.value.trim().toLowerCase();
+  view.replaceChildren();
+  entity.hidden = layer !== 'tables';
+  search.parentElement.hidden = layer === 'flows';
+  if(layer==='flows'){journeys();return}
+  if (layer === 'tables') {
+    const selected = preferred || entity.value;
+    const matches = tables.filter(name => name.includes(query));
+    entity.replaceChildren(...matches.map(name => new Option(name,name)));
+    if (!matches.length) {
+      view.textContent = 'Ninguna tabla coincide con la búsqueda.';
+      return;
+    }
+    if (matches.includes(selected)) entity.value = selected;
+    diagram(entity.value);
+    return;
+  }
+  const rows = data[layer].filter(row => row.join(' ').toLowerCase().includes(query));
+  view.append(element('h2',labels[layer]+' · '+rows.length));
+  const list = element('ul','');
+  for (const [route,detail] of rows) {
+    const entry = element('li','');
+    entry.append(element('code',route),element('span',detail));
+    list.append(entry);
+  }
+  view.append(list);
+}
+
+for (const [key,label] of Object.entries(labels)) {
+  const button = element('button',label);
+  button.setAttribute('aria-pressed',String(key===layer));
+  button.dataset.layer=key;
+  button.onclick = () => changeLayer(key);
+  byId('tabs').append(button);
+}
+byId('summary').textContent = data.pages.length+' páginas · '+data.api.length+' operaciones HTTP · '+tables.length+' tablas';
+search.oninput = () => render();
+entity.onchange = () => render();
+render();
+</script>
+</html>

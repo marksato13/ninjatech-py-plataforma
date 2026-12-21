@@ -21,8 +21,9 @@ export default function LoginPage() {
           <div className="acceso-presentacion">
             <HomeScene name="portada" still />
             <p>
-              Desde aquí entran el equipo y los clientes de Ninja Tech. Te
-              llevamos al panel o al portal según el rol de tu cuenta.
+              Ingresa con el correo registrado en Ninja Tech. Según tus permisos,
+              entrarás al panel del equipo, al portal de clientes o a los proyectos
+              que compartimos contigo como aliado.
             </p>
           </div>
           <div className="acceso-formulario">

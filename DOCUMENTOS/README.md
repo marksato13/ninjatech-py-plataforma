@@ -2,6 +2,7 @@
 
 | Si quieres | Abre |
 | --- | --- |
+| Entender el sistema, los portales y los entornos | [Mapa de arquitectura](ARQUITECTURA/MAPA-SISTEMA.md) |
 | Saber qué falta y qué porcentaje representa | [Tablero de avance](IMPLEMENTACION/00-BACKLOG-GLOBAL.md) |
 | Elegir la siguiente tarea | [Prioridades y condiciones de cierre](ROADMAP.md) |
 | Entender qué debe hacer una pantalla o API | [Planes por módulo](PLANIFICACION/README.md) |

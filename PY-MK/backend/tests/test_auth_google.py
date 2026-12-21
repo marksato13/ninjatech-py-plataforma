@@ -10,10 +10,16 @@ libreria de Google en si.
 
 from __future__ import annotations
 
+from uuid import uuid4
+
 import pytest
 
 from app.core.config import settings
+from app.db.models.audit_log import AuditLog
+from app.db.models.enums import RoleCode, UserStatus
+from app.db.models.user import User
 from app.modules.auth.services import auth_service as auth_service_module
+from tests.test_enlace_contrasena import _escenario
 
 API = "/api/v1"
 
@@ -62,7 +68,7 @@ def test_google_login_email_no_verificado_devuelve_401(http_client, seed_data, m
     monkeypatch.setattr(
         auth_service_module.google_id_token,
         "verify_oauth2_token",
-        lambda *_a, **_k: {"email": "test-admin@ninjasec.local", "email_verified": False},
+        lambda *_a, **_k: {"sub": "google-admin", "hd": "ninjasec.local", "email": "test-admin@ninjasec.local", "email_verified": False},
     )
 
     response = http_client.post(f"{API}/auth/google", json={"credential": "token-valido-email-no-verificado"})
@@ -74,7 +80,7 @@ def test_google_login_sin_cuenta_existente_devuelve_404_sin_autocrear(http_clien
     monkeypatch.setattr(
         auth_service_module.google_id_token,
         "verify_oauth2_token",
-        lambda *_a, **_k: {"email": "nadie-tiene-esta-cuenta@ejemplo.com", "email_verified": True},
+        lambda *_a, **_k: {"sub": "google-admin", "hd": "ninjasec.local", "email": "nadie-tiene-esta-cuenta@ejemplo.com", "email_verified": True},
     )
 
     response = http_client.post(f"{API}/auth/google", json={"credential": "token-valido-email-desconocido"})
@@ -91,7 +97,7 @@ def test_google_login_con_cuenta_existente_emite_el_mismo_shape_que_login_normal
     monkeypatch.setattr(
         auth_service_module.google_id_token,
         "verify_oauth2_token",
-        lambda *_a, **_k: {"email": "test-admin@ninjasec.local", "email_verified": True},
+        lambda *_a, **_k: {"sub": "google-admin", "hd": "ninjasec.local", "email": "test-admin@ninjasec.local", "email_verified": True},
     )
 
     google_response = http_client.post(
@@ -124,9 +130,90 @@ def test_google_login_es_insensible_a_mayusculas_en_el_email(http_client, seed_d
     monkeypatch.setattr(
         auth_service_module.google_id_token,
         "verify_oauth2_token",
-        lambda *_a, **_k: {"email": "TEST-ADMIN@NINJASEC.LOCAL", "email_verified": True},
+        lambda *_a, **_k: {"sub": "google-admin", "hd": "ninjasec.local", "email": "TEST-ADMIN@NINJASEC.LOCAL", "email_verified": True},
     )
 
     response = http_client.post(f"{API}/auth/google", json={"credential": "token-valido-mayusculas"})
     assert response.status_code == 200, response.text
     assert response.json()["user"]["email"] == "test-admin@ninjasec.local"
+
+
+@pytest.fixture
+def temporary_identity(db, monkeypatch, seed_data):
+    family = _escenario(db)
+    identity = {"sub": uuid4().hex, "email_verified": True, "hd": "ninjasec.local"}
+    monkeypatch.setattr(settings, "google_client_id", "test.apps.googleusercontent.com")
+
+    def verify(credential, request, audience):
+        assert audience == settings.google_client_id
+        return identity
+
+    monkeypatch.setattr(auth_service_module.google_id_token, "verify_oauth2_token", verify)
+    return family, identity
+
+
+def sign_in(client):
+    return client.post(f"{API}/auth/google", json={"credential": "prueba-local"})
+
+
+@pytest.mark.parametrize(("role", "destination"), [
+    (RoleCode.SUPER_ADMIN, "/dashboard"), (RoleCode.ADMIN, "/dashboard"),
+    (RoleCode.COLLABORATOR, "/dashboard"), (RoleCode.CLIENT, "/portal"),
+    (RoleCode.PARTNER, "/portal/projects"),
+])
+def test_access_and_audit_for_temporary_profile(http_client, db, temporary_identity, role, destination):
+    family, identity = temporary_identity
+    account = db.get(User, family.u[role])
+    original = account.password_hash
+    identity["email"] = account.email.upper()
+    result = sign_in(http_client)
+    assert result.status_code == 200
+    assert result.json()["redirect_to"] == destination
+    headers = {"Authorization": "Bearer " + result.json()["access_token"]}
+    me = http_client.get(f"{API}/auth/me", headers=headers).json()
+    assert (me["id"], me["role"], me["organization_id"]) == (account.id, role.value, family.org)
+    assert account.password_hash == original
+    assert account.google_subject == identity["sub"]
+    log = db.query(AuditLog).filter_by(action="user.google_login", user_id=account.id).one()
+    assert log.organization_id == family.org and log.metadata_json is None
+
+
+def test_gmail_subject_cannot_be_reassigned(http_client, db, temporary_identity):
+    family, identity = temporary_identity
+    identity.pop("hd")
+    account = db.get(User, family.u[RoleCode.CLIENT])
+    account.email = f"qa-{uuid4().hex}@gmail.com"
+    db.commit()
+    identity["email"] = account.email
+    assert sign_in(http_client).status_code == 200
+    assert sign_in(http_client).status_code == 200
+    subject = identity["sub"]
+    identity["sub"] = uuid4().hex
+    assert sign_in(http_client).status_code == 403
+    identity.update(sub=subject, hd="ninjasec.local", email=family.c[RoleCode.ADMIN])
+    assert sign_in(http_client).status_code == 403
+    assert db.get(User, family.u[RoleCode.ADMIN]).google_subject is None
+
+
+@pytest.mark.parametrize("case", ["external", "inactive", "status", "first", "no_sub", "unverified"])
+def test_google_does_not_link_ineligible_account(http_client, db, temporary_identity, case):
+    family, identity = temporary_identity
+    account = db.get(User, family.u[RoleCode.CLIENT])
+    identity["email"] = account.email
+    if case == "external":
+        identity.pop("hd")
+    elif case == "inactive":
+        account.is_active = False
+    elif case == "status":
+        account.status = UserStatus.INACTIVE
+    elif case == "first":
+        account.must_change_password = True
+    elif case == "no_sub":
+        identity.pop("sub")
+    else:
+        identity["email_verified"] = "false"
+    db.commit()
+    result = sign_in(http_client)
+    assert result.status_code == (401 if case in {"no_sub", "unverified"} else 403)
+    assert "access_token" not in result.json()
+    assert account.google_subject is None and account.last_login_at is None

@@ -318,6 +318,7 @@ def archive_user(
         return {"message": "Cuenta archivada."}
 
     user.archived_email_digest = email_fingerprint(user.email)
+    user.google_subject = None
     user.email = f"archived-{user.id}-{token_urlsafe(18).lower()}@example.invalid"
     user.password_hash = hash_password(token_urlsafe(32))
     user.archived_at = utcnow()
