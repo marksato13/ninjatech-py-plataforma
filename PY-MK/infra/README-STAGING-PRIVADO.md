@@ -1,71 +1,34 @@
-# Staging privado con Docker Compose
+# Contrato de staging privado
 
-Este overlay ejecuta NinjaSec únicamente como staging interno. No habilita
-producción, publicación WAN, runners, túneles, CD, backups automáticos ni
-restauraciones.
+El overlay `docker-compose.staging.yml` se aplica sobre `docker-compose.prod.yml`.
+Compose asigna nombres por proyecto a los contenedores, la red interna y
+los cuatro volúmenes persistentes. Cada entorno requiere su propio proyecto.
 
-## Controles del overlay
+- Caddy solo publica HTTPS por TCP en el bucle local. `STAGING_HTTPS_PORT`
+  admite un puerto libre y usa 443 por defecto. `STAGING_HOSTNAME` identifica
+  el host local y `STAGING_CORS_ORIGINS` contiene el origen HTTPS exacto,
+  incluido el puerto si difiere de 443. La base requiere también `DOMAIN`
+  y `CORS_ORIGINS` con los valores locales correspondientes.
+- `STAGING_BACKEND_IMAGE` y `STAGING_FRONTEND_IMAGE` deben identificar
+  imágenes locales verificadas por digest. Compose exige ambas referencias
+  y desactiva la compilación y las descargas automáticas.
+- `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` y `JWT_SECRET_KEY`
+  son exclusivos del entorno. PostgreSQL solo acepta tráfico interno.
+  La imagen del backend prepara `/data/uploads` para el usuario `app`
+  en volúmenes nuevos. Los permisos existentes se conservan.
+- Solo se monta desde el host `Caddyfile.staging` en modo de lectura.
+  Quedan desactivados el servicio de respaldos, la carga de datos iniciales,
+  el correo y las integraciones externas.
 
-- El proyecto obligatorio es `ninjasec-staging`.
-- Caddy publica solo HTTPS TCP en la dirección privada indicada por
-  `STAGING_BIND_ADDRESS`; no publica HTTP ni HTTP/3.
-- PostgreSQL no publica ningún puerto en el host.
-- Los cuatro contenedores usan nombres con sufijo `staging`.
-- La red y los volúmenes tienen nombres exclusivos de staging.
-- Caddy usa certificados locales; `ACME_EMAIL` queda vacío.
-- El backend desactiva seed, Redis, Google y las tres fuentes externas de
-  reputación. Los conectores de infraestructura existentes son simulados.
-- `APP_ENV=production` mantiene activas las validaciones estrictas de JWT y
-  CORS también en staging.
+## Validación
 
-Docker puede insertar reglas de red al publicar puertos. Antes del arranque se
-debe verificar en el host que HTTPS siga limitado al CIDR interno aprobado; no
-se debe confiar únicamente en UFW para filtrar un puerto publicado por Docker.
+Desde `PY-MK/infra`, con Python 3.12 y Compose compatible con `!override`
+y `!reset`, ejecuta `python -B -m unittest discover -s tests -v`.
+La batería usa entradas ficticias y no levanta servicios. Comprueba que
+dos proyectos mantengan sus recursos separados, que las imágenes se
+seleccionen por digest y que se rechacen paquetes incompletos o alterados.
 
-## Variables locales obligatorias
-
-El archivo `/etc/ninjasec-staging/staging.env` se crea exclusivamente en la VM
-con permisos `600`. Nunca se copia un `.env` existente ni se muestran sus
-valores. Debe declarar como mínimo:
-
-- `STAGING_BIND_ADDRESS`: dirección privada de la VM.
-- `STAGING_HOSTNAME`: hostname interno aprobado.
-- `STAGING_CORS_ORIGINS`: origen HTTPS exacto del hostname interno.
-- `STAGING_BACKUP_PATH`: `/var/lib/ninjasec-staging/backups`.
-- `DOMAIN`: el mismo valor que `STAGING_HOSTNAME`, requerido por la base de
-  producción antes de fusionar el overlay.
-- `POSTGRES_DB`, `POSTGRES_USER` y `POSTGRES_PASSWORD`: exclusivos de staging.
-- `JWT_SECRET_KEY`: secreto nuevo y exclusivo de staging.
-- `SEED_ON_STARTUP=false`.
-
-`ACME_EMAIL`, `REDIS_URL`, `GOOGLE_CLIENT_ID`, `ABUSEIPDB_API_KEY`,
-`VIRUSTOTAL_API_KEY` y `GREYNOISE_API_KEY` permanecen vacíos. No se configuran
-integraciones reales ni datos de clientes.
-
-## Validación estática segura
-
-La validación no debe cargar ni imprimir el archivo de entorno real. Se usan
-valores sintéticos solo en el entorno del proceso y se inspecciona una lista
-permitida de propiedades del modelo resultante:
-
-```bash
-# Definir antes valores sintéticos en la sesión actual, sin usar un archivo .env.
-docker compose --project-name ninjasec-staging \
-  -f docker-compose.prod.yml \
-  -f docker-compose.staging.yml \
-  config --quiet
-```
-
-El arranque queda prohibido hasta aprobar las fases de firewall, configuración
-local y SHA validado por CI. Su forma futura será:
-
-```bash
-sudo docker compose --project-name ninjasec-staging \
-  --env-file /etc/ninjasec-staging/staging.env \
-  -f docker-compose.prod.yml \
-  -f docker-compose.staging.yml \
-  up -d
-```
-
-No ejecutar `docker compose down -v`, restauraciones ni migraciones sobre bases
-existentes.
+El validador en memoria requiere una huella de referencia obtenida por un
+canal de confianza. Quien lo utilice debe comprobar además el origen del
+SQL, el significado del inventario y el espacio disponible. Los procedimientos,
+las credenciales y los resultados de cada entorno se mantienen en privado.

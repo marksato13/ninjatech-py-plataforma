@@ -19,6 +19,28 @@
 | `33-P-10` | Piloto PR-Agent | Pendiente | Bitacora de dos semanas y decision de adopcion |
 | `33-P-11` | Pilotos de agentes locales | Pendiente | ⏭️ El 2026-12-08 los pilotos no se ejecutaron en el equipo de verificación. Docker devolvió `failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine` y `Get-Command` no encontró `cn` ni `openhands` en PATH. |
 
+## 33-P-06 y 33-P-08 · Comprobaciones de infraestructura
+
+El [contrato de pruebas](../../PY-MK/infra/README-STAGING-PRIVADO.md)
+define los requisitos de aislamiento y cómo ejecutar las pruebas con
+entradas ficticias. La batería comprueba la configuración efectiva, la
+selección de imágenes y la integridad del paquete. Las actas, los inventarios
+y los parámetros operativos se conservan fuera del repositorio público.
+Estas pruebas no acreditan por sí solas una restauración de datos reales.
+
+**Pasó** `python -B -m unittest discover -s tests` desde `PY-MK/infra`.
+
+```text
+........................
+----------------------------------------------------------------------
+Ran 24 tests in 0.951s
+
+OK
+```
+
+**No se ejecutó** ninguna operación en producción. Queda fuera del alcance
+de esta batería.
+
 ## 33-P-02 · Pruebas del frontend en integración continua · 2026-12-13
 
 - [x] Ejecutar `npm test` en `PY-MK/frontend` después de ESLint y antes de compilar. El paso **Probar el frontend** usa las dependencias del mismo job y Node 24. El patrón explícito `tests/*.mjs` incluye las pruebas de tareas, documentos, GitHub, buzón, liquidaciones y portada.

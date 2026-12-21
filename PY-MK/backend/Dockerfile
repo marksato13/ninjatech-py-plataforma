@@ -9,6 +9,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip && pip install --no-cache-dir -r requirements.txt
 
 RUN groupadd --system app && useradd --system --gid app --create-home app
+RUN install -d -m 0750 -o app -g app /data/uploads
 
 COPY --chown=app:app app ./app
 COPY --chown=app:app alembic.ini ./alembic.ini
