@@ -12,9 +12,9 @@
 | ~~33-P-03~~ | ~~Gate de secretos~~ | ✅ **Cerrado** | Gitleaks bloqueante en `.github/workflows/security.yml:12-24`, llamado desde `.github/workflows/ci.yml:253-255`. Política de falsos positivos y revisión de exclusiones en `DOCUMENTOS/ESTRATEGIA/01-CI-Y-CONTROLES-DE-PR.md:46,83-85,124`. Commit `f00c35f`; PR verde documentada `32688994382`. |
 | ~~33-P-04~~ | ~~SAST y supply chain~~ | ✅ **Cerrado** | Semgrep CE falla ante hallazgos de las reglas locales y Trivy bloquea `HIGH,CRITICAL` (`.github/workflows/security.yml:26-59`). Commit `f00c35f`; PR verde documentada `32688994382`. |
 | `33-P-05` | Gestión de dependencias | 🟡 Parcial · npm pendiente | Dependabot abrió PR para Python y GitHub Actions. Falta acreditar un PR de npm para el frontend. |
-| `33-P-06` | Versión y staging | 🟡 Staging privado validado parcialmente | SHA `714a2b265d7a9e95f45dbc40f5f67177637a32fb`; Caddy, frontend, backend y PostgreSQL sanos; falta validar rollback sin reconstruir otra rama |
+| `33-P-06` | Versión y staging | 🟡 Reversión probada en laboratorio local | Staging privado con salud verificada en `714a2b2`. Ensayo local de ida y vuelta `6361f99 → 3a5e9bf → 6361f99` sin compilación intermedia. Falta repetirlo en staging persistente con artefactos de CI. |
 | `33-P-07` | Producción protegida | Pendiente | Entorno GitHub, aprobacion, deploy runner y health check |
-| ~~33-P-08~~ | Recuperación | ✅ Cerrado | Programación cada 24 horas, respaldo comprobado y restauración de ensayo del 14 de diciembre. |
+| ~~33-P-08~~ | Recuperación | ✅ Cerrado | Respaldo SQL cada 24 horas y restauración del 14 de diciembre. El 21 de diciembre se ensayó también la recuperación de adjuntos sintéticos en local. La copia programada cubre solo la BD. |
 | `33-P-09` | Observabilidad de entrega | Pendiente | Evidencia de fallo y alerta sin datos sensibles |
 | `33-P-10` | Piloto PR-Agent | Pendiente | Bitacora de dos semanas y decision de adopcion |
 | `33-P-11` | Pilotos de agentes locales | Pendiente | ⏭️ El 2026-12-08 los pilotos no se ejecutaron en el equipo de verificación. Docker devolvió `failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine` y `Get-Command` no encontró `cn` ni `openhands` en PATH. |
@@ -57,6 +57,43 @@ Permisos del router {'organizaciones': 2, 'roles': 2, 'descargas': 4, 'descargas
 **Falló** el primer arranque de cuatro servicios durante la compilación del
 frontend (`timed out after 240 seconds`). Se retiró el entorno y se separó
 la preparación de imágenes del ensayo.
+
+**Pasó** la repetición del ciclo completo con las imágenes ya construidas.
+Se ejecutó `python -B -X utf8 ensayo_staging.py 6361f99 3a5e9bf 20261222_14`.
+Las dos versiones comparten la misma revisión de Alembic. El laboratorio
+comprueba las etiquetas de origen y los identificadores de los contenedores
+en cada fase. Los IDs siguientes corresponden a esta compilación local.
+
+| Versión | Revisión de Git | Imagen del backend | Imagen del frontend |
+|---|---|---|---|
+| Anterior y reversión | `6361f996081fce468c973f0b11596f24cf428ae3` | `sha256:ec9edf15a3247ade96966cf67ae6becc895a0dbaeb6d8f6b5e33e000ec299913` | `sha256:3bdf7069c6be99104b8d64b5d133716b6bf71260f1fac08b7e1b68dd67986329` |
+| Candidata | `3a5e9bf23c7969b9aaec6470eb5278bb90f6afc1` | `sha256:0fe902dbffa2146fe182cc2b9d20c24ca9cabee5dde0a102eabe1d11f4e53a7d` | `sha256:f1598967337106a3a466142f1dde6cba56c6d1f9619678d0ba0bb3b343db8dbe` |
+
+Extracto de salida de la ejecución local, con los cuatro servicios aislados.
+
+```text
+Anterior 6361f99: imágenes verificadas, esquema 20261222_14, HTTPS /health /login /api/v1/auth/google/config e interno /health 200
+Corte verificado: PostgreSQL + 4 archivos de 2 organizaciones
+Retirado ntqa-8949b7a52623d5bb338e
+Laboratorio ntqa-7dbb868caa2f99c3bb14
+Iniciando postgres
+Iniciando los cuatro servicios
+Candidata 3a5e9bf: imágenes verificadas, esquema 20261222_14, HTTPS /health /login /api/v1/auth/google/config e interno /health 200
+Permisos del router {'organizaciones': 2, 'roles': 2, 'descargas': 4, 'descargas_ajenas_404': 4, 'historiales_ajenos_404': 4}
+Candidata: 4/4 archivos y vínculos íntegros en 52.8 s
+Iniciando los cuatro servicios
+Reversión 6361f99: imágenes verificadas, esquema 20261222_14, HTTPS /health /login /api/v1/auth/google/config e interno /health 200
+Permisos del router {'organizaciones': 2, 'roles': 2, 'descargas': 4, 'descargas_ajenas_404': 4, 'historiales_ajenos_404': 4}
+Reversión: 4/4 archivos y vínculos íntegros en 43.9 s
+Retirado ntqa-7dbb868caa2f99c3bb14
+OK: A → B → A sin reconstrucción ni publicación de puertos
+```
+
+Los 52,8 s incluyen restauración, arranque y validaciones de la candidata.
+Los 43,9 s incluyen selección, arranque y comprobaciones de la versión
+anterior sobre los mismos volúmenes. Son tiempos de esta muestra. Para cerrar
+`33-P-06` queda repetir el ciclo en staging privado persistente con las
+imágenes aprobadas por CI y conservar la evidencia de sus digests.
 
 **No se ejecutó** ninguna operación contra la VM, las identidades, los
 adjuntos ni la BD de producción. El respaldo programado de SQL conserva su
