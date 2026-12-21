@@ -53,7 +53,7 @@ let layer = 'flows';
 const paths = [
   ['Cliente','Revisar mis proyectos','/portal','/portal/projects','GET /api/v1/projects/','projects',
    'El perfil del cliente delimita su organización y sus proyectos. Comprobar que una segunda empresa no tenga acceso a sus documentos.'],
-  ['Aliado','Ver una colaboración','/portal/projects','/portal/projects/[projectId]','GET /api/v1/projects/','project_members',
+  ['Aliado','Ver una colaboración','/portal/projects','/portal/projects/[projectId]','GET /api/v1/alliances/projects/{project_id}','alliance_assignments',
    'El aliado entra a proyectos. Comprobar su asignación y verificar la revocación del acceso al quitarla.'],
   ['Colaborador','Organizar mi trabajo','/dashboard','/dashboard/mis-tareas','GET /api/v1/project-tasks/','project_tasks',
    'Revisar las tareas del colaborador y sus permisos de edición antes de habilitar cambios de estado.'],
@@ -64,7 +64,15 @@ const paths = [
   ['Visitante','Explorar servicios','/','/servicios','GET /api/v1/services/homepage','services',
    'El catálogo público muestra lo publicado. La edición y la aprobación corresponden al equipo autorizado.'],
 ];
+const profiles = {client:'Cliente',partner:'Aliado',collaborator:'Colaborador',admin:'Admin',super_admin:'Superadmin'};
 let current = 0;
+
+function entryRule(access,roles) {
+  if(access==='roles')return 'Roles autorizados en la ruta · '+roles.map(r=>profiles[r]||r).join(', ');
+  if(access==='público')return 'Ruta pública';
+  if(access==='sesión o no')return 'Sesión opcional. La respuesta depende del perfil.';
+  return 'Sesión requerida. El servicio decide el alcance.';
+}
 
 function changeLayer(key,filter='') {
   layer = key;
@@ -90,7 +98,9 @@ function journeys() {
   for(const [label,kind,ref] of [['01 · Entrada','pages',home],['02 · Pantalla','pages',page],
                                 ['03 · Consulta','api',api],['04 · Datos','tables',table]]) {
     const step=element('button','','step');
-    const ok=kind==='tables'?tables.includes(ref):data[kind].some(([id])=>id===ref);
+    const op=kind==='api'?data.api.find(([id])=>id===ref):null;
+    const ok=kind==='tables'?tables.includes(ref):kind==='pages'?data.pages.some(([id])=>id===ref):
+      op && (op[2]!=='roles'||op[3].some(r=>profiles[r]===role)) && (role!=='Visitante'||op[2]==='público');
     step.append(element('strong',label),element('code',ref));
     step.onclick=()=>{changeLayer(kind,ref); search.focus()};
     if(!ok){step.disabled=true;step.append(element('small','Referencia por revisar'))}
@@ -164,9 +174,11 @@ function render(preferred) {
   const rows = data[layer].filter(row => row.join(' ').toLowerCase().includes(query));
   view.append(element('h2',labels[layer]+' · '+rows.length));
   const list = element('ul','');
-  for (const [route,detail] of rows) {
+  if(layer==='api') view.append(element('p','La regla de entrada es el primer filtro. Cada operación también puede exigir una organización, una línea o una asignación concreta.','note'));
+  for (const [route,detail,access,roles] of rows) {
     const entry = element('li','');
     entry.append(element('code',route),element('span',detail));
+    if(access) entry.append(element('strong',entryRule(access,roles)));
     list.append(entry);
   }
   view.append(list);

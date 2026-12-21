@@ -10,6 +10,8 @@ import json
 import os
 from pathlib import Path
 
+from starlette.routing import compile_path
+
 os.environ["SEED_ON_STARTUP"] = "false"
 os.environ["APP_ENV"] = "testing"
 os.environ["DATABASE_URL"] = "sqlite://"
@@ -21,6 +23,7 @@ os.environ["CAPSULAS_ACTIVAS"] = ",".join(sorted(CAPSULAS))
 
 from app.db.base import Base  # noqa: E402
 from app.main import app  # noqa: E402
+from scripts.matriz_de_acceso import _acceso, _operaciones  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -33,13 +36,21 @@ def collect() -> dict:
         url = "/" + "/".join(p for p in route.parts if not p.startswith("("))
         pages.append([url, str(page.relative_to(ROOT).as_posix())])
 
+    # OpenAPI publica {system_id} incluso si la ruta declara {system_id:int}.
+    permissions = {
+        f"{method} {compile_path(path)[1]}": _acceso(deps)
+        for path, methods, deps in _operaciones()
+        for method in methods
+    }
     endpoints = []
     for path, operations in app.openapi()["paths"].items():
         for method, description in operations.items():
             if method not in {"get", "post", "patch", "put", "delete", "options", "head"}:
                 continue
             tags = description.get("tags", [])
-            endpoints.append([method.upper() + " " + path, " · ".join(tags)])
+            route = method.upper() + " " + path
+            access, roles = permissions[route]
+            endpoints.append([route, " · ".join(tags), access, roles])
 
     tables = {}
     for name, table in sorted(Base.metadata.tables.items()):

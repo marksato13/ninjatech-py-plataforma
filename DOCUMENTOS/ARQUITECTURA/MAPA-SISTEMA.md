@@ -10,7 +10,7 @@ Desde `PY-MK/backend`, usa el entorno de Python con las dependencias de `require
 python -m scripts.mapa_sistema mapa-local.html
 ```
 
-Abre el HTML en un navegador. En **Recorridos** elige uno de los cinco perfiles o un visitante. Cada paso permite buscar una ruta de Next.js, una operación de la API o las relaciones de una tabla. En **Base de datos** selecciona `projects` y sigue `client_id` hasta `clients`. Los botones de regreso a Recorridos conservan el perfil seleccionado.
+Abre el HTML en un navegador. En **Recorridos** elige uno de los cinco perfiles o un visitante. Cada paso permite buscar una ruta de Next.js, una operación de la API o las relaciones de una tabla. En **Base de datos** selecciona `projects` y sigue `client_id` hasta `clients`. La vista API usa el generador de la matriz de permisos para mostrar la primera condición de acceso. Al volver a Recorridos se conserva el perfil seleccionado.
 
 El [generador](../../PY-MK/backend/scripts/mapa_sistema.py) lee `page.tsx`, OpenAPI y los metadatos de SQLAlchemy. Incluye todas las cápsulas del código y no consulta registros. Los recorridos se mantienen a mano en la [plantilla](../../PY-MK/backend/scripts/mapa_sistema.html). Una referencia ausente queda marcada para revisar. El HTML contiene estructura interna y debe quedarse fuera de la web pública y del repositorio. El inventario puede diferir de las rutas habilitadas en un despliegue concreto.
 
@@ -96,11 +96,15 @@ erDiagram
   clients |o--o{ projects : encarga
   projects ||--o{ project_members : incluye
   users ||--o{ project_members : participa
+  users ||--o{ alliance_assignments : colabora
+  projects ||--o{ alliance_assignments : admite
+  alliance_partners ||--o{ alliance_assignments : asocia
+  alliance_assignments ||--o{ alliance_deliveries : entrega
   users |o--o{ audit_logs : actua
   users ||--o{ account_recovery : recupera
 ```
 
-Una empresa cliente puede tener varias personas con acceso. Una cuenta de usuario mantiene sus permisos propios y su participación en proyectos. La organización se obtiene de la sesión del servidor. Algunas filas de auditoría conservan la acción después de desvincular al actor.
+Las asignaciones de aliados se consultan en [Alianzas](../../PY-MK/backend/app/modules/alliances/router.py) mediante `/alliances/projects/{project_id}`. La pantalla del cliente consulta el módulo de proyectos. Una empresa cliente puede tener varias personas con acceso. Una cuenta de usuario mantiene sus permisos propios y su participación en proyectos. La organización se obtiene de la sesión del servidor. Algunas filas de auditoría conservan la acción después de desvincular al actor.
 
 Consultar [diccionario de datos](../DICCIONARIO-DE-DATOS.md), [modelos](../../PY-MK/backend/app/db/models/), [equipo de proyecto](../../PY-MK/backend/app/db/models/project_member.py) y [perfil de cliente](../../PY-MK/backend/app/db/models/client_profile.py).
 
