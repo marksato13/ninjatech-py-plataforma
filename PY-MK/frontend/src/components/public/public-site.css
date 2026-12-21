@@ -38,6 +38,32 @@
   font-weight: 600;
   color: var(--text);
 }
+
+.sitio .aviso-acceso {
+  width: min(100% - 40px, 68ch);
+  margin-inline: auto;
+  padding-block: clamp(36px, 6vw, 80px);
+  overflow-wrap: anywhere;
+}
+.sitio .aviso-acceso h1 {
+  font: 700 clamp(32px, 4vw, 48px)/1.12 var(--display);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.sitio .aviso-acceso h2 {
+  margin-top: 32px;
+  font: 650 22px/1.25 var(--display);
+}
+.sitio .aviso-acceso p {
+  margin-block: 14px;
+  color: var(--muted);
+}
+.sitio .aviso-acceso a {
+  color: var(--focus);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .sitio .subtitulo {
   margin-top: 32px;
   font-size: 20px;

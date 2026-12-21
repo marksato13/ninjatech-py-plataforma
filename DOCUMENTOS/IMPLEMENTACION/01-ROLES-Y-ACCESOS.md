@@ -138,4 +138,14 @@ El primer botón y la API ya existían. Esta revisión agrega una asociación ú
 | Chromium con proveedor y API simulados en `qa/e2e/publico/google.spec.ts` | Pasó. `2 passed (3.9s)`. Opción apagada, caída, reintento, rechazo y redirección. |
 | Chromium con Next.js, FastAPI y SQLite temporales. Solo se simuló el proveedor | Pasó. `google /portal client errores HTTP []` y `password /portal client errores HTTP []`. Un evento de Google. `DB temporal retirada: True`. |
 | SQL para PostgreSQL | Pasó la generación sin conexión. `Running upgrade 20261222_13 -> 20261222_14`. La aplicación efectiva corresponde a la prueba con PostgreSQL. |
-| Consentimiento y firma de Google en una cuenta de QA real | No se ejecutó. Falta configurar el cliente web del entorno y autorizar una identidad de prueba. Ninguna cuenta de producción se usó para estas comprobaciones. |
+| Consentimiento y firma de Google con cliente OAuth de QA | Pasó en entorno local aislado. Un evento `user.google_login`, seis consultas de cliente permitidas y cinco internas denegadas. Se cerró la sesión y se retiró la base temporal. |
+
+### 01-P-06 · Información pública antes de iniciar sesión
+
+La portada y el ingreso enlazan [Privacidad](/PY-MK/frontend/src/app/(public)/privacidad/page.tsx) y [Condiciones de uso](/PY-MK/frontend/src/app/(public)/condiciones/page.tsx). Las dos rutas se sirven sin sesión. El aviso distingue los datos de la credencial de Google, el vínculo guardado, la auditoría y la sesión del navegador. La activación del cliente OAuth y el ingreso real en producción se verifican por separado del renderizado.
+
+| Control local | Resultado |
+| --- | --- |
+| Pruebas anteriores de frontend | Pasó. `tests 431`, `pass 431`, `fail 0`. |
+| `node --test tests/public-access-notices.mjs` | Pasó. `tests 4`, `pass 4`, `fail 0`. Páginas, metadatos y enlaces en pie y formulario. |
+| ESLint de la prueba nueva | Pasó sin avisos. |
