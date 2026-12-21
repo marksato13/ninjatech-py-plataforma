@@ -33,6 +33,10 @@ export default function LoginPage() {
                 <LoginForm />
               </Suspense>
             </div>
+            <nav className="nota" aria-label="Información sobre el acceso">
+              <Link href="/privacidad">Privacidad</Link> ·{" "}
+              <Link href="/condiciones">Condiciones de uso</Link>
+            </nav>
             <p className="nota">
               ¿Aún no trabajas con nosotros? <Link href="/contacto">Agenda una reunión</Link>.
             </p>
