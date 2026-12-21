@@ -19,6 +19,49 @@
 | `33-P-10` | Piloto PR-Agent | Pendiente | Bitacora de dos semanas y decision de adopcion |
 | `33-P-11` | Pilotos de agentes locales | Pendiente | ⏭️ El 2026-12-08 los pilotos no se ejecutaron en el equipo de verificación. Docker devolvió `failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine` y `Get-Command` no encontró `cn` ni `openhands` en PATH. |
 
+## 33-P-06 y 33-P-08 · Staging privado y recuperación de adjuntos · 2026-12-21
+
+El [procedimiento reproducible](../../PY-MK/infra/README-STAGING-PRIVADO.md)
+separa la verificación de Compose sin arranque del ensayo en Docker local.
+El laboratorio usa recursos nuevos por ejecución. No lee `.env`, no publica
+puertos y no utiliza claves de servicios externos.
+
+**Pasó** la batería de aislamiento, selección por digest, consistencia de
+documentos, rutas y paquetes alterados. En `PY-MK/infra` se ejecutó
+`python -B -m unittest discover -s tests`.
+
+```text
+.................................
+----------------------------------------------------------------------
+Ran 33 tests in 5.242s
+
+OK
+```
+
+**Pasó** la restauración independiente de PostgreSQL 16 y cuatro archivos
+en otro proyecto Compose. El proceso detuvo al escritor, verificó la copia
+en memoria y cotejó las versiones vigentes e históricas. Las consultas del
+router usan actores ficticios para `admin` y `super_admin` en dos
+organizaciones. Se probaron las restricciones por organización, sin iniciar
+sesión con cuentas reales.
+
+```text
+Migración 20261222_14
+Permisos del router {'organizaciones': 2, 'roles': 2, 'descargas': 4, 'descargas_ajenas_404': 4, 'historiales_ajenos_404': 4}
+Corte guardado 350347
+Restauración previa en base nueva OK
+Iniciando backend
+Permisos del router {'organizaciones': 2, 'roles': 2, 'descargas': 4, 'descargas_ajenas_404': 4, 'historiales_ajenos_404': 4}
+```
+
+**Falló** el primer arranque de cuatro servicios durante la compilación del
+frontend (`timed out after 240 seconds`). Se retiró el entorno y se separó
+la preparación de imágenes del ensayo.
+
+**No se ejecutó** ninguna operación contra la VM, las identidades, los
+adjuntos ni la BD de producción. El respaldo programado de SQL conserva su
+alcance anterior. El paquete conjunto es efímero y exclusivo de QA.
+
 ## 33-P-02 · Pruebas del frontend en integración continua · 2026-12-13
 
 - [x] Ejecutar `npm test` en `PY-MK/frontend` después de ESLint y antes de compilar. El paso **Probar el frontend** usa las dependencias del mismo job y Node 24. El patrón explícito `tests/*.mjs` incluye las pruebas de tareas, documentos, GitHub, buzón, liquidaciones y portada.
