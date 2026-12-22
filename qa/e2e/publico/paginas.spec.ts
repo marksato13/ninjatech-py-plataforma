@@ -74,6 +74,36 @@ test("/servicios: cada enlace de trabajos apunta a una sección publicada", asyn
   }
 });
 
+test.describe("Servicios a Proyectos con entrada táctil", () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  for (const area of ["infraestructura", "desarrollo", "en-preparacion"]) {
+    test(`al tocar el enlace se ve el título de #${area} bajo la cabecera`, async ({ page }) => {
+      const destino = `/proyectos#${area}`;
+      const desborde = () => page.evaluate(() =>
+        document.documentElement.scrollWidth - document.documentElement.clientWidth
+      );
+      await page.goto("/servicios");
+      expect(await desborde()).toBe(0);
+      await page.locator(`main a[href="${destino}"]`).tap();
+      await expect(page).toHaveURL(destino);
+
+      const seccion = page.locator(`main section#${area}`);
+      await expect(seccion).toHaveCount(1);
+      const titulo = seccion.getByRole("heading", { level: 2 });
+      await expect(titulo).toBeVisible();
+      await expect.poll(() => titulo.evaluate(el => {
+        const cabecera = document.querySelector("header.cabecera");
+        const rect = el.getBoundingClientRect();
+        return cabecera !== null &&
+          rect.top >= cabecera.getBoundingClientRect().bottom &&
+          rect.bottom <= window.innerHeight;
+      })).toBe(true);
+      expect(await desborde()).toBe(0);
+    });
+  }
+});
+
 test("/proyectos: casos por área, anclas conservadas y nube en preparación", async ({ page }) => {
   await page.goto("/proyectos");
   await expect(page.locator("section#desarrollo #plataforma-ninjasec")).toHaveCount(1);
