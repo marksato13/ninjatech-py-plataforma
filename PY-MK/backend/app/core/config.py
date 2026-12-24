@@ -105,6 +105,11 @@ class Settings(BaseSettings):
     # Origen público fijo. Sin configurarlo no se generan correos de recuperación.
     recovery_origin: str = ""
 
+    # 30-P1: claves que cifran las credenciales de las consolas, separadas por
+    # comas. La primera cifra; las demás solo descifran. Vacío -> no se guardan.
+    # Nunca loguear el valor.
+    credentials_keys: str = ""
+
     # 30-P2: reputación externa de IPs -- vacío por defecto, degrada a modo
     # simulado (nunca rompe) cuando no hay key configurada. Nunca loguear
     # el valor de estos campos.

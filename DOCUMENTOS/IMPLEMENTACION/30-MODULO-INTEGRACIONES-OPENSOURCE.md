@@ -2,7 +2,7 @@
 
 > [Plan y alcance](../PLANIFICACION/30-MODULO-INTEGRACIONES-OPENSOURCE.md) · Creado el 2026-08-05 · Revisado el 2026-12-24.
 
-**P1, P2 y P3 parciales.** A P1 le faltan un conector real y el cifrado de credenciales. A P2 le falta comprobarse con eventos reales. P4 cubre la reputación de IP. Las integraciones, el informe SOC y la puntuación por host dependen de la [cápsula de telemetría](../../PY-MK/backend/app/core/features.py). Los conectores simulados generan ejemplos. El [informe](../../PY-MK/frontend/src/app/%28admin%29/dashboard/soc-report/page.tsx) advierte que esos resultados no deben entregarse al cliente. P6 sigue sujeta a la puerta de seguridad.
+**P1, P2 y P3 parciales.** A P1 le falta un conector real. A P2 le falta comprobarse con eventos reales. P4 cubre la reputación de IP. Las integraciones, el informe SOC y la puntuación por host dependen de la [cápsula de telemetría](../../PY-MK/backend/app/core/features.py). Los conectores simulados generan ejemplos. El [informe](../../PY-MK/frontend/src/app/%28admin%29/dashboard/soc-report/page.tsx) advierte que esos resultados no deben entregarse al cliente. P6 sigue sujeta a la puerta de seguridad.
 
 ---
 
@@ -14,7 +14,7 @@
 | 2 | Migración Alembic + índices por `occurred_at` y `client_id` | ✅ | `20261224_02`. Solo crea la tabla. Las muestras anteriores no se convierten |
 | 3 | Original conservado | ✅ | Sigue en `CollectionSnapshot.raw_payload`. Cada evento apunta a su muestra con `snapshot_id`, sin copiarla |
 | 4 | Conector Wazuh (API REST, solo lectura) | 🟡 | **Simulado**, mismo criterio que pfSense/FortiGate (`simulate_connector_test`) — no hay llamada HTTP real a un Wazuh Manager todavía. Ver nota abajo |
-| 5 | Credenciales cifradas en reposo | ⏳ | Sigue pendiente — bloqueante para conectar un Wazuh real, no para el modo simulado |
+| 5 | Credenciales cifradas en reposo | ✅ | Se escriben en la ficha de la consola y ninguna ruta las devuelve. Las cifra `CREDENTIALS_KEYS`, que vive solo en el servidor; sin ella no se guardan. Cambiar la dirección de la consola las borra. Los conectores simulados aún no las usan |
 | 6 | `GET /security-events/` con filtros | ✅ | Cliente, consola, equipo, fuente, tipo, severidad y días, con paginación. Personal interno; el colaborador, solo sus clientes asignados |
 | 7 | Recolección manual bajo demanda | ✅ | `POST /integrations/{id}/collect` ya existe y ya soporta `wazuh` como `connector_type` |
 | 8 | Vista de eventos con filtros por fuente, tipo y severidad | ✅ | [Eventos de seguridad](../../PY-MK/frontend/src/app/%28admin%29/dashboard/integrations/eventos/page.tsx), desde Integraciones. Marca los datos de ejemplo |
