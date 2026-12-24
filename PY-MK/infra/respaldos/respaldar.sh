@@ -30,6 +30,12 @@ DESTINO="${RESPALDO_DESTINO:-/respaldos}"
 RETENCION_DIAS="${RESPALDO_RETENCION_DIAS:-14}"
 INTERVALO_HORAS="${RESPALDO_INTERVALO_HORAS:-24}"
 
+# Los archivos que suben los usuarios. Pesan mas que la base: se guardan menos
+# copias y nunca se escribe si el disco quedaria justo.
+ADJUNTOS="${RESPALDO_ADJUNTOS:-/adjuntos}"
+RETENCION_ADJUNTOS="${RESPALDO_RETENCION_ADJUNTOS:-3}"
+LIBRE_MINIMO_MB="${RESPALDO_LIBRE_MINIMO_MB:-2048}"
+
 # El tamano minimo que se considera plausible. Un volcado de NinjaSec vacio
 # ronda los 30 KB comprimido; por debajo de 10 KB algo fue mal.
 MINIMO_BYTES="${RESPALDO_MINIMO_BYTES:-10240}"
@@ -119,6 +125,51 @@ respaldar() {
     return 0
 }
 
+respaldar_adjuntos() {
+    # Va aparte de la base: si esto falla, el respaldo de la base ya esta hecho.
+    [ -d "$ADJUNTOS" ] || { registro "sin carpeta de adjuntos: nada que copiar"; return 0; }
+
+    _cuantos=$(find "$ADJUNTOS" -type f | wc -l)
+    if [ "$_cuantos" -eq 0 ]; then
+        registro "todavia no hay adjuntos"
+        return 0
+    fi
+
+    # Se supone el peor caso, que no comprima nada. Llenar el disco tumbaria la base.
+    _pesan=$(du -sk "$ADJUNTOS" | cut -f1)
+    _libre=$(df -Pk "$DESTINO" | tail -1 | awk '{print $4}')
+    if [ "$_libre" -lt $((_pesan + LIBRE_MINIMO_MB * 1024)) ]; then
+        fallo "no se copian los adjuntos: pesan $((_pesan / 1024)) MB y quedan $((_libre / 1024)) MB libres"
+        return 1
+    fi
+
+    _copia="$DESTINO/ninjasec-adjuntos-$(date '+%Y%m%d-%H%M%S').tar.gz"
+    if ! tar -czf "$_copia.parcial" -C "$ADJUNTOS" . 2>/tmp/tar.err; then
+        sed 's/^/    /' /tmp/tar.err || true
+        rm -f "$_copia.parcial"
+        fallo "no se pudieron copiar los adjuntos"
+        return 1
+    fi
+
+    # Se lee entera y se cuenta. Pueden ser mas si alguien subio un archivo mientras
+    # tanto, nunca menos.
+    _dentro=$(tar -tzf "$_copia.parcial" 2>/dev/null | grep -vc '/$' || true)
+    if ! gzip -t "$_copia.parcial" 2>/dev/null || [ "$_dentro" -lt "$_cuantos" ]; then
+        rm -f "$_copia.parcial"
+        fallo "la copia de adjuntos no esta completa: $_dentro de $_cuantos"
+        return 1
+    fi
+    mv "$_copia.parcial" "$_copia"
+    registro "OK: $_copia ($_dentro archivos)"
+
+    # El nombre lleva la fecha: el orden alfabetico es el de antiguedad.
+    ls -1 "$DESTINO"/ninjasec-adjuntos-*.tar.gz | sort -r | tail -n "+$((RETENCION_ADJUNTOS + 1))" | while read -r _vieja; do
+        rm -f "$_vieja"
+        registro "borrada la copia antigua $(basename "$_vieja")"
+    done
+    return 0
+}
+
 # ---------------------------------------------------------------------------
 
 mkdir -p "$DESTINO"
@@ -133,8 +184,10 @@ registro "  intervalo: $INTERVALO_HORAS horas"
 if ! respaldar; then
     registro "el primer respaldo fallo. Revisa la configuracion."
 fi
+respaldar_adjuntos || registro "adjuntos sin copiar. Revisa el espacio y los permisos."
 
 while true; do
     sleep $((INTERVALO_HORAS * 3600))
     respaldar || registro "respaldo fallido; se reintenta en $INTERVALO_HORAS horas"
+    respaldar_adjuntos || registro "adjuntos sin copiar; se reintenta en $INTERVALO_HORAS horas"
 done

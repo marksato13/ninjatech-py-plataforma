@@ -1,4 +1,4 @@
-# Respaldos de PostgreSQL
+# Respaldos de la base y de los adjuntos
 
 Un contenedor propio que vuelca la base, la comprime, **verifica que el
 volcado sirve** y borra los viejos. Arranca con el resto del stack de
@@ -14,6 +14,8 @@ Hasta ahora `./backups` era un punto de montaje declarado en el compose
 | Intervalo | 24 h | `RESPALDO_INTERVALO_HORAS` |
 | Retención | 14 días | `RESPALDO_RETENCION_DIAS` |
 | Destino | `./backups` del anfitrión | `RESPALDO_DESTINO` |
+| Copias de adjuntos | 3 | `RESPALDO_RETENCION_ADJUNTOS` |
+| Espacio libre mínimo | 2048 MB | `RESPALDO_LIBRE_MINIMO_MB` |
 
 Hace uno **al arrancar**, además del ciclo. Si el contenedor se reinicia no
 esperas 24 horas al primero, y si la configuración está mal te enteras ya.
@@ -63,6 +65,17 @@ docker exec ninjasec-postgres psql -U "$POSTGRES_USER" -d ninjasec_restaurada \
 
 Compara ese conteo con el de la base original. Si no cuadra, **el respaldo
 no sirve y hay que saberlo antes de necesitarlo**, no después.
+
+### Adjuntos
+
+Cada ciclo guarda además `ninjasec-adjuntos-AAAAMMDD-HHMMSS.tar.gz` con los archivos subidos. Usa la copia más cercana en hora a la de la base: juntas forman un estado coherente. Si el disco quedaría por debajo del mínimo, la copia no se hace y el registro lo dice.
+
+```bash
+# En una carpeta nueva. Compara el número de archivos con el del registro.
+mkdir adjuntos-restaurados
+tar -xzf backups/ninjasec-adjuntos-AAAAMMDD-HHMMSS.tar.gz -C adjuntos-restaurados
+find adjuntos-restaurados -type f | wc -l
+```
 
 ## Comprobar que está funcionando
 
