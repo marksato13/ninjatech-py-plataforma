@@ -50,7 +50,6 @@ export default function SocReportPage() {
     <section className="page-stack">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Ninja Sec</p>
           <h2>Salud de seguridad</h2>
         </div>
         {activeClientId && score ? (

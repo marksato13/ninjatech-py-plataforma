@@ -26,7 +26,6 @@ export default function MisSistemasPage() {
     <section className="page-stack">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Tus sistemas</p>
           <h2>Mis sistemas</h2>
           <p className="muted-small" style={{ margin: "4px 0 0" }}>
             Lo que construimos para ti: dónde está publicado, hasta cuándo tiene garantía y qué versiones salieron.

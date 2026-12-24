@@ -78,7 +78,6 @@ export default function LineasPage() {
     <section className="page-stack">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Configuración</p>
           <h2>Líneas y accesos</h2>
         </div>
       </div>

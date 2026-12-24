@@ -511,7 +511,7 @@ export default function DashboardCollaboratorsPage() {
                   <Avatar name={name} size="lg" photo={resolverUrlArchivo(profile.photo_url)} />
                   <div className="card-title">
                     <strong>{name}</strong>
-                    <span className="card-subtitle">{user?.email || "Sin email"}</span>
+                    {user && <span className="card-subtitle">{user.email || "Sin correo"}</span>}
                   </div>
                   <div className="card-badges">
                     <span className={`badge badge-role ${getRoleBadgeClass(user?.role_code || "collaborator")}`}>

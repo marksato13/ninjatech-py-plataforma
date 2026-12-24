@@ -15,6 +15,7 @@ import { downloadAuditPlan, getAudits, type Audit } from "@/lib/api/audits";
 import { useMiAcceso } from "@/lib/hooks/use-mi-acceso";
 import { QK } from "@/lib/query-keys";
 import { AuditDialog } from "./audit-dialog";
+import { AuditEditDialog } from "./audit-edit-dialog";
 import { AuditProgram } from "./audit-program";
 import { auditTypes, filterAudits, frameworks, initialFilters, statuses } from "./model";
 import styles from "./audits.module.css";
@@ -31,7 +32,9 @@ function Schedule({ audit }: { audit: Audit }) {
   </>;
 }
 
-function AuditTable({ audits, openId, onOpen }: { audits: Audit[]; openId: number | null; onOpen: (id: number | null) => void }) {
+function AuditTable({ audits, openId, onOpen, onEdit }: {
+  audits: Audit[]; openId: number | null; onOpen: (id: number | null) => void; onEdit?: (audit: Audit) => void;
+}) {
   const plan = useMutation({
     mutationFn: downloadAuditPlan,
     onError: () => void notifyError("No se pudo descargar el plan", "Actualiza la lista y vuelve a intentarlo."),
@@ -72,6 +75,7 @@ function AuditTable({ audits, openId, onOpen }: { audits: Audit[]; openId: numbe
                   onClick={() => onOpen(openId === audit.id ? null : audit.id)}>
                   {openId === audit.id ? "Cerrar programa" : "Programa"}
                 </Button>
+                {onEdit && <Button variant="link" className="button-sm" aria-label={`Editar ${audit.code}`} onClick={() => onEdit(audit)}>Editar</Button>}
               </td>
             </tr>
           ))}
@@ -87,6 +91,7 @@ function AuditList({ viewerId, canCreate, assignedOnly, isAdmin }: {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: QK.audits(viewerId), queryFn: getAudits });
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<Audit | null>(null);
   const [filters, setFilters] = useState(initialFilters);
   const [page, setPage] = useState(1);
   // El servidor ya limita al colaborador a sus encargos y a los que tienen pruebas suyas (26-P2).
@@ -155,12 +160,17 @@ function AuditList({ viewerId, canCreate, assignedOnly, isAdmin }: {
             </Button>
           </div>
           {filtered.length ? <>
-            <AuditTable audits={filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)} openId={openId} onOpen={setOpenId} />
+            <AuditTable audits={filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)} openId={openId} onOpen={setOpenId}
+              onEdit={canCreate ? setEditing : undefined} />
             <Pagination page={current} pageSize={PAGE_SIZE} total={filtered.length} onChange={setPage} />
             {opened && <AuditProgram key={opened.id} audit={opened} viewerId={viewerId} isAdmin={isAdmin} />}
           </> : <EmptyState icon={SearchX} title="Ningún encargo coincide" description="Cambia la búsqueda o limpia los filtros." />}
         </div>
       )}
+      {canCreate && editing && <AuditEditDialog audit={editing} onClose={() => setEditing(null)} onSaved={() => {
+        setEditing(null);
+        void queryClient.invalidateQueries({ queryKey: QK.audits(viewerId) });
+      }} />}
       {canCreate && creating && <AuditDialog onClose={() => setCreating(false)} onCreated={() => {
         setCreating(false);
         clear();

@@ -103,7 +103,6 @@ export default function NetdoctorPage() {
     <section className="page-stack">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Ninja Sec</p>
           <h2>NetDoctor</h2>
         </div>
         <div className="tab-list" role="tablist" aria-label="Modo">

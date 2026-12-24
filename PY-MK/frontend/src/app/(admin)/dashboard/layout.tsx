@@ -43,7 +43,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           pantalla, para que su estado no dependa de que se acuerde de
           cambiarlo a mano. */}
       <Latido />
-      <main className={`admin-shell ${sidebar.collapsed ? "sidebar-collapsed" : ""}`}>
+      <div className={`admin-shell ${sidebar.collapsed ? "sidebar-collapsed" : ""}`}>
         <a className="skip-link" href="#workspace-content">Saltar al contenido</a>
         <Sidebar
           isOpen={sidebar.open}
@@ -53,14 +53,14 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         <div className={`sidebar-overlay ${sidebar.open ? "sidebar-overlay--visible" : ""}`} onClick={sidebar.close} />
         <section className="workspace" inert={sidebar.open}>
           <Topbar user={topbarUser} onMenuClick={sidebar.toggle} expanded={sidebar.expanded} />
-          <div id="workspace-content" tabIndex={-1} className="workspace-content">
+          <main id="workspace-content" tabIndex={-1} className="workspace-content">
             <AvisoSinLineas />
             <RutaPermitida>
               <CommercialGuard>{children}</CommercialGuard>
             </RutaPermitida>
-          </div>
+          </main>
         </section>
-      </main>
+      </div>
     </DashboardGuard>
   );
 }

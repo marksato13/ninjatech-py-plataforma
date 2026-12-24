@@ -114,7 +114,6 @@ export default function MenusPage() {
     <section className="page-stack">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Configuración</p>
           <h2>Menús por rol</h2>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>

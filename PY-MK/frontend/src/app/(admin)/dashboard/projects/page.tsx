@@ -217,7 +217,6 @@ function ProjectList({ list }: { list: ReturnType<typeof useDashboardList> }) {
     <section className="page-stack">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Admin</p>
           <h2>Proyectos</h2>
           {list.localLine ? (
             <button className="button button-ghost button-sm" type="button" onClick={list.clearLine}>

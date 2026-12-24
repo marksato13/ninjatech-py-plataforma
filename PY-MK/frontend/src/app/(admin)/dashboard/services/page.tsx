@@ -298,21 +298,20 @@ function ServiceWorkspace() {
         {canManage && !inbox && <Button onClick={() => setCreateOpen(true)}><Plus size={18} aria-hidden="true" />Nuevo servicio</Button>}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Vista de servicios">
-        <Button variant={!inbox ? "primary" : "ghost"} aria-pressed={!inbox} onClick={() => navigate("")}>
+      <div className="tab-list items-center" role="group" aria-label="Vista de servicios">
+        <button type="button" className={`tab ${!inbox ? "tab-active" : ""}`} aria-pressed={!inbox} onClick={() => navigate("")}>
           <Layers size={18} aria-hidden="true" />Catálogo
-        </Button>
-        <Button variant={inbox ? "primary" : "ghost"} aria-pressed={inbox} onClick={() => navigate("all")}>
+        </button>
+        <button type="button" className={`tab ${inbox ? "tab-active" : ""}`} aria-pressed={inbox} onClick={() => navigate("all")}>
           <Inbox size={18} aria-hidden="true" />Solicitudes recibidas
-          <span className="tabular-nums">{ready ? requests.length : "—"}</span>
-        </Button>
+          <span className="tabular-nums">{ready ? requests.length : "…"}</span>
+        </button>
         {mode !== preferred && <Button variant="link" onClick={() => navigate(inbox ? "all" : "", "", false)}>
           Ver todas las líneas
         </Button>}
         {scoped && <span className="muted-small">Vista {NOMBRE_MODO[mode]}</span>}
       </div>
 
-      {!inbox && isSuperAdmin && <HomepageManager />}
       {!inbox ? (
         <section aria-label="Catálogo de servicios" className="grid gap-4">
           <div className="filter-bar">
@@ -362,6 +361,7 @@ function ServiceWorkspace() {
               ))}
             </div>
           )}
+          {isSuperAdmin && <HomepageManager />}
         </section>
       ) : queue.isError || lineError || catalog.isError ? (
         <EmptyState icon={Inbox} title="No se pudieron cargar las solicitudes"

@@ -57,7 +57,6 @@ export default function CatalogDevicesPage() {
     <section className="page-stack">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Catálogo</p>
           <h2>Equipos de red</h2>
         </div>
         <span className="muted-small">{devices.length} modelo{devices.length !== 1 ? "s" : ""}</span>

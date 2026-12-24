@@ -116,6 +116,11 @@ export const getRiskAssets = (clientId?: number) =>
 export const createRiskAsset = (payload: RiskAssetCreatePayload) =>
   request<RiskAsset>("/risks/assets", { method: "POST", body: JSON.stringify(payload) });
 
+export const updateRiskAsset = (id: number, changes: Partial<Omit<RiskAssetCreatePayload, "client_id">>) =>
+  request<RiskAsset>(`/risks/assets/${id}`, { method: "PUT", body: JSON.stringify(changes) });
+export const deleteRiskAsset = (id: number) =>
+  request<void>(`/risks/assets/${id}`, { method: "DELETE" });
+
 export const getRisks = (clientId?: number) =>
   request<RiskItem[]>(`/risks/${clientId ? `?client_id=${clientId}` : ""}`);
 export const createRisk = (payload: RiskCreatePayload) =>

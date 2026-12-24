@@ -121,7 +121,6 @@ export default function DashboardApplicationsPage() {
     <section className="page-stack">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Admin</p>
           <h2>Postulaciones</h2>
         </div>
       </div>

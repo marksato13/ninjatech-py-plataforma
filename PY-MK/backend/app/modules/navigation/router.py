@@ -35,6 +35,7 @@ from app.core.navegacion import (
     audiencias_de,
     opcion,
     opciones_de,
+    visible_por_defecto,
 )
 from app.core.time_utils import utcnow
 from app.db.models.alliance import AllianceAssignment
@@ -94,7 +95,7 @@ def _visible(o: Opcion, audiencia: str, ex: dict[tuple[str, str], bool]) -> bool
         return False
     if not _capsula_encendida(o):
         return False
-    return ex.get((o.clave, audiencia), True)
+    return ex.get((o.clave, audiencia), visible_por_defecto(o, audiencia))
 
 
 def _claves_visibles(
@@ -130,7 +131,7 @@ def _matriz(db: Session, organization_id: int) -> dict:
                 "permitidas": list(audiencias_de(o)),
                 "obligatoria_para": list(o.obligatoria_para),
                 # Solo las audiencias a las que tiene sentido mostrarla.
-                "visible": {a: ex.get((o.clave, a), True) for a in audiencias_de(o)},
+                "visible": {a: ex.get((o.clave, a), visible_por_defecto(o, a)) for a in audiencias_de(o)},
             })
         salida[superficie] = {"audiencias": list(audiencias), "opciones": opciones}
     return {"superficies": salida}
@@ -249,18 +250,18 @@ def guardar_configuracion(
                 NavVisibility.audience == c.audiencia,
             )
         )
-        if c.visible:
+        if c.visible == visible_por_defecto(opcion(c.superficie, c.clave), c.audiencia):
             # Es el valor por defecto: se borra la excepcion, no se guarda otra.
             if fila is not None:
                 db.delete(fila)
         elif fila is None:
             db.add(NavVisibility(
                 organization_id=org_id, surface=c.superficie, item_key=c.clave,
-                audience=c.audiencia, visible=False,
+                audience=c.audiencia, visible=c.visible,
                 updated_by_user_id=current_user.id, updated_at=ahora,
             ))
         else:
-            fila.visible = False
+            fila.visible = c.visible
             fila.updated_by_user_id = current_user.id
             fila.updated_at = ahora
         aplicados.append(c.model_dump())

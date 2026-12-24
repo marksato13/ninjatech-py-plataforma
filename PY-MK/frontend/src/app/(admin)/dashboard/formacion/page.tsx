@@ -78,7 +78,6 @@ function Formacion() {
     <section className="page-stack">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Equipo</p>
           <h2>Formación</h2>
         </div>
       </div>

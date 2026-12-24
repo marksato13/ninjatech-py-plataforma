@@ -1,6 +1,7 @@
 import { downloadFile, request } from "./client";
 
 export const AUDIT_FRAMEWORKS = ["cobit_2019", "iso_27001", "iso_19011", "custom"] as const;
+export const AUDIT_STATUSES = ["planned", "in_progress", "reporting", "closed"] as const;
 export const AUDIT_TYPES = ["internal", "external", "certification", "follow_up"] as const;
 
 export type AuditCreate = {
@@ -20,7 +21,7 @@ export type Audit = AuditCreate & {
   code: string;
   client_name: string | null;
   lead_auditor_name: string | null;
-  status: "planned" | "in_progress" | "reporting" | "closed";
+  status: typeof AUDIT_STATUSES[number];
 };
 
 export function getAudits() {
@@ -29,6 +30,12 @@ export function getAudits() {
 
 export function createAudit(payload: AuditCreate) {
   return request<Audit>("/audits/", { method: "POST", body: JSON.stringify(payload) });
+}
+
+export type AuditUpdate = Pick<Audit, "title" | "objective" | "scope" | "status" | "lead_auditor_id" | "planned_start" | "planned_end">;
+
+export function updateAudit(id: number, changes: Partial<AuditUpdate>) {
+  return request<Audit>(`/audits/${id}`, { method: "PUT", body: JSON.stringify(changes) });
 }
 
 export function downloadAuditPlan(audit: Pick<Audit, "id" | "code">) {

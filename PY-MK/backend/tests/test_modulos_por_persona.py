@@ -315,7 +315,8 @@ def test_architecture_uses_existing_sgsi_permissions(http_client, e, role):
         assert response.status_code == 200
         return response.json()
 
-    assert path in menu()["staff"]
+    # Nace fuera del menú, pero el permiso existe hasta que se apaga SGSI.
+    assert path not in menu()["blocked"]
     _apagar(http_client, e, role, "sgsi")
     blocked = menu()
     assert {"/dashboard/sgsi", path} <= set(blocked["blocked"])

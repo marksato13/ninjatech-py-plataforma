@@ -126,7 +126,7 @@ def avisar_lead_nuevo(
         f"Mensaje:\n{mensaje or '(sin mensaje)'}\n\n"
         "Verlo en el dashboard: /dashboard/leads\n"
     )
-    return enviar_correo(f"[NinjaSec] Lead nuevo: {empresa}", cuerpo)
+    return enviar_correo(f"[Ninja Tech] Posible cliente nuevo: {empresa}", cuerpo)
 
 
 def avisar_postulacion_nueva(
@@ -140,7 +140,7 @@ def avisar_postulacion_nueva(
         f"Resumen:\n{resumen or '(sin resumen)'}\n\n"
         "Verla en el dashboard: /dashboard/applications\n"
     )
-    return enviar_correo(f"[NinjaSec] Postulacion nueva: {nombre}", cuerpo)
+    return enviar_correo(f"[Ninja Tech] Postulación nueva: {nombre}", cuerpo)
 
 
 _CANDIDATE_STATUS = {
