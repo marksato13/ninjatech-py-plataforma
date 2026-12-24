@@ -2,7 +2,7 @@
 
 [Avance y pendientes por módulo](IMPLEMENTACION/00-BACKLOG-GLOBAL.md) · [Requisitos](PLANIFICACION/README.md) · [Entrega segura](FLUJOS/FLUJO-ENTREGA-SEGURA.md)
 
-**Corte del 24 de diciembre de 2026.** Hay **44 compromisos abiertos de 281**. La cifra sale del [tablero por módulo](IMPLEMENTACION/00-BACKLOG-GLOBAL.md), que manda si no coinciden. La última publicación detallada aquí es la [#481](https://github.com/marksato13/ninjatech-py-plataforma/pull/481).
+**Corte del 24 de diciembre de 2026.** Hay **43 compromisos abiertos de 281**. La cifra sale del [tablero por módulo](IMPLEMENTACION/00-BACKLOG-GLOBAL.md), que manda si no coinciden. La última publicación detallada aquí es la [#481](https://github.com/marksato13/ninjatech-py-plataforma/pull/481).
 
 ## 1. Continuar desde la versión publicada
 
@@ -23,7 +23,6 @@
 | Indicadores de Inicio | Para [34-P-04](IMPLEMENTACION/34-MODOS-NINJA-SEC-Y-NINJA-DEV.md), acordar qué se cuenta como vulnerabilidad y hasta cuándo es vigente. Luego cotejar el total con el detalle por cliente. Evaluar [Cloud e Infra](PLANIFICACION/LINEAS-CLOUD-INFRA.md) con las líneas existentes y permisos por línea. |
 | Costos y servicio | [35-P-04 y 35-P-07](IMPLEMENTACION/35-NINJA-DEV-OPERACION-Y-CLIENTES.md) requieren tarifas aprobadas para estimar costos y planes que definan horas, incidencias, cambios, tiempos de respuesta y excedentes para ofrecer mantenimiento. |
 | Compatibilidad y auditoría | Acordar el tratamiento del [rol técnico](IMPLEMENTACION/10-MODULO-COLABORADORES.md) y los [catálogos globales](IMPLEMENTACION/20-MODULO-CONFIGURACION.md) antes de modificar contratos o datos. Definir el alcance del registro de IP y navegador y la verificación del sello de integridad en [16-P-06 y 16-P-05](IMPLEMENTACION/16-MODULO-AUDITORIA.md). |
-| Contenidos de la web pública | Para [20-P-12](IMPLEMENTACION/20-MODULO-CONFIGURACION.md), falta el borrador, la vista previa y la aprobación. Edita el administrador y aprueba el superadministrador. La sección Contenidos ya agrupa los editores que existen. |
 
 ## 3. Completar las primeras fases
 

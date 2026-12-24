@@ -120,7 +120,7 @@ POR_PERSONA = frozenset({
 
 # Con regla escrita en `condicion`.
 ESPECIALES = frozenset({
-    "clients", "client_systems", "client_services", "service_requests", "devices", "work_events", "audit_logs", "dashboard_goals",
+    "clients", "client_systems", "client_services", "service_requests", "service_revisions", "devices", "work_events", "audit_logs", "dashboard_goals",
     "study_progress", "risk_threats", "risk_vulnerabilities", "project_links",
     "work_order_projects", "project_team_confirmations",
 })
@@ -223,6 +223,10 @@ class Limite:
             return and_(c("client_id").in_(self._clientes()), c("service_id").in_(self._servicios()))
         if tabla == "service_requests":
             return c("service_id").in_(self._servicios())
+        if tabla == "service_revisions":
+            # Un servicio sin línea lo edita cualquier admin, igual que al asignarle área.
+            s = _T["services"]
+            return c("service_id").in_(select(s.c.id).where(or_(s.c.line_id.is_(None), s.c.line_id.in_(self.lineas))))
         if tabla == "devices":
             return or_(c("integration_id").in_(self._ids("integrations")), c("site_id").in_(self._ids("client_sites")))
         if tabla == "work_events":

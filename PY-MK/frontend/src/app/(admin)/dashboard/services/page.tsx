@@ -8,10 +8,11 @@ import { lineInMode, listMode } from "@/lib/dashboard-filters";
 import { Suspense, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { HomepageManager } from "@/components/dashboard/homepage-manager";
+import { ServiceEditor } from "@/components/dashboard/service-editor";
 import { ServiceCard } from "@/components/ui/service-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FolderPlus, Inbox, Layers, Plus } from "lucide-react";
+import { FolderPlus, Inbox, Layers, Pencil, Plus } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 
 import {
@@ -24,6 +25,7 @@ import {
   getClients,
   getMisLineas,
   getMisMenus,
+  getOpenRevisions,
   getProjectTypes,
   getServiceRequests,
   getServices,
@@ -93,8 +95,10 @@ function ServiceWorkspace() {
   const [convertReq, setConvertReq] = useState<ServiceRequestItem | null>(null);
   const [convertForm, setConvertForm] = useState({ project_type_id: "", client_id: "", name: "" });
   const [converting, setConverting] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
 
   const catalog = useQuery({ queryKey: QK.services(), queryFn: getServices });
+  const pending = useQuery({ queryKey: QK.openRevisions(), queryFn: getOpenRevisions, enabled: canManage && !inbox });
   const areas = useQuery({ queryKey: QK.areas(), queryFn: getAreas, enabled: !inbox || (canManage && !!assignment) });
   const menus = useQuery({
     queryKey: QK.navMe(), queryFn: getMisMenus, staleTime: 60_000,
@@ -119,10 +123,14 @@ function ServiceWorkspace() {
   const countByService = new Map<number, number>();
   for (const req of requests) countByService.set(req.service_id, (countByService.get(req.service_id) ?? 0) + 1);
 
+  const pendingStatus = new Map(canManage ? pending.data?.map((r) => [r.service_id, r.status]) : []);
+  const toApprove = services.filter((s) => pendingStatus.get(s.id) === "submitted").length;
+  const editing = canManage && editingId !== null ? serviceMap.get(editingId) : undefined;
+
   const search = query.trim().toLocaleLowerCase("es");
   const matches = (...fields: (string | null | undefined)[]) => !search || fields.some((v) => v?.toLocaleLowerCase("es").includes(search));
   const listed = services.filter((s) => visibleEnModo(lineaDeArea(s.area_id, areaMap), mode)
-    && (publication === "all" || (publication === "active" ? s.active : !s.active))
+    && (publication === "all" || (publication === "pending" ? pendingStatus.has(s.id) : publication === "active" ? s.active : !s.active))
     && matches(s.title, s.category, s.summary));
   const selected = requests.filter((r) => (!serviceId || String(r.service_id) === serviceId)
     && (!requestId || String(r.id) === requestId) && matches(`#${r.id}`, r.requester_name, r.requester_email, serviceName(r.service_id)));
@@ -209,7 +217,8 @@ function ServiceWorkspace() {
       queryClient.setQueryData<ServiceItem[]>(QK.services(), (prev = []) => [...prev, created]);
       setPublication(created.active ? "active" : "inactive");
       setQuery("");
-      notifySuccess("Servicio creado");
+      notifySuccess("Servicio creado", createForm.is_public && !created.is_public ? "Queda interno hasta que un super admin lo publique." : undefined);
+      void queryClient.invalidateQueries({ queryKey: QK.openRevisions() });
       void queryClient.invalidateQueries({ queryKey: QK.managedHighlights() });
       setCreateOpen(false);
       setCreateForm(emptyService);
@@ -312,10 +321,17 @@ function ServiceWorkspace() {
             </label>
             <label className="form-field">Disponibilidad
               <select value={publication} onChange={(e) => setPublication(e.target.value)}>
-                <option value="active">Activos</option><option value="inactive">Inactivos</option><option value="all">Todos</option>
+                <option value="active">Activos</option><option value="inactive">Inactivos</option>
+                {canManage && <option value="pending">Con cambios sin publicar</option>}<option value="all">Todos</option>
               </select>
             </label>
           </div>
+          {isSuperAdmin && toApprove > 0 && publication !== "pending" && (
+            <p role="status">{toApprove === 1 ? "Hay 1 servicio por aprobar." : `Hay ${toApprove} servicios por aprobar.`}{" "}
+              <Button variant="link" onClick={() => { setQuery(""); setPublication("pending"); }}>Revisar</Button></p>
+          )}
+          {canManage && pending.isError && <p role="alert">No se pudieron cargar los cambios sin publicar.{" "}
+            <Button variant="link" onClick={() => void pending.refetch()}>Reintentar</Button></p>}
           {catalog.isError || (scoped && areas.isError) ? (
             <EmptyState icon={Layers} title="No se pudo cargar el catálogo"
               action={{ label: "Reintentar", onClick: () => { void catalog.refetch(); void areas.refetch(); } }} />
@@ -330,9 +346,14 @@ function ServiceWorkspace() {
                     <ChipLinea linea={lineaDeArea(service.area_id, areaMap)} />
                     {service.area_id && areaMap.has(service.area_id) && <span className="badge">{areaMap.get(service.area_id)?.name}</span>}
                     {!service.active ? <span className="badge">Inactivo</span> : !service.is_public && <span className="badge">Solo interno</span>}
+                    {pendingStatus.has(service.id) && (pendingStatus.get(service.id) === "submitted"
+                      ? <span className="badge badge-pending">Por aprobar</span> : <span className="badge badge-draft">Borrador</span>)}
                   </>}
                   onDelete={isSuperAdmin ? () => void handleDeleteService(service) : undefined}>
                   {assignButton(service.id)}
+                  {canManage && <Button variant="secondary" aria-label={`Editar ${service.title}`} onClick={() => setEditingId(service.id)}>
+                    <Pencil size={18} aria-hidden="true" /> Editar
+                  </Button>}
                   <Button variant="secondary" aria-label={`Ver solicitudes de ${service.title}`} onClick={() => navigate("all", String(service.id))}>
                     <Inbox size={18} aria-hidden="true" /> Ver solicitudes
                     <span className="badge">{ready ? countByService.get(service.id) ?? 0 : "—"}</span>
@@ -441,6 +462,8 @@ function ServiceWorkspace() {
         </Modal>
       )}
 
+      {editing && <ServiceEditor key={editing.id} service={editing} canPublish={isSuperAdmin} onClose={() => setEditingId(null)} />}
+
       {/* Conversión a proyecto */}
       <Modal isOpen={canConvert && !!convertReq} title="Convertir solicitud en proyecto" onClose={() => setConvertReq(null)}>
         {canConvert && convertReq && (
@@ -533,7 +556,7 @@ function ServiceWorkspace() {
               />
               <span className="toggle-track"><span className="toggle-thumb" /></span>
               <span style={{ fontSize: "0.85rem", color: createForm.is_public ? "var(--primary)" : "var(--muted)" }}>
-                {createForm.is_public ? "Público en /servicios" : "Solo interno"}
+                {!createForm.is_public ? "Solo interno" : isSuperAdmin ? "Público en /servicios" : "Público cuando se apruebe"}
               </span>
             </label>
           </div>

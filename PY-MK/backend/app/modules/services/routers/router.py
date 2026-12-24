@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import or_, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -16,10 +16,12 @@ from app.db.models.project import Project
 from app.db.models.project_type import ProjectType
 from app.db.models.service import Service
 from app.db.models.service_request import ServiceRequest
+from app.db.models.service_revision import ServiceRevision
 from app.db.models.workflow_template import WorkflowTemplateVersion
 from app.db.models.enums import ProjectStatus, RoleCode, ServiceRequestStatus
 from app.db.repositories.base import Repository
 from app.modules.audit.services.audit_service import AuditService
+from app.modules.services import revisiones
 from app.modules.services.schemas import (
     ServiceArea,
     ServiceCreate,
@@ -95,9 +97,15 @@ def create_service(
     service = Service(**payload.model_dump(), organization_id=current_user.organization_id)
     if payload.area_id is not None:
         _assign_area(db, current_user, service, payload.area_id)
+    # Publicar es del super_admin: lo que un admin crea como publico nace interno y con esa version por aprobar.
+    por_aprobar = revisiones.contenido(service) if service.is_public and current_user.role != RoleCode.SUPER_ADMIN.value else None
+    if por_aprobar:
+        service.is_public = False
     db.add(service)
     # flush y no commit: record() confirma el alta y su auditoria juntas.
     db.flush()
+    if por_aprobar:
+        revisiones.nueva(db, service, current_user.id, "submitted", por_aprobar)
     AuditService(db).record(
         current_user.organization_id,
         "service.created",
@@ -145,6 +153,7 @@ def delete_service(
     en_uso = "Ese servicio está en uso: desactívalo en lugar de borrarlo"
     if db.scalar(select(WorkflowTemplateVersion.id).where(WorkflowTemplateVersion.service_id == service_id).limit(1)):
         raise HTTPException(status_code=409, detail=en_uso)
+    db.execute(delete(ServiceRevision).where(ServiceRevision.service_id == service_id))
     db.delete(service)
     try:
         db.flush()

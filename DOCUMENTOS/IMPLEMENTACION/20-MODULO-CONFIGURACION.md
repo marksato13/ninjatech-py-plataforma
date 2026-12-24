@@ -2,7 +2,7 @@
 
 > [Plan de Configuración](../PLANIFICACION/20-MODULO-CONFIGURACION.md) · Documentado el 2026-08-05 · Revisado en `5ec0a0f` el 2026-12-14 (33-P-12).
 
-**Quedan dos de doce pendientes.** Falta decidir el tratamiento de los catálogos globales (20-P-10) y completar el borrador, la vista previa y la aprobación de Contenidos (20-P-12). La pestaña de umbrales usa la API existente.
+**Queda uno de doce pendientes.** Falta decidir el tratamiento de los catálogos globales (20-P-10). La pestaña de umbrales usa la API existente.
 
 ---
 
@@ -64,7 +64,7 @@
 | ~~20-P-09~~ | ~~**`unique` global en catálogos multi-tenant**~~ | — | ✅ **Resuelto 2026-08-06**: `UniqueConstraint(organization_id, name/slug)` en `Area`, `ProjectType` y `Product` + migración `20260806_01_catalog_tenant_unique.py`. Tests en `tests/test_catalogs_composite_unique.py` (5) |
 | 20-P-10 | `organization_id` nullable en `Area` y `ProjectType` | 🟡 Media | Los catálogos globales son visibles y de solo lectura. Falta decidir si se mantienen o se exige una organización para cada registro. |
 | ~~20-P-11~~ | ~~Los catálogos los lee el rol `client`~~ | — | ✅ **Resuelto 2026-08-09**: investigado antes de asumir -- el frontend de `/portal` nunca llama a `getAreas()`/`getProjectTypes()`/`getProducts()` (solo `(admin)/dashboard`). Decisión: el rol `client` no necesita leerlos. `GET /areas`, `/project-types` y `/products` pasaron de `Depends(get_current_user)` (cualquier rol autenticado) a `require_roles(super_admin, admin, collaborator)`. Verificado en `tests/test_catalog_role_access.py`: client → 403 en los tres, admin/collaborator siguen en 200. |
-| 20-P-12 | Contenidos: borrador, vista previa y aprobación de la web pública | 🟡 Media | La dirección está en [ADR 01](../ARQUITECTURA/ENTORNOS-Y-LIMITES.md). Criterios en el [plan del módulo](../PLANIFICACION/20-MODULO-CONFIGURACION.md#contenidos--20-p-12). Pasos 1 y 2 hechos: inventario y sección Contenidos. Falta el paso 3, con migración. Edita el administrador y aprueba el superadministrador. Ver evidencia al final. |
+| ~~20-P-12~~ | ~~Contenidos: borrador, vista previa y aprobación de la web pública~~ | — | La dirección está en [ADR 01](../ARQUITECTURA/ENTORNOS-Y-LIMITES.md). Criterios en el [plan del módulo](../PLANIFICACION/20-MODULO-CONFIGURACION.md#contenidos--20-p-12). ✅ Hechos el inventario, la sección Contenidos y la publicación con aprobación de los servicios. Edita el administrador y aprueba el superadministrador. Ver evidencia al final. |
 
 ---
 
@@ -315,7 +315,7 @@ El [inventario](../../PY-MK/frontend/src/lib/contenidos-publicos.ts) separa dos 
 - Los destacados se publican al guardarlos, sin borrador ni aprobación.
 - Los servicios que describe la web y los del catálogo son dos listas independientes.
 
-Siguiente entrega: edición de servicios con borrador, vista previa, aprobación y versión anterior recuperable.
+El primer punto se resolvió en el paso 3. Los destacados solo los cambia quien aprueba, así que siguen publicándose al guardar.
 
 ### Verificación local
 
@@ -328,3 +328,37 @@ Siguiente entrega: edición de servicios con borrador, vista previa, aprobación
 | Menús, accesos y destacados del servidor | ✅ `114 passed, 8 warnings in 52.97s`. La primera pasada falló en `test_todo_menu_tiene_modulo_o_queda_libre_a_proposito`; la pantalla quedó registrada como libre porque no tiene API propia. |
 | Navegador con respuestas simuladas | ✅ Superadministrador y administrador a 1440 y 390 px, en claro y oscuro. Sin desborde ni errores de página. Los tres editores se abrieron con teclado y el administrador solo recibió el de Servicios. |
 | Suite completa del servidor | ⏭️ No se ejecutó en local. Corre en el CI del PR. |
+
+## 20-P-12 · Contenidos, paso 3 · 2026-12-24
+
+Un cambio en un servicio pasa por borrador y aprobación antes de llegar a la web. Se edita desde Comercial → Servicios → **Editar**.
+
+| Paso | Quién | Qué ocurre |
+|---|---|---|
+| Guardar borrador | Administrador o superadministrador | Solo se ve en el panel. La vista previa usa la tarjeta del portal del cliente. |
+| Enviar a aprobar | Administrador o superadministrador | Aparece como «Por aprobar» en el catálogo. Si se vuelve a editar, regresa a borrador. |
+| Publicar o devolver | Superadministrador | Publicar sustituye lo visible y guarda lo anterior. Devolver exige un motivo. |
+| Recuperar una versión | Administrador o superadministrador | Copia la versión a un borrador nuevo, que sigue la misma aprobación. |
+
+**Cómo se protege**
+
+- Las versiones viven en `service_revisions`. La web, el portal y la portada leen `services`, que solo cambia al publicar. Un borrador no puede salir aunque una consulta olvide filtrarlo.
+- Un servicio que un administrador crea como público nace interno, con esa versión enviada a aprobar. Antes se publicaba al crearlo.
+- Cada acción lleva la versión que la persona tenía delante. Si otra la cambió, la respuesta es 409 y lo escrito se conserva en pantalla.
+- Cada paso queda en auditoría con su número de versión. Otra organización y un administrador de otra línea reciben 404.
+- La primera publicación guarda también el contenido previo al historial, para poder volver a él.
+
+El slug y el área no se editan aquí, porque hay enlaces y solicitudes que dependen de ellos.
+
+**Migración.** `20261224_01` crea la tabla `service_revisions`. No modifica datos existentes. Revertirla elimina borradores e historial, pero conserva lo publicado.
+
+### Verificación local del paso 3
+
+| Puerta | Resultado |
+|---|---|
+| Flujo, permisos, línea y otra organización | ✅ 11 pruebas nuevas en `test_servicios_borrador_aprobacion.py`. |
+| Suite completa del servidor | 🟡 `1 failed, 1965 passed, 1 skipped`. Falló `test_el_contrato_exportado_incluye_las_rutas_de_la_capsula`: abre otro proceso, que en ese equipo cargó una versión distinta de FastAPI. El mismo exportador con las versiones del proyecto terminó con código 0. |
+| Suite de interfaz | ✅ `pass 448`, `fail 0`. Incluye 7 pruebas del editor. |
+| TypeScript, ESLint de los archivos cambiados y compilación | ✅ Código 0. |
+| Migración | 🟡 Un solo `head` y SQL de PostgreSQL generado y revisado. No se aplicó en local; la ejecuta el CI. |
+| Navegador contra un servidor local con datos inventados | ✅ Editar, enviar, publicar, recuperar, conflicto y alta por administrador. Escritorio oscuro y 390 px claro, sin desborde. |

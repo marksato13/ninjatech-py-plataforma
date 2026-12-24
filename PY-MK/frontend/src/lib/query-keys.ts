@@ -67,6 +67,9 @@ export const QK = {
   highlights: () => ["homepage", "public"] as const,
   managedHighlights: () => ["services", "homepage", getStoredUser()?.id, getStoredUser()?.organization_id] as const,
   services:        ()                          => ["services"]                   as const,
+  // Fuera de "services": refrescar el catálogo no debe pisar un formulario abierto.
+  openRevisions:   ()                          => ["service-revisions", "open"]  as const,
+  serviceRevisions: (id: number)               => ["service-revisions", id]      as const,
   serviceRequests: ()                          => ["service-requests"]           as const,
 
   // Reports
