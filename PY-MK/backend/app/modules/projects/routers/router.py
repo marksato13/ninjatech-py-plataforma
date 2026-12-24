@@ -51,7 +51,7 @@ def _cliente_propio_o_404(db: Session, current_user: CurrentUser, client_id: int
         )
     )
     if not client:
-        raise HTTPException(status_code=404, detail="Client not found")
+        raise HTTPException(status_code=404, detail="Cliente no encontrado")
     return client
 
 
@@ -126,17 +126,17 @@ def create_project(
     db: Session = Depends(get_db),
 ) -> ProjectRead:
     if payload.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=403, detail="Organization access denied")
+        raise HTTPException(status_code=403, detail="No tienes acceso a esa organización")
     if not payload.project_type_id:
-        raise HTTPException(status_code=400, detail="Project type is required")
+        raise HTTPException(status_code=400, detail="Falta el tipo de proyecto")
     if not payload.service_id and not payload.product_id:
-        raise HTTPException(status_code=400, detail="Service or product is required")
+        raise HTTPException(status_code=400, detail="Elige un servicio o un producto")
 
     project_type = db.scalar(
         select(ProjectType).where(ProjectType.id == payload.project_type_id)
     )
     if not project_type:
-        raise HTTPException(status_code=404, detail="Project type not found")
+        raise HTTPException(status_code=404, detail="Tipo de proyecto no encontrado")
 
     if payload.client_id is not None:
         _cliente_propio_o_404(db, current_user, payload.client_id)
@@ -153,7 +153,7 @@ def create_project(
             )
         )
         if not service:
-            raise HTTPException(status_code=404, detail="Service not found")
+            raise HTTPException(status_code=404, detail="Servicio no encontrado")
         area_id = service.area_id
 
     if product_id:
@@ -164,7 +164,7 @@ def create_project(
             )
         )
         if not product:
-            raise HTTPException(status_code=404, detail="Product not found")
+            raise HTTPException(status_code=404, detail="Producto no encontrado")
         area_id = area_id or product.area_id
 
     # Area elegida en el alta (Ninja Sec / Ninja Dev). Manda sobre la del servicio
@@ -179,27 +179,27 @@ def create_project(
             )
         )
         if not area:
-            raise HTTPException(status_code=404, detail="Area not found")
+            raise HTTPException(status_code=404, detail="Área no encontrada")
         if not area.is_active:
-            raise HTTPException(status_code=400, detail="Area is inactive")
+            raise HTTPException(status_code=400, detail="El área está desactivada")
         area_id = area.id
 
     if not area_id:
-        raise HTTPException(status_code=400, detail="Area could not be resolved")
+        raise HTTPException(status_code=400, detail="No se pudo determinar el área")
 
     try:
         status_value = ProjectStatus(payload.status)
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail="Invalid status") from exc
+        raise HTTPException(status_code=400, detail="Estado no válido") from exc
 
     if status_value == ProjectStatus.ACTIVE:
         raise HTTPException(
             status_code=400,
-            detail="Project cannot be active without collaborators",
+            detail="Un proyecto no puede estar activo sin nadie asignado",
         )
 
     if payload.budget_label is not None and not de_persona(db, current_user).puede("projects.view_budget"):
-        raise HTTPException(status_code=403, detail="Insufficient permissions")
+        raise HTTPException(status_code=403, detail="No tienes permiso para esto")
 
     project = Project(
         organization_id=payload.organization_id,
@@ -254,7 +254,7 @@ def assign_project_client(
         )
     )
     if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
+        raise HTTPException(status_code=404, detail="Proyecto no encontrado")
     if not gestiona(db, project):
         raise HTTPException(status_code=403, detail="Solo lo asigna quien lleva la línea del proyecto")
     client = _cliente_propio_o_404(db, current_user, payload.client_id)
@@ -300,14 +300,14 @@ def get_project(
 ) -> ProjectRead:
     project = Repository(db).get_by_id(Project, project_id)
     if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
+        raise HTTPException(status_code=404, detail="Proyecto no encontrado")
 
     if current_user.role == RoleCode.CLIENT.value:
         profile = db.scalar(
             select(ClientProfile).where(ClientProfile.user_id == current_user.id)
         )
         if not profile or project.client_id != profile.client_id:
-            raise HTTPException(status_code=404, detail="Project not found")
+            raise HTTPException(status_code=404, detail="Proyecto no encontrado")
     elif current_user.role == RoleCode.COLLABORATOR.value:
         membership = db.scalar(
             select(ProjectMember).where(
@@ -316,10 +316,10 @@ def get_project(
             )
         )
         if not membership:
-            raise HTTPException(status_code=404, detail="Project not found")
+            raise HTTPException(status_code=404, detail="Proyecto no encontrado")
     else:
         if project.organization_id != current_user.organization_id:
-            raise HTTPException(status_code=404, detail="Project not found")
+            raise HTTPException(status_code=404, detail="Proyecto no encontrado")
 
     can_manage_team = current_user.role in (RoleCode.SUPER_ADMIN.value, RoleCode.ADMIN.value) and gestiona(db, project)
     result = project_response(project, de_persona(db, current_user).puede("projects.view_budget"))
@@ -339,9 +339,9 @@ def delete_project(
 ) -> dict[str, str]:
     project = Repository(db).get_by_id(Project, project_id)
     if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
+        raise HTTPException(status_code=404, detail="Proyecto no encontrado")
     if project.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Project not found")
+        raise HTTPException(status_code=404, detail="Proyecto no encontrado")
     if not gestiona(db, project):
         raise HTTPException(status_code=403, detail="Solo lo elimina quien lleva la línea del proyecto")
     db.execute(select(Project.id).where(Project.id == project.id).with_for_update())
@@ -369,18 +369,18 @@ def update_project(
 ) -> ProjectRead:
     project = Repository(db).get_by_id(Project, project_id)
     if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
+        raise HTTPException(status_code=404, detail="Proyecto no encontrado")
     if project.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Project not found")
+        raise HTTPException(status_code=404, detail="Proyecto no encontrado")
 
     if "budget_label" in payload.model_fields_set and not de_persona(db, current_user).puede("projects.view_budget"):
-        raise HTTPException(status_code=403, detail="Insufficient permissions")
+        raise HTTPException(status_code=403, detail="No tienes permiso para esto")
 
     if payload.status:
         try:
             status_value = ProjectStatus(payload.status)
         except ValueError as exc:
-            raise HTTPException(status_code=400, detail="Invalid status") from exc
+            raise HTTPException(status_code=400, detail="Estado no válido") from exc
         if status_value == ProjectStatus.ACTIVE:
             member_exists = db.scalar(
                 select(ProjectMember).where(ProjectMember.project_id == project.id)
@@ -388,7 +388,7 @@ def update_project(
             if not member_exists:
                 raise HTTPException(
                     status_code=400,
-                    detail="Project cannot be active without collaborators",
+                    detail="Un proyecto no puede estar activo sin nadie asignado",
                 )
         cambia_estado = project.status != status_value
         project.status = status_value
@@ -404,17 +404,17 @@ def update_project(
         ProjectType.id == datos["project_type_id"],
         (ProjectType.organization_id == current_user.organization_id) | ProjectType.organization_id.is_(None),
     )):
-        raise HTTPException(status_code=404, detail="Project type not found")
+        raise HTTPException(status_code=404, detail="Tipo de proyecto no encontrado")
     if datos.get("area_id") is not None and datos["area_id"] != project.area_id and not db.scalar(select(Area.id).where(
         Area.id == datos["area_id"], Area.is_active.is_(True),
         (Area.organization_id == current_user.organization_id) | Area.organization_id.is_(None),
     )):
-        raise HTTPException(status_code=404, detail="Area not found")
+        raise HTTPException(status_code=404, detail="Área no encontrada")
     for campo, modelo in (("service_id", Service), ("product_id", Product)):
         if datos.get(campo) is not None and not db.scalar(select(modelo.id).where(
             modelo.id == datos[campo], modelo.organization_id == current_user.organization_id,
         )):
-            raise HTTPException(status_code=404, detail=f"{modelo.__name__} not found")
+            raise HTTPException(status_code=404, detail="Servicio no encontrado" if modelo is Service else "Producto no encontrado")
     final = {k: datos.get(k, getattr(project, k)) for k in ("service_id", "product_id", "start_date", "end_date")}
     if ("service_id" in datos or "product_id" in datos) and not final["service_id"] and not final["product_id"]:
         raise HTTPException(status_code=422, detail="El proyecto necesita un servicio o un producto")

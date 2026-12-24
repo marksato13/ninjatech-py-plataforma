@@ -85,18 +85,18 @@ class ClientService:
     def get_or_404(self, client_id: int) -> Client:
         client = Repository(self.db).get_by_id(Client, client_id)
         if not client:
-            raise HTTPException(status_code=404, detail="Client not found")
+            raise HTTPException(status_code=404, detail="Cliente no encontrado")
         if self.current_user.role == RoleCode.CLIENT.value:
             profile = self._client_profile()
             if not profile or profile.client_id != client_id:
-                raise HTTPException(status_code=404, detail="Client not found")
+                raise HTTPException(status_code=404, detail="Cliente no encontrado")
         elif not ve_cliente(self.db, self.current_user, client_id):
-            raise HTTPException(status_code=404, detail="Client not found")
+            raise HTTPException(status_code=404, detail="Cliente no encontrado")
         return client
 
     def create(self, payload: ClientCreate) -> Client:
         if payload.organization_id != self.current_user.organization_id:
-            raise HTTPException(status_code=403, detail="Organization access denied")
+            raise HTTPException(status_code=403, detail="No tienes acceso a esa organización")
         client = Client(
             organization_id=payload.organization_id,
             company_name=payload.company_name,
@@ -124,9 +124,9 @@ class ClientService:
     def update(self, client_id: int, payload: ClientUpdate) -> Client:
         client = Repository(self.db).get_by_id(Client, client_id)
         if not client:
-            raise HTTPException(status_code=404, detail="Client not found")
+            raise HTTPException(status_code=404, detail="Cliente no encontrado")
         if client.organization_id != self.current_user.organization_id:
-            raise HTTPException(status_code=404, detail="Client not found")
+            raise HTTPException(status_code=404, detail="Cliente no encontrado")
         for field, value in payload.model_dump(exclude_unset=True).items():
             if field in ("company_name", "commercial_status") and value is None:
                 continue  # No admiten vacío.
@@ -148,9 +148,9 @@ class ClientService:
     def delete(self, client_id: int) -> None:
         client = Repository(self.db).get_by_id(Client, client_id)
         if not client:
-            raise HTTPException(status_code=404, detail="Client not found")
+            raise HTTPException(status_code=404, detail="Cliente no encontrado")
         if client.organization_id != self.current_user.organization_id:
-            raise HTTPException(status_code=404, detail="Client not found")
+            raise HTTPException(status_code=404, detail="Cliente no encontrado")
         try:
             self.db.delete(client)
             self.db.commit()
@@ -174,7 +174,7 @@ class ClientService:
     def _own_client_or_404(self, client_id: int) -> Client:
         client = Repository(self.db).get_by_id(Client, client_id)
         if not client or client.organization_id != self.current_user.organization_id:
-            raise HTTPException(status_code=404, detail="Client not found")
+            raise HTTPException(status_code=404, detail="Cliente no encontrado")
         return client
 
     def list_access_candidates(self, client_id: int) -> list[ClientAccessCandidate]:

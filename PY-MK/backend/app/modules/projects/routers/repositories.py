@@ -135,7 +135,7 @@ def _proyecto(db: Session, user: CurrentUser, project_id: int) -> Project:
         q = q.where(Project.id.in_(select(ProjectMember.project_id).where(ProjectMember.user_id == user.id)))
     p = db.scalar(q)
     if p is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Proyecto no encontrado")
     return p
 
 

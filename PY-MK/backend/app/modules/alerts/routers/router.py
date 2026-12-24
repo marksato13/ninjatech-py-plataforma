@@ -15,7 +15,7 @@ from app.common.filtro_lineas import aplicar as aplicar_lineas, solo_personas
 from app.common.modulos_persona import apagados, permite_destino
 from app.core.modulos import POR_ALERTA
 from app.common.deps.auth import CurrentUser, get_current_user, require_roles
-from app.common.deps.database import get_db
+from app.common.deps.database import get_db, turno_de_base
 from app.db.models.client import Client
 from app.db.models.client_site import ClientSite
 from app.db.models.risk import Risk
@@ -336,6 +336,11 @@ def _resolve_ws_user(token: str) -> CurrentUser | None:
     return user if user.role in _ALLOWED_WS_ROLES else None
 
 
+async def _usuario_del_token(token: str) -> CurrentUser | None:
+    async with turno_de_base():
+        return await run_in_threadpool(_resolve_ws_user, token)
+
+
 async def _recibir_token(websocket: WebSocket) -> str | None:
     """Primer mensaje: {"type": "auth", "token": "..."}.
 
@@ -366,7 +371,7 @@ async def alerts_websocket(websocket: WebSocket, client_id: int | None = None):
         token = await _recibir_token(websocket)
     except WebSocketDisconnect:
         return
-    current_user = await run_in_threadpool(_resolve_ws_user, token) if token else None
+    current_user = await _usuario_del_token(token) if token else None
     if not current_user:
         await websocket.close(code=4401)
         return
@@ -374,15 +379,16 @@ async def alerts_websocket(websocket: WebSocket, client_id: int | None = None):
     last_signature: tuple | None = None
     try:
         while True:
-            db = SessionLocal()
-            try:
-                # Cada vuelta abre otra sesión: el límite se vuelve a calcular.
-                await run_in_threadpool(aplicar_lineas, db, current_user)
-                alerts = await run_in_threadpool(
-                    compute_active_alerts, db, current_user, client_id
-                )
-            finally:
-                db.close()
+            async with turno_de_base():
+                db = SessionLocal()
+                try:
+                    # Cada vuelta abre otra sesión: el límite se vuelve a calcular.
+                    await run_in_threadpool(aplicar_lineas, db, current_user)
+                    alerts = await run_in_threadpool(
+                        compute_active_alerts, db, current_user, client_id
+                    )
+                finally:
+                    db.close()
 
             signature = _alert_signature(alerts)
             if signature != last_signature:
@@ -392,7 +398,7 @@ async def alerts_websocket(websocket: WebSocket, client_id: int | None = None):
                 )
             await asyncio.sleep(_WS_POLL_SECONDS)
             # La sesión pudo cerrarse (contraseña nueva, cuenta desactivada).
-            current_user = await run_in_threadpool(_resolve_ws_user, token)
+            current_user = await _usuario_del_token(token)
             if not current_user:
                 await websocket.close(code=4401)
                 return

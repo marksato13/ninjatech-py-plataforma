@@ -205,7 +205,7 @@ class TareaFaseIn(BaseModel):
 def _cargar(db: Session, user: CurrentUser, project_id: int) -> tuple[Project, bool]:
     """Devuelve (proyecto, puede_gestionar). 404 si no le corresponde a quien pregunta."""
     p = db.get(Project, project_id)
-    nada = HTTPException(status.HTTP_404_NOT_FOUND, "Project not found")
+    nada = HTTPException(status.HTTP_404_NOT_FOUND, "Proyecto no encontrado")
     if p is None or p.organization_id != user.organization_id:
         raise nada
     if user.role in _ADMINS:
@@ -228,7 +228,7 @@ def _gestionar(db: Session, user: CurrentUser, project_id: int) -> Project:
     p, puede = _cargar(db, user, project_id)
     if not puede:
         # Un cliente que intenta cambiar algo ve lo mismo que quien no existe.
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient permissions")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
     return p
 
 
@@ -407,7 +407,7 @@ def _etapas_out(db: Session, p: Project) -> list[EtapaOut]:
 def _admin_del_proyecto(db: Session, user: CurrentUser, project_id: int) -> Project:
     p, _ = _cargar(db, user, project_id)
     if user.role not in _ADMINS:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient permissions")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
     return p
 
 
@@ -589,7 +589,7 @@ def fijar_equipos(project_id: int, payload: EquiposIn, user: CurrentUser = Depen
         validos = set(db.scalars(select(Device.id).where(
             Device.id.in_(pedidos), Device.organization_id == p.organization_id, Device.site_id.in_(list(sedes) or [-1]))).all())
         if validos != pedidos:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "Device not found")
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Equipo no encontrado")
     actuales = {d.device_id: d for d in db.scalars(
         select(ProjectDevice).where(ProjectDevice.project_id == p.id)).all()}
     for did, fila in actuales.items():
@@ -606,7 +606,7 @@ def fase_de_tarea(task_id: int, payload: TareaFaseIn, user: CurrentUser = Depend
                   db: Session = Depends(get_db)):
     t = db.get(ProjectTask, task_id)
     if t is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Task not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Tarea no encontrada")
     _gestionar(db, user, t.project_id)  # 404 si el proyecto no es suyo, 403 si es cliente
     if payload.phase is not None and not fases.es_valida(payload.phase):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Fase desconocida.")

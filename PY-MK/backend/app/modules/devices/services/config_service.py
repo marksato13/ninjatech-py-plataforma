@@ -22,9 +22,9 @@ class DeviceConfigService:
     def _device_or_404(self, device_id: int) -> Device:
         device = self.db.get(Device, device_id)
         if not device:
-            raise HTTPException(status_code=404, detail=f"Device {device_id} not found")
+            raise HTTPException(status_code=404, detail=f"Equipo {device_id} no encontrado")
         if not ve_equipo(self.db, self.current_user, device_id):
-            raise HTTPException(status_code=404, detail=f"Device {device_id} not found")
+            raise HTTPException(status_code=404, detail=f"Equipo {device_id} no encontrado")
         return device
 
     def list_for_device(self, device_id: int) -> list[DeviceConfig]:

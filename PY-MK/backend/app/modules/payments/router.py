@@ -102,8 +102,8 @@ class HitosOut(BaseModel):
 def _proyecto(db: Session, user: CurrentUser, project_id: int) -> tuple[Project, bool]:
     """(proyecto, puede_gestionar). 404 si no le corresponde; 403 si su rol no ve pagos."""
     if user.role not in _ADMINS and user.role != RoleCode.CLIENT.value:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient permissions")
-    nada = HTTPException(status.HTTP_404_NOT_FOUND, "Project not found")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
+    nada = HTTPException(status.HTTP_404_NOT_FOUND, "Proyecto no encontrado")
     p = db.get(Project, project_id)
     if p is None:
         raise nada
@@ -119,10 +119,10 @@ def _proyecto(db: Session, user: CurrentUser, project_id: int) -> tuple[Project,
 
 def _hito_gestionable(db: Session, user: CurrentUser, milestone_id: int) -> PaymentMilestone:
     if user.role not in _ADMINS:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient permissions")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
     h = db.get(PaymentMilestone, milestone_id)
     if h is None or h.organization_id != user.organization_id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Milestone not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Hito no encontrado")
     return h
 
 
@@ -192,7 +192,7 @@ def crear_hito(project_id: int, payload: HitoIn, user: CurrentUser = Depends(get
                db: Session = Depends(get_db)):
     p, puede = _proyecto(db, user, project_id)
     if not puede:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient permissions")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
     h = PaymentMilestone(
         organization_id=p.organization_id, project_id=p.id, title=payload.title.strip(),
         amount=payload.amount, currency=payload.currency, due_date=payload.due_date,

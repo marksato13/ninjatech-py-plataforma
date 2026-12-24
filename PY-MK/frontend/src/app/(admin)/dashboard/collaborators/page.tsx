@@ -105,7 +105,8 @@ export default function DashboardCollaboratorsPage() {
   const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: CLAVE,
     queryFn: async () => {
-      const [profiles, users] = await Promise.all([getCollaborators(), getUsers()]);
+      // El listado ya trae el nombre. Las cuentas solo las lee administración.
+      const [profiles, users] = await Promise.all([getCollaborators(), isAdmin ? getUsers() : []]);
       return { profiles, users };
     },
   });
@@ -685,7 +686,7 @@ export default function DashboardCollaboratorsPage() {
       </Modal>
 
       {/* ── EDIT MODAL ── */}
-      <Modal isOpen={!!editProfile} title={`Editar — ${usersById[editProfile?.user_id ?? 0]?.full_name ?? "Carnalito"}`} onClose={() => setEditProfile(null)}>
+      <Modal isOpen={!!editProfile} title={`Editar — ${usersById[editProfile?.user_id ?? 0]?.full_name ?? editProfile?.full_name ?? "Carnalito"}`} onClose={() => setEditProfile(null)}>
         <div className="entity-form">
           <label className="form-field">
             Cargo / posición

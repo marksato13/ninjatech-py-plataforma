@@ -106,17 +106,17 @@ def create_user_skill(
     user_id = payload.user_id or current_user.id
     if user_id != current_user.id:
         if current_user.role != RoleCode.SUPER_ADMIN.value:
-            raise HTTPException(status_code=403, detail="Insufficient permissions")
+            raise HTTPException(status_code=403, detail="No tienes permiso para esto")
         target_user = db.scalar(select(User).where(User.id == user_id))
         if (
             not target_user
             or target_user.organization_id != current_user.organization_id
         ):
-            raise HTTPException(status_code=404, detail="User not found")
+            raise HTTPException(status_code=404, detail="Usuario no encontrado")
 
     skill = db.scalar(select(Skill).where(Skill.id == payload.skill_id))
     if not skill:
-        raise HTTPException(status_code=404, detail="Skill not found")
+        raise HTTPException(status_code=404, detail="Habilidad no encontrada")
 
     existing = db.scalar(
         select(UserSkill).where(
@@ -180,16 +180,16 @@ def update_user_skill(
 ) -> UserSkillRead:
     user_skill = db.scalar(select(UserSkill).where(UserSkill.id == user_skill_id))
     if not user_skill:
-        raise HTTPException(status_code=404, detail="User skill not found")
+        raise HTTPException(status_code=404, detail="Habilidad de la persona no encontrada")
     if user_skill.user_id != current_user.id:
         if current_user.role not in (RoleCode.SUPER_ADMIN.value, RoleCode.ADMIN.value):
-            raise HTTPException(status_code=403, detail="Insufficient permissions")
+            raise HTTPException(status_code=403, detail="No tienes permiso para esto")
         target_user = db.scalar(select(User).where(User.id == user_skill.user_id))
         if (
             not target_user
             or target_user.organization_id != current_user.organization_id
         ):
-            raise HTTPException(status_code=404, detail="User not found")
+            raise HTTPException(status_code=404, detail="Usuario no encontrado")
 
     # 21-P-01 / 17-P-04 — `level` es el vector directo del problema:
     # se aprueba "basico" y se edita a "experto" sin nueva revision.
@@ -254,11 +254,11 @@ def verify_user_skill(
         .execution_options(populate_existing=True)
     )
     if not user_skill:
-        raise HTTPException(status_code=404, detail="User skill not found")
+        raise HTTPException(status_code=404, detail="Habilidad de la persona no encontrada")
 
     target_user = db.scalar(select(User).where(User.id == user_skill.user_id))
     if not target_user or target_user.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
 
     if payload.only_if_pending:
         if user_skill.user_id == current_user.id:
@@ -269,7 +269,7 @@ def verify_user_skill(
     try:
         status_value = SkillStatus(payload.status)
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail="Invalid status") from exc
+        raise HTTPException(status_code=400, detail="Estado no válido") from exc
 
     user_skill.status = status_value
     user_skill.rejection_reason = (

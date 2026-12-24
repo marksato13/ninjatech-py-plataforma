@@ -122,11 +122,11 @@ def create_project_requirement(
         )
     )
     if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
+        raise HTTPException(status_code=404, detail="Proyecto no encontrado")
 
     skill = db.scalar(select(Skill).where(Skill.id == payload.skill_id))
     if not skill:
-        raise HTTPException(status_code=404, detail="Skill not found")
+        raise HTTPException(status_code=404, detail="Habilidad no encontrada")
 
     requirement = ProjectRequirement(
         project_id=payload.project_id,
@@ -156,7 +156,7 @@ def list_project_recommendations(
         )
     )
     if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
+        raise HTTPException(status_code=404, detail="Proyecto no encontrado")
 
     if refresh:
         # Recalcular reescribe las recomendaciones: con el módulo en solo lectura, no (37-P).
@@ -192,11 +192,28 @@ def list_project_recommendations(
 def list_project_members(
     project_id: int | None = Query(default=None),
     current_user: CurrentUser = Depends(
-        require_roles(RoleCode.SUPER_ADMIN.value, RoleCode.ADMIN.value)
+        require_roles(RoleCode.SUPER_ADMIN.value, RoleCode.ADMIN.value, RoleCode.COLLABORATOR.value)
     ),
     db: Session = Depends(get_db),
 ) -> list[ProjectMemberRead]:
-    if project_id is not None:
+    if current_user.role == RoleCode.COLLABORATOR.value:
+        # Solo su propia fila: la necesita para saber si puede publicar documentos.
+        # El equipo completo sigue siendo de administración.
+        if project_id is None:
+            raise HTTPException(status_code=403, detail="No tienes permiso para esto")
+        results = db.execute(
+            select(ProjectMember, User)
+            .join(Project, Project.id == ProjectMember.project_id)
+            .join(User, User.id == ProjectMember.user_id)
+            .where(
+                ProjectMember.project_id == project_id,
+                ProjectMember.user_id == current_user.id,
+                Project.organization_id == current_user.organization_id,
+            )
+        ).all()
+        if not results:
+            raise HTTPException(status_code=404, detail="Proyecto no encontrado")
+    elif project_id is not None:
         project = db.scalar(
             select(Project).where(
                 Project.id == project_id,
@@ -204,7 +221,7 @@ def list_project_members(
             )
         )
         if not project:
-            raise HTTPException(status_code=404, detail="Project not found")
+            raise HTTPException(status_code=404, detail="Proyecto no encontrado")
         results = db.execute(
             select(ProjectMember, User)
             .join(User, User.id == ProjectMember.user_id)
@@ -255,7 +272,7 @@ def list_project_requirements(
         )
     )
     if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
+        raise HTTPException(status_code=404, detail="Proyecto no encontrado")
 
     results = db.execute(
         select(ProjectRequirement, Skill)
@@ -289,14 +306,14 @@ def create_project_member(
 ) -> dict[str, str]:
     project = lock_project(db, payload.project_id, current_user.organization_id)
     if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
+        raise HTTPException(status_code=404, detail="Proyecto no encontrado")
 
     if not gestiona(db, project):
         raise HTTPException(status_code=403, detail="El equipo lo gestiona quien lleva la línea del proyecto")
 
     user = db.scalar(visible_internal_users(db, current_user.organization_id, [payload.user_id]))
     if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
 
     existing = db.scalar(
         select(ProjectMember).where(
@@ -310,7 +327,7 @@ def create_project_member(
     try:
         assignment_type = AssignmentType(payload.assignment_type)
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail="Invalid assignment type") from exc
+        raise HTTPException(status_code=400, detail="Tipo de asignación no válido") from exc
 
     member = ProjectMember(
         project_id=payload.project_id,
@@ -345,12 +362,12 @@ def delete_project_member(
         .where(ProjectMember.id == member_id, Project.organization_id == current_user.organization_id)
     ).first()
     if not fila:
-        raise HTTPException(status_code=404, detail="Member not found")
+        raise HTTPException(status_code=404, detail="Integrante no encontrado")
     member, project = fila
     project = lock_project(db, project.id, current_user.organization_id)
     member = db.get(ProjectMember, member.id, populate_existing=True)
     if project is None or member is None:
-        raise HTTPException(status_code=404, detail="Member not found")
+        raise HTTPException(status_code=404, detail="Integrante no encontrado")
     if not gestiona(db, project):
         raise HTTPException(status_code=403, detail="El equipo lo gestiona quien lleva la línea del proyecto")
     otros = db.scalar(select(ProjectMember.id).where(

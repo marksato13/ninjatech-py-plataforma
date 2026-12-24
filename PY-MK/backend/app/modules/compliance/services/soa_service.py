@@ -27,7 +27,7 @@ class ComplianceService:
     def _client_or_404(self, client_id: int) -> Client:
         client = self.db.get(Client, client_id)
         if not client or not ve_cliente(self.db, self.current_user, client_id):
-            raise HTTPException(status_code=404, detail="Client not found")
+            raise HTTPException(status_code=404, detail="Cliente no encontrado")
         return client
 
     def _framework(self) -> ComplianceFramework:
@@ -35,7 +35,7 @@ class ComplianceService:
             select(ComplianceFramework).where(ComplianceFramework.slug == FRAMEWORK_SLUG)
         )
         if not framework:
-            raise HTTPException(status_code=500, detail="Compliance framework not seeded")
+            raise HTTPException(status_code=500, detail="El marco de cumplimiento todavía no está cargado")
         return framework
 
     def _rows_for_client(
@@ -112,7 +112,7 @@ class ComplianceService:
         self._client_or_404(client_id)
         control = self.db.get(ComplianceControl, control_id)
         if not control:
-            raise HTTPException(status_code=404, detail="Control not found")
+            raise HTTPException(status_code=404, detail="Control no encontrado")
 
         status = self.db.scalar(
             select(ClientControlStatus).where(

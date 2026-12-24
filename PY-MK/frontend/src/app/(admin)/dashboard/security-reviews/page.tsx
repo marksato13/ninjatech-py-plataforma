@@ -81,6 +81,7 @@ function SecurityReviewsContent() {
   const { data: users = [] } = useQuery<DashboardUser[]>({
     queryKey: QK.users(),
     queryFn: () => getUsers(),
+    enabled: isAdmin,
   });
 
   // El estado se filtra aqui y no en el servidor: si no, al elegir uno las demas cifras caen a 0.
@@ -260,7 +261,8 @@ function SecurityReviewsContent() {
                   </div>
                   <div>
                     <span className="card-label">Revisor</span>
-                    <span>{users.find((u) => u.id === review.reviewer_user_id)?.full_name || "Sin asignar"}</span>
+                    <span>{users.find((u) => u.id === review.reviewer_user_id)?.full_name
+                      ?? (!review.reviewer_user_id ? "Sin asignar" : review.reviewer_user_id === currentUser?.id ? "Tú" : "Asignada")}</span>
                   </div>
                   {review.executed_at && (
                     <div>

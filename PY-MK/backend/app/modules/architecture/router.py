@@ -37,9 +37,9 @@ def _model(db: Session, user: CurrentUser, model_id: int, *, mutable: bool = Fal
     )
     model = db.scalar(stmt.with_for_update() if mutable else stmt)
     if not model or not ve_cliente(db, user, model.client_id):
-        raise HTTPException(404, "Architecture model not found")
+        raise HTTPException(404, "Modelo de arquitectura no encontrado")
     if mutable and model.status == "approved":
-        raise HTTPException(409, "Approved architecture models are immutable")
+        raise HTTPException(409, "Un modelo aprobado ya no se puede cambiar")
     return model
 
 
@@ -60,7 +60,7 @@ def list_models(client_id: int | None = None, current_user: CurrentUser = Depend
 @router.post("/models", response_model=ModelRead, status_code=status.HTTP_201_CREATED)
 def create_model(payload: ModelCreate, current_user: CurrentUser = Depends(require_roles(*WRITE_ROLES)), db: Session = Depends(get_db)):
     client = db.scalar(select(Client).where(Client.id == payload.client_id, Client.organization_id == current_user.organization_id))
-    if not client: raise HTTPException(404, "Client not found")
+    if not client: raise HTTPException(404, "Cliente no encontrado")
     item = ArchitectureModel(organization_id=current_user.organization_id, **payload.model_dump())
     _commit(db, current_user, item, "architecture_model.created")
     return _model(db, current_user, item.id)
@@ -109,7 +109,7 @@ def create_element(model_id: int, payload: ElementCreate, current_user: CurrentU
 @router.put("/elements/{element_id}", response_model=ElementRead)
 def update_element(element_id: int, payload: ElementUpdate, current_user: CurrentUser = Depends(require_roles(*WRITE_ROLES)), db: Session = Depends(get_db)):
     item = db.get(ArchitectureElement, element_id)
-    if not item: raise HTTPException(404, "Architecture element not found")
+    if not item: raise HTTPException(404, "Elemento de arquitectura no encontrado")
     _model(db, current_user, item.model_id, mutable=True)
     if is_inventory_element(item):
         raise HTTPException(409, "Actualiza este registro en el inventario y vuelve a sincronizar.")
@@ -122,7 +122,7 @@ def update_element(element_id: int, payload: ElementUpdate, current_user: Curren
 @router.delete("/elements/{element_id}", status_code=204)
 def delete_element(element_id: int, current_user: CurrentUser = Depends(require_roles(*WRITE_ROLES)), db: Session = Depends(get_db)):
     item = db.get(ArchitectureElement, element_id)
-    if not item: raise HTTPException(404, "Architecture element not found")
+    if not item: raise HTTPException(404, "Elemento de arquitectura no encontrado")
     _model(db, current_user, item.model_id, mutable=True)
     if is_inventory_element(item):
         raise HTTPException(409, "Este registro se conserva para mantener la trazabilidad del inventario.")
@@ -133,14 +133,14 @@ def delete_element(element_id: int, current_user: CurrentUser = Depends(require_
 def create_relationship(model_id: int, payload: RelationshipCreate, current_user: CurrentUser = Depends(require_roles(*WRITE_ROLES)), db: Session = Depends(get_db)):
     _model(db, current_user, model_id, mutable=True)
     endpoints = db.scalars(select(ArchitectureElement).where(ArchitectureElement.id.in_([payload.source_element_id, payload.target_element_id]), ArchitectureElement.model_id == model_id)).all()
-    if len({e.id for e in endpoints}) != len({payload.source_element_id, payload.target_element_id}): raise HTTPException(400, "Relationship endpoints must belong to the model")
+    if len({e.id for e in endpoints}) != len({payload.source_element_id, payload.target_element_id}): raise HTTPException(400, "Los dos extremos de la relación deben ser del mismo modelo")
     item = ArchitectureRelationship(model_id=model_id, **payload.model_dump()); _commit(db, current_user, item, "architecture_relationship.created"); return item
 
 
 @router.put("/relationships/{relationship_id}", response_model=RelationshipRead)
 def update_relationship(relationship_id: int, payload: RelationshipUpdate, current_user: CurrentUser = Depends(require_roles(*WRITE_ROLES)), db: Session = Depends(get_db)):
     item = db.get(ArchitectureRelationship, relationship_id)
-    if not item: raise HTTPException(404, "Architecture relationship not found")
+    if not item: raise HTTPException(404, "Relación de arquitectura no encontrada")
     _model(db, current_user, item.model_id, mutable=True)
     if item.source_connection_id is not None:
         raise HTTPException(409, "Actualiza este registro en el inventario y vuelve a sincronizar.")
@@ -151,7 +151,7 @@ def update_relationship(relationship_id: int, payload: RelationshipUpdate, curre
 @router.delete("/relationships/{relationship_id}", status_code=204)
 def delete_relationship(relationship_id: int, current_user: CurrentUser = Depends(require_roles(*WRITE_ROLES)), db: Session = Depends(get_db)):
     item = db.get(ArchitectureRelationship, relationship_id)
-    if not item: raise HTTPException(404, "Architecture relationship not found")
+    if not item: raise HTTPException(404, "Relación de arquitectura no encontrada")
     _model(db, current_user, item.model_id, mutable=True)
     if item.source_connection_id is not None:
         raise HTTPException(409, "Este registro se conserva para mantener la trazabilidad del inventario.")

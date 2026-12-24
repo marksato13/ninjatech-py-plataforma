@@ -6,9 +6,11 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.lineas import CATALOGO
 from app.core.security import hash_password
 from app.db.models.application_assignment import ApplicationAssignment
 from app.db.models.area import Area
+from app.db.models.business_line import BusinessLine, UserLine
 from app.db.models.catalog_device import CatalogDevice
 from app.db.models.catalog_device_link import CatalogDeviceLink
 from app.db.models.catalog_device_summary import CatalogDeviceSummary
@@ -106,7 +108,7 @@ def seed_initial_data(db: Session) -> None:
     )
     if not organization:
         organization = Organization(
-            name="NinjaSec Internal",
+            name="Ninja Tech",
             slug="ninjasec-internal",
             plan="enterprise",
             status="active",
@@ -382,6 +384,8 @@ def seed_initial_data(db: Session) -> None:
                 )
             )
 
+    # La sesión no guarda sola antes de consultar: sin esto, Orion y Nova aún no existen.
+    db.flush()
     upsert_client_profile(client_user, client, "Operations Lead")
     orion_client = db.scalar(
         select(Client).where(Client.company_name == "Orion Logistics")
@@ -478,7 +482,7 @@ def seed_initial_data(db: Session) -> None:
             Product(
                 organization_id=organization.id,
                 area_id=cybersecurity.id if cybersecurity else None,
-                name="NinjaSec Core",
+                name="Ninja Tech Core",
                 slug="ninjasec-core",
                 summary="Core platform for automated reporting",
                 is_active=True,
@@ -491,7 +495,7 @@ def seed_initial_data(db: Session) -> None:
             Product(
                 organization_id=organization.id,
                 area_id=network.id if network else None,
-                name="NinjaSec Observability",
+                name="Ninja Tech Observability",
                 slug="ninjasec-observability",
                 summary="Network observability suite",
                 is_active=True,
@@ -1159,6 +1163,25 @@ def seed_initial_data(db: Session) -> None:
     seed_hardening_catalog(db)
     seed_netdoctor_catalog(db)
     seed_module_demo_records(db)
+    seed_business_lines(db, organization.id, admin_ops.id)
+
+
+def seed_business_lines(db: Session, organization_id: int, admin_id: int) -> None:
+    """Las líneas del catálogo, y todas para el administrador de demostración.
+
+    Sin líneas un administrador no puede registrar nada: ni posibles clientes.
+    Si la organización ya tiene alguna, no se toca lo que haya decidido.
+    """
+    if db.scalar(select(BusinessLine.id).where(BusinessLine.organization_id == organization_id).limit(1)):
+        return
+    lineas = [
+        BusinessLine(organization_id=organization_id, code=c, name=n, description=d, family=f, is_active=a)
+        for c, n, d, f, a in CATALOGO
+    ]
+    db.add_all(lineas)
+    db.flush()
+    db.add_all([UserLine(user_id=admin_id, line_id=linea.id) for linea in lineas])
+    db.commit()
 
 
 def seed_compliance_catalog(db: Session) -> None:

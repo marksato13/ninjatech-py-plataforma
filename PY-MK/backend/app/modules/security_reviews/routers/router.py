@@ -143,17 +143,17 @@ def _validar_referencias(
     if client_id is not None:
         cliente = db.get(Client, client_id)
         if not cliente or cliente.organization_id != organization_id:
-            raise HTTPException(status_code=404, detail="Client not found")
+            raise HTTPException(status_code=404, detail="Cliente no encontrado")
     if integration_id is not None:
         integracion = db.get(Integration, integration_id)
         if not integracion or integracion.organization_id != organization_id:
-            raise HTTPException(status_code=404, detail="Integration not found")
+            raise HTTPException(status_code=404, detail="Consola no encontrada")
         if client_id is not None and integracion.client_id not in (None, client_id):
-            raise HTTPException(status_code=422, detail="Integration does not belong to this client")
+            raise HTTPException(status_code=422, detail="La consola no es de este cliente")
     if reviewer_user_id is not None:
         revisor = db.get(User, reviewer_user_id)
         if not revisor or revisor.organization_id != organization_id:
-            raise HTTPException(status_code=404, detail="Reviewer not found")
+            raise HTTPException(status_code=404, detail="Revisor no encontrado")
 
 
 @router.post("/", response_model=SecurityReviewRead, status_code=status.HTTP_201_CREATED)
@@ -165,7 +165,7 @@ def create_review(
     db: Session = Depends(get_db),
 ) -> SecurityReviewRead:
     if not ve_cliente(db, current_user, payload.client_id):
-        raise HTTPException(status_code=404, detail="Client not found")
+        raise HTTPException(status_code=404, detail="Cliente no encontrado")
     _validar_referencias(
         db,
         current_user.organization_id,
@@ -275,16 +275,16 @@ def export_review_pdf(
     )
     review = db.scalars(stmt).first()
     if not review:
-        raise HTTPException(status_code=404, detail="Review not found")
+        raise HTTPException(status_code=404, detail="Revisión no encontrada")
 
     # Collaborator solo puede exportar revisiones asignadas
     if current_user.role == RoleCode.COLLABORATOR.value and review.reviewer_user_id != current_user.id:
-        raise HTTPException(status_code=403, detail="Collaborators can only export their assigned reviews")
+        raise HTTPException(status_code=403, detail="Solo puedes exportar las revisiones que tienes asignadas")
     # Cliente solo accede a revisiones cerradas de su propia empresa
     if current_user.role == RoleCode.CLIENT.value:
         profile = db.scalar(select(ClientProfile).where(ClientProfile.user_id == current_user.id))
         if not profile or profile.client_id != review.client_id or str(review.status) != "closed":
-            raise HTTPException(status_code=404, detail="Review not found")
+            raise HTTPException(status_code=404, detail="Revisión no encontrada")
 
     client = db.get(Client, review.client_id)
     integration = db.get(Integration, review.integration_id)
@@ -337,7 +337,7 @@ def get_review(
     )
     review = db.scalar(stmt)
     if not review or not ve_cliente(db, current_user, review.client_id):
-        raise HTTPException(status_code=404, detail="Review not found")
+        raise HTTPException(status_code=404, detail="Revisión no encontrada")
     if current_user.role == RoleCode.CLIENT.value:
         profile = db.scalar(
             select(ClientProfile).where(ClientProfile.user_id == current_user.id)
@@ -347,7 +347,7 @@ def get_review(
             or review.client_id != profile.client_id
             or review.status != ReviewStatus.CLOSED
         ):
-            raise HTTPException(status_code=404, detail="Review not found")
+            raise HTTPException(status_code=404, detail="Revisión no encontrada")
     return SecurityReviewDetail.model_validate(review)
 
 
@@ -360,7 +360,7 @@ def delete_review(
     review = Repository(db).get_by_id(SecurityReview, review_id)
     if (not review or review.organization_id != current_user.organization_id
             or not ve_cliente(db, current_user, review.client_id)):
-        raise HTTPException(status_code=404, detail="Review not found")
+        raise HTTPException(status_code=404, detail="Revisión no encontrada")
     db.delete(review)
     db.commit()
     AuditService(db).record(
@@ -381,16 +381,16 @@ def update_review(
     review = Repository(db).get_by_id(SecurityReview, review_id)
     if (not review or review.organization_id != current_user.organization_id
             or not ve_cliente(db, current_user, review.client_id)):
-        raise HTTPException(status_code=404, detail="Review not found")
+        raise HTTPException(status_code=404, detail="Revisión no encontrada")
     if current_user.role == RoleCode.COLLABORATOR.value and review.reviewer_user_id != current_user.id:
-        raise HTTPException(status_code=403, detail="Collaborators can only edit reviews assigned to them")
+        raise HTTPException(status_code=403, detail="Solo puedes editar las revisiones que tienes asignadas")
     data = payload.model_dump(exclude_unset=True)
     _validar_referencias(db, current_user.organization_id, reviewer_user_id=data.get("reviewer_user_id"))
     # Validar: cerrar requiere reviewer asignado
     new_status = data.get("status") or review.status
     reviewer = data.get("reviewer_user_id") or review.reviewer_user_id
     if new_status == ReviewStatus.CLOSED and not reviewer:
-        raise HTTPException(status_code=422, detail="reviewer_user_id is required to close a review")
+        raise HTTPException(status_code=422, detail="Asigna un revisor antes de cerrar la revisión")
     for field, value in data.items():
         if field == "status" and value is not None:
             value = ReviewStatus(value)
@@ -418,7 +418,7 @@ def add_checklist_item(
     review = Repository(db).get_by_id(SecurityReview, review_id)
     if (not review or review.organization_id != current_user.organization_id
             or not ve_cliente(db, current_user, review.client_id)):
-        raise HTTPException(status_code=404, detail="Review not found")
+        raise HTTPException(status_code=404, detail="Revisión no encontrada")
     item = ReviewChecklistItem(review_id=review_id, **payload.model_dump())
     db.add(item)
     db.commit()
@@ -440,7 +440,7 @@ def add_finding(
     review = Repository(db).get_by_id(SecurityReview, review_id)
     if (not review or review.organization_id != current_user.organization_id
             or not ve_cliente(db, current_user, review.client_id)):
-        raise HTTPException(status_code=404, detail="Review not found")
+        raise HTTPException(status_code=404, detail="Revisión no encontrada")
     severity = FindingSeverity(payload.severity)
     requires_follow_up = severity in {
         FindingSeverity.CRITICAL,
@@ -525,10 +525,10 @@ def update_finding(
     review = db.get(SecurityReview, finding.review_id) if finding else None
     # 404 tambien si el hallazgo es de otra organizacion: no confirmar que existe.
     if not finding or not review or review.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Finding not found")
+        raise HTTPException(status_code=404, detail="Hallazgo no encontrado")
     # Misma regla que editar la revision: un colaborador solo toca las suyas.
     if current_user.role == RoleCode.COLLABORATOR.value and review.reviewer_user_id != current_user.id:
-        raise HTTPException(status_code=403, detail="Collaborators can only edit reviews assigned to them")
+        raise HTTPException(status_code=403, detail="Solo puedes editar las revisiones que tienes asignadas")
     for field, value in payload.model_dump(exclude_unset=True).items():
         if field == "severity" and value is not None:
             value = FindingSeverity(value)
@@ -558,7 +558,7 @@ def add_recommendation(
     review = Repository(db).get_by_id(SecurityReview, review_id)
     if (not review or review.organization_id != current_user.organization_id
             or not ve_cliente(db, current_user, review.client_id)):
-        raise HTTPException(status_code=404, detail="Review not found")
+        raise HTTPException(status_code=404, detail="Revisión no encontrada")
     rec = ReviewRecommendation(
         review_id=review_id,
         finding_id=payload.finding_id,
@@ -587,7 +587,7 @@ def add_attachment(
     review = Repository(db).get_by_id(SecurityReview, review_id)
     if (not review or review.organization_id != current_user.organization_id
             or not ve_cliente(db, current_user, review.client_id)):
-        raise HTTPException(status_code=404, detail="Review not found")
+        raise HTTPException(status_code=404, detail="Revisión no encontrada")
     attachment = ReviewAttachment(
         review_id=review_id,
         finding_id=payload.finding_id,

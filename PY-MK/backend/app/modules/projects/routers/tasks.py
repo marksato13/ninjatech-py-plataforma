@@ -297,7 +297,7 @@ def create_project_task(
         )
     )
     if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
+        raise HTTPException(status_code=404, detail="Proyecto no encontrado")
 
     assignee = select(User).where(
         User.id == payload.assigned_user_id,
@@ -325,7 +325,7 @@ def create_project_task(
     try:
         status_value = ProjectTaskStatus(payload.status)
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail="Invalid status") from exc
+        raise HTTPException(status_code=400, detail="Estado no válido") from exc
 
     task = ProjectTask(
         organization_id=current_user.organization_id,
@@ -373,13 +373,13 @@ def update_my_task_status(
     """
     task = db.scalar(select(ProjectTask).where(ProjectTask.id == task_id).with_for_update())
     if not task or task.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Task not found")
+        raise HTTPException(status_code=404, detail="Tarea no encontrada")
     if current_user.role == RoleCode.COLLABORATOR.value and task.assigned_user_id != current_user.id:
-        raise HTTPException(status_code=404, detail="Task not found")
+        raise HTTPException(status_code=404, detail="Tarea no encontrada")
     try:
         nuevo = ProjectTaskStatus(payload.status)
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail="Invalid status") from exc
+        raise HTTPException(status_code=400, detail="Estado no válido") from exc
     _si_validada_no_cambia(db, task, nuevo, task.assigned_user_id)
     registrar_tarea_hecha(db, task, nuevo, current_user)
     task.status = nuevo
@@ -402,7 +402,7 @@ def update_project_task(
 ) -> ProjectTaskRead:
     task = db.scalar(select(ProjectTask).where(ProjectTask.id == task_id).with_for_update())
     if not task or task.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Task not found")
+        raise HTTPException(status_code=404, detail="Tarea no encontrada")
 
     project = db.scalar(select(Project).where(Project.id == task.project_id,
                                                Project.organization_id == current_user.organization_id))
@@ -443,7 +443,7 @@ def update_project_task(
         try:
             nuevo = ProjectTaskStatus(payload.status)
         except ValueError as exc:
-            raise HTTPException(status_code=400, detail="Invalid status") from exc
+            raise HTTPException(status_code=400, detail="Estado no válido") from exc
         _si_validada_no_cambia(db, task, nuevo, task.assigned_user_id)
         registrar_tarea_hecha(db, task, nuevo, current_user)
         task.status = nuevo
@@ -470,7 +470,7 @@ def delete_project_task(
 ) -> dict[str, str]:
     task = Repository(db).get_by_id(ProjectTask, task_id)
     if not task or task.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Task not found")
+        raise HTTPException(status_code=404, detail="Tarea no encontrada")
     db.delete(task)
     db.commit()
     return {"message": "Task deleted"}

@@ -71,6 +71,7 @@ function ReviewDetail({ requested }: { requested: number | null }) {
   const reviewId = Number(params?.id);
   const currentUser  = getStoredUser();
   const isSuperAdmin = currentUser?.role === "super_admin";
+  const isAdmin = isSuperAdmin || currentUser?.role === "admin";
   const [reviewOverride, setReviewOverride] = useState<SecurityReviewDetail | null>(null);
   const [activeTab, setActiveTab] = useState<TabKey>(requested ? "findings" : "info");
   const [savingInfo, setSavingInfo] = useState(false);
@@ -93,7 +94,7 @@ function ReviewDetail({ requested }: { requested: number | null }) {
   const { data: users = [] } = useQuery<DashboardUser[]>({
     queryKey: QK.users(),
     queryFn: () => getUsers(),
-    enabled: !!reviewId,
+    enabled: !!reviewId && isAdmin,
   });
 
   const { data: allTickets = [], isError: ticketsError } = useQuery<SupportTicketItem[]>({
@@ -120,7 +121,9 @@ function ReviewDetail({ requested }: { requested: number | null }) {
   const tickets = [...allTickets.filter((t) => t.review_id === activeReview?.id), ...localTickets];
 
   function userName(userId?: number | null) {
-    return users.find((u) => u.id === userId)?.full_name || "-";
+    if (!userId) return "-";
+    // La lista de cuentas solo la lee administración.
+    return users.find((u) => u.id === userId)?.full_name ?? (userId === currentUser?.id ? "Tú" : "Asignada");
   }
 
   async function saveInfo() {
@@ -350,6 +353,9 @@ function ReviewDetail({ requested }: { requested: number | null }) {
               <label htmlFor="rev-revisor" style={{ color: "var(--muted)", fontSize: "0.78rem" }}>Revisor</label>
               <select id="rev-revisor" value={review.reviewer_user_id || ""} onChange={(e) => setReviewOverride({ ...review, reviewer_user_id: e.target.value ? Number(e.target.value) : null })}>
                 <option value="">Sin asignar</option>
+                {review.reviewer_user_id && !users.some((u) => u.id === review.reviewer_user_id) ? (
+                  <option value={review.reviewer_user_id}>{userName(review.reviewer_user_id)}</option>
+                ) : null}
                 {users.map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
               </select>
             </div>

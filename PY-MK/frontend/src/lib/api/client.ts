@@ -89,12 +89,8 @@ export async function requestPublic<T>(path: string, options?: RequestInit): Pro
 }
 
 export async function downloadFile(path: string, filenameFallback: string): Promise<void> {
-  const token = getStoredToken();
-  const response = await fetch(`${API_BASE}${path}`, {
-    cache: "no-store",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
-  if (!response.ok) throw new Error(`Download failed: ${response.status}`);
+  // Por la vía común: así una sesión caducada lleva a entrar y el error trae su motivo.
+  const response = await requestResponse(path);
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

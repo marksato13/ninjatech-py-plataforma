@@ -222,7 +222,7 @@ def relacionados(project_id: int, user: CurrentUser = Depends(_ADMIN), db: Sessi
     org = user.organization_id
     p = db.scalar(select(Project).where(Project.id == project_id, Project.organization_id == org))
     if p is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Proyecto no encontrado")
     suyas = list(db.scalars(select(Solution).join(SolutionProject, SolutionProject.solution_id == Solution.id).where(
         SolutionProject.project_id == p.id, Solution.organization_id == org).order_by(Solution.name)))
     salida = _salida(db, user, suyas)

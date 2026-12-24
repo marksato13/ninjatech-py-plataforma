@@ -108,7 +108,7 @@ class DeviceService:
     def get_or_404(self, device_id: int) -> Device:
         device = Repository(self.db).get_by_id(Device, device_id)
         if not device or device.organization_id != self.current_user.organization_id:
-            raise HTTPException(status_code=404, detail="Device not found")
+            raise HTTPException(status_code=404, detail="Equipo no encontrado")
 
         integration = self.db.get(Integration, device.integration_id) if device.integration_id else None
         site = self.db.get(ClientSite, device.site_id) if device.site_id else None
@@ -118,10 +118,10 @@ class DeviceService:
             site_client_id = site.client_id if site else None
             integration_client_id = integration.client_id if integration else None
             if not profile or (profile.client_id not in {site_client_id, integration_client_id}):
-                raise HTTPException(status_code=404, detail="Device not found")
+                raise HTTPException(status_code=404, detail="Equipo no encontrado")
         else:
             if not ve_equipo(self.db, self.current_user, device.id):
-                raise HTTPException(status_code=404, detail="Device not found")
+                raise HTTPException(status_code=404, detail="Equipo no encontrado")
 
         return device
 
@@ -131,21 +131,21 @@ class DeviceService:
         404 y no 403, para no confirmar que existe.
         """
         if not ve_equipo(self.db, self.current_user, device.id):
-            raise HTTPException(status_code=404, detail="Device not found")
+            raise HTTPException(status_code=404, detail="Equipo no encontrado")
 
     def _assert_site_in_org(self, site_id: int | None) -> None:
         """Una sede ajena (o inexistente) no se puede asignar a un equipo."""
         if site_id is None:
             return
         if not ve_sede(self.db, self.current_user, site_id):
-            raise HTTPException(status_code=404, detail="Site not found")
+            raise HTTPException(status_code=404, detail="Sede no encontrada")
 
     def _assert_responsible_in_org(self, user_id: int | None) -> None:
         if user_id is None:
             return
         if self.db.scalar(select(User.id).where(
                 User.id == user_id, User.organization_id == self.current_user.organization_id)) is None:
-            raise HTTPException(status_code=404, detail="User not found")
+            raise HTTPException(status_code=404, detail="Usuario no encontrado")
 
     def _assert_one_client(self, integration_id: int | None, site_id: int | None) -> None:
         """Con enlaces a dos clientes, los dos verían el mismo equipo."""
@@ -170,7 +170,7 @@ class DeviceService:
     def create(self, payload: DeviceCreate) -> Device:
         if payload.integration_id is not None:
             if not ve_integracion(self.db, self.current_user, payload.integration_id):
-                raise HTTPException(status_code=404, detail="Integration not found")
+                raise HTTPException(status_code=404, detail="Consola no encontrada")
         self._assert_site_in_org(payload.site_id)
         self._assert_responsible_in_org(payload.responsible_user_id)
         self._assert_one_client(payload.integration_id, payload.site_id)
@@ -194,7 +194,7 @@ class DeviceService:
         device = self.db.scalar(select(Device).where(Device.id == device_id)
                                 .with_for_update().execution_options(populate_existing=True))
         if not device:
-            raise HTTPException(status_code=404, detail="Device not found")
+            raise HTTPException(status_code=404, detail="Equipo no encontrado")
         self._assert_same_org(device)
 
         data = payload.model_dump(exclude_unset=True)
@@ -202,7 +202,7 @@ class DeviceService:
             self._assert_site_in_org(data["site_id"])
         if "integration_id" in data and data["integration_id"] is not None:
             if not ve_integracion(self.db, self.current_user, data["integration_id"]):
-                raise HTTPException(status_code=404, detail="Integration not found")
+                raise HTTPException(status_code=404, detail="Consola no encontrada")
 
         if data.get("responsible_user_id") != device.responsible_user_id:
             self._assert_responsible_in_org(data.get("responsible_user_id"))
@@ -229,12 +229,12 @@ class DeviceService:
     def retire(self, device_id: int) -> Device:
         device = Repository(self.db).get_by_id(Device, device_id)
         if not device:
-            raise HTTPException(status_code=404, detail="Device not found")
+            raise HTTPException(status_code=404, detail="Equipo no encontrado")
 
         self._assert_same_org(device)
 
         if device.status == _RETIRED_STATUS:
-            raise HTTPException(status_code=409, detail="Device is already retired")
+            raise HTTPException(status_code=409, detail="El equipo ya está retirado")
 
         device.status = _RETIRED_STATUS
         self.db.add(device)

@@ -72,12 +72,12 @@ def create_integration(
     db: Session = Depends(get_db),
 ) -> IntegrationRead:
     if payload.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=403, detail="Organization access denied")
+        raise HTTPException(status_code=403, detail="No tienes acceso a esa organización")
 
     # Regla 2 (doc 30): client_id obligatorio y debe pertenecer a la misma org
     client = db.get(Client, payload.client_id)
     if not client or client.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Client not found")
+        raise HTTPException(status_code=404, detail="Cliente no encontrado")
 
     integration = Integration(**payload.model_dump())
     db.add(integration)
@@ -127,7 +127,7 @@ def get_integration(
 ) -> IntegrationRead:
     integration = Repository(db).get_by_id(Integration, integration_id)
     if not integration:
-        raise HTTPException(status_code=404, detail="Integration not found")
+        raise HTTPException(status_code=404, detail="Consola no encontrada")
 
     # CLIENT solo puede ver integraciones de su propio cliente
     if current_user.role == RoleCode.CLIENT.value:
@@ -135,9 +135,9 @@ def get_integration(
             select(ClientProfile).where(ClientProfile.user_id == current_user.id)
         )
         if not profile or integration.client_id != profile.client_id:
-            raise HTTPException(status_code=404, detail="Integration not found")
+            raise HTTPException(status_code=404, detail="Consola no encontrada")
     elif not ve_integracion(db, current_user, integration_id):
-        raise HTTPException(status_code=404, detail="Integration not found")
+        raise HTTPException(status_code=404, detail="Consola no encontrada")
 
     return IntegrationRead.model_validate(integration)
 
@@ -153,7 +153,7 @@ def update_integration(
 ) -> IntegrationRead:
     integration = Repository(db).get_by_id(Integration, integration_id)
     if not integration or integration.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Integration not found")
+        raise HTTPException(status_code=404, detail="Consola no encontrada")
 
     cambios = payload.model_dump(exclude_unset=True)
     # La credencial se dio para una dirección concreta: no se envía a otra.
@@ -199,7 +199,7 @@ def save_credentials(
     """Guarda o sustituye la credencial. No hay ruta para leerla."""
     integration = Repository(db).get_by_id(Integration, integration_id)
     if not integration or integration.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Integration not found")
+        raise HTTPException(status_code=404, detail="Consola no encontrada")
     try:
         integration.credentials_encrypted = cifrar(
             integration.id, (payload.username or "").strip() or None, payload.secret.get_secret_value()
@@ -224,7 +224,7 @@ def remove_credentials(
 ) -> IntegrationRead:
     integration = Repository(db).get_by_id(Integration, integration_id)
     if not integration or integration.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Integration not found")
+        raise HTTPException(status_code=404, detail="Consola no encontrada")
     if integration.credentials_encrypted is not None:
         integration.credentials_encrypted = integration.credentials_updated_at = None
         _auditar_credenciales(db, current_user, integration_id, "removed")
@@ -240,9 +240,9 @@ def delete_integration(
 ) -> dict[str, str]:
     integration = Repository(db).get_by_id(Integration, integration_id)
     if not integration:
-        raise HTTPException(status_code=404, detail="Integration not found")
+        raise HTTPException(status_code=404, detail="Consola no encontrada")
     if integration.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Integration not found")
+        raise HTTPException(status_code=404, detail="Consola no encontrada")
     db.delete(integration)
     db.commit()
     AuditService(db).record(
@@ -266,9 +266,9 @@ def collect_integration_data(
 ) -> dict[str, str]:
     integration = Repository(db).get_by_id(Integration, integration_id)
     if not integration:
-        raise HTTPException(status_code=404, detail="Integration not found")
+        raise HTTPException(status_code=404, detail="Consola no encontrada")
     if not ve_integracion(db, current_user, integration_id):
-        raise HTTPException(status_code=404, detail="Integration not found")
+        raise HTTPException(status_code=404, detail="Consola no encontrada")
 
     result = simulate_connector_test(integration.connector_type, integration.base_url)
     integration.status = "connected" if result["reachable"] else "error"

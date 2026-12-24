@@ -31,10 +31,10 @@ class DeviceConnectionService:
         """
         device = self.db.get(Device, device_id)
         if not device:
-            raise HTTPException(status_code=404, detail=f"Device {device_id} not found")
+            raise HTTPException(status_code=404, detail=f"Equipo {device_id} no encontrado")
 
         if not ve_equipo(self.db, self.current_user, device_id):
-            raise HTTPException(status_code=404, detail=f"Device {device_id} not found")
+            raise HTTPException(status_code=404, detail=f"Equipo {device_id} no encontrado")
         return device
 
     def list_for_client(self, client_id: int) -> list[DeviceConnection]:
@@ -58,7 +58,7 @@ class DeviceConnectionService:
 
     def create(self, payload: DeviceConnectionCreate) -> DeviceConnection:
         if payload.source_device_id == payload.target_device_id:
-            raise HTTPException(status_code=400, detail="source and target must be different devices")
+            raise HTTPException(status_code=400, detail="El origen y el destino deben ser equipos distintos")
 
         self._device_or_404(payload.source_device_id)
         self._device_or_404(payload.target_device_id)
@@ -95,7 +95,7 @@ class DeviceConnectionService:
     def delete(self, connection_id: int) -> None:
         conn = self.db.get(DeviceConnection, connection_id)
         if not conn:
-            raise HTTPException(status_code=404, detail="Connection not found")
+            raise HTTPException(status_code=404, detail="Conexión no encontrada")
 
         self._device_or_404(conn.source_device_id)
 

@@ -145,10 +145,10 @@ def create_ticket(
         from app.db.models.client_profile import ClientProfile
         profile = db.scalar(sa_select(ClientProfile).where(ClientProfile.user_id == current_user.id))
         if not profile:
-            raise HTTPException(status_code=403, detail="No client profile associated with this account")
+            raise HTTPException(status_code=403, detail="Tu cuenta todavía no está vinculada a una empresa")
         payload = payload.model_copy(update={"client_id": profile.client_id})
     elif payload.client_id is None:
-        raise HTTPException(status_code=422, detail="client_id is required")
+        raise HTTPException(status_code=422, detail="Falta indicar el cliente")
     return SupportTicketRead.model_validate(TicketService(db, current_user).create(payload))
 
 

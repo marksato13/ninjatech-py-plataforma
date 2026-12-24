@@ -70,7 +70,7 @@ class ClientSiteService:
         return site
 
     def update(self, site_id: int, payload: ClientSiteUpdate) -> ClientSite:
-        site = hijo_de_mi_org(self.db, ClientSite, site_id, self.user.organization_id, "Site not found")
+        site = hijo_de_mi_org(self.db, ClientSite, site_id, self.user.organization_id, "Sede no encontrada")
         cambios = payload.model_dump(exclude_unset=True)
         exigir_texto(cambios, "name", "status")
         for field, value in cambios.items():
@@ -82,7 +82,7 @@ class ClientSiteService:
         return site
 
     def delete(self, site_id: int) -> None:
-        site = hijo_de_mi_org(self.db, ClientSite, site_id, self.user.organization_id, "Site not found")
+        site = hijo_de_mi_org(self.db, ClientSite, site_id, self.user.organization_id, "Sede no encontrada")
         self.db.delete(site)
         self.db.commit()
         self._registrar("client_site.deleted", site_id)

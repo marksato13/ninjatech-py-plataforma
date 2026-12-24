@@ -172,8 +172,8 @@ class VistaEquipoOut(VistaClienteOut):
 # Acceso
 # --------------------------------------------------------------------------
 
-_NADA_PROYECTO = HTTPException(status.HTTP_404_NOT_FOUND, "Project not found")
-_NADA_CASO = HTTPException(status.HTTP_404_NOT_FOUND, "Acceptance case not found")
+_NADA_PROYECTO = HTTPException(status.HTTP_404_NOT_FOUND, "Proyecto no encontrado")
+_NADA_CASO = HTTPException(status.HTTP_404_NOT_FOUND, "Caso de aceptación no encontrado")
 
 
 def _es_miembro(db: Session, user_id: int, project_id: int) -> bool:
@@ -198,7 +198,7 @@ def _proyecto(db: Session, user: CurrentUser, project_id: int) -> Project:
         if perfil is None or p.client_id != perfil.client_id:
             raise _NADA_PROYECTO
         return p
-    raise HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient permissions")
+    raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
 
 
 def _caso(db: Session, user: CurrentUser, case_id: int) -> tuple[AcceptanceCase, Project]:
@@ -279,7 +279,7 @@ def crear_caso(project_id: int, payload: CasoIn, user: CurrentUser = Depends(get
                db: Session = Depends(get_db)):
     p = _proyecto(db, user, project_id)
     if not _equipo(user):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient permissions")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
     posicion = payload.position
     if posicion is None:
         ultima = db.scalar(select(func.max(AcceptanceCase.position)).where(AcceptanceCase.project_id == p.id))
@@ -300,7 +300,7 @@ def crear_caso(project_id: int, payload: CasoIn, user: CurrentUser = Depends(get
 def ver_cobertura(project_id: int, user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
     p = _proyecto(db, user, project_id)
     if not _equipo(user):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient permissions")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
     versiones = db.scalars(select(RequirementVersion).where(RequirementVersion.project_id == p.id)
                            .order_by(RequirementVersion.number.desc())).all()
     v = next((x for x in versiones if x.status == "aprobado"), versiones[0] if versiones else None)
@@ -325,7 +325,7 @@ def enlazar_requisitos(case_id: int, payload: RequisitosDelCasoIn, user: Current
     """También en un caso aprobado: no cambia lo que se comprobó."""
     c, p = _caso(db, user, case_id)
     if not _equipo(user):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient permissions")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
     pedidos = set(payload.codes)
     existen = set(db.scalars(
         select(RequirementItem.code).join(RequirementVersion, RequirementVersion.id == RequirementItem.version_id)
@@ -351,7 +351,7 @@ def preparar_acta(project_id: int, user: CurrentUser = Depends(get_current_user)
         select(ProjectMember.id).where(ProjectMember.project_id == p.id, ProjectMember.user_id == user.id,
                                        ProjectMember.can_publish_docs.is_(True))) is not None)
     if not publica:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient permissions")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
     # Dos personas a la vez: la segunda espera aquí y encuentra el acta de la primera.
     db.execute(select(Project.id).where(Project.id == p.id).with_for_update())
     casos = list(db.scalars(
@@ -380,7 +380,7 @@ def editar_caso(case_id: int, payload: CasoUpdate, user: CurrentUser = Depends(g
                 db: Session = Depends(get_db)):
     c, p = _caso(db, user, case_id)
     if not _equipo(user):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient permissions")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
     cambios = {k: v for k, v in payload.model_dump(exclude_unset=True).items() if v is not None}
     cambia_la_prueba = any(k in _CAMPOS_DE_PRUEBA and getattr(c, k) != v for k, v in cambios.items())
     if c.status == "aprobado" and cambia_la_prueba:
@@ -406,7 +406,7 @@ def quitar_caso(case_id: int, user: CurrentUser = Depends(get_current_user), db:
     """Devuelve la vista (no 204): el cliente HTTP del panel siempre espera JSON."""
     c, p = _caso(db, user, case_id)
     if user.role not in _ADMINS:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient permissions")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
     if c.status == "aprobado":
         raise HTTPException(status.HTTP_409_CONFLICT, "Un caso aprobado no se puede quitar.")
     _auditar(db, user, c, "acceptance_case.deleted")

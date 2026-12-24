@@ -73,6 +73,9 @@ const tabs: { key: TabKey; label: string }[] = [
   { key: "acceptance", label: "Aceptación" },
 ];
 
+/** Sus datos los sirve la API solo a administración. */
+const SOLO_ADMIN = new Set<TabKey>(["skills", "recommendations"]);
+
 const ASSIGNMENT_LABEL: Record<string, string> = { manual: "Manual", suggested: "Sugerida", auto: "Automática" };
 
 function nombreDe(mapa: Map<number, string>, id: number | null | undefined, fallo: boolean, vacio: string) {
@@ -132,13 +135,13 @@ function ProjectDetail() {
   const { data: requirementsData = [], isError: requirementsError } = useQuery<ProjectRequirementItem[]>({
     queryKey: ["project-requirements", projectId],
     queryFn: () => getProjectRequirements(projectId),
-    enabled: !!projectId,
+    enabled: !!projectId && isAdmin,
   });
 
   const { data: recommendationsData = [], isError: recommendationsError } = useQuery<ProjectRecommendationItem[]>({
     queryKey: ["project-recommendations", projectId],
     queryFn: () => getProjectRecommendations(projectId),
-    enabled: !!projectId,
+    enabled: !!projectId && isAdmin,
   });
 
   const { data: docs = [], isError: docsError } = useQuery<ProjectDocItem[]>({
@@ -376,6 +379,7 @@ function ProjectDetail() {
       </Modal>
       <div className="tab-list">
         {tabs.filter((tab) => tab.key === "members" ? canReadTeam
+          : SOLO_ADMIN.has(tab.key) ? isAdmin
           : (tab.key !== "plan" && tab.key !== "evidence") || canSeeTeamTabs).map((tab) => (
           <button
             key={tab.key}
@@ -396,11 +400,13 @@ function ProjectDetail() {
               <p className="eyebrow">Proyecto</p>
               <h3>Información general</h3>
             </div>
-            <div className="panel-actions">
-              <button className="button button-ghost" type="button" onClick={() => setEditMode(true)}>
-                <Pencil size={16} aria-hidden="true" /> Editar
-              </button>
-            </div>
+            {isAdmin && projectAccess === "write" && (
+              <div className="panel-actions">
+                <button className="button button-ghost" type="button" onClick={() => setEditMode(true)}>
+                  <Pencil size={16} aria-hidden="true" /> Editar
+                </button>
+              </div>
+            )}
           </div>
           {!project.client_id && isAdminRole(getStoredUser()?.role ?? "") ? (
             <AsignarCliente
@@ -558,7 +564,7 @@ function ProjectDetail() {
         </article>
       ) : null}
 
-      {activeTab === "skills" ? (
+      {activeTab === "skills" && isAdmin ? (
         <article className="panel">
           <div className="panel-head">
             <div>
@@ -602,7 +608,7 @@ function ProjectDetail() {
 
       {activeTab === "acceptance" ? <PruebasAceptacion projectId={projectId} modo="equipo" /> : null}
 
-      {activeTab === "recommendations" ? (
+      {activeTab === "recommendations" && isAdmin ? (
         <article className="panel">
           <div className="panel-head">
             <div>

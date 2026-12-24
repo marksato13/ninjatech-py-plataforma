@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { createUser, DashboardUser, getMe } from "@/lib/api";
+import { createUser, DashboardUser, getClients, getMe, grantClientAccess } from "@/lib/api";
 import { getStoredUser } from "@/lib/auth";
 import { notifyError, notifySuccess } from "@/lib/alerts";
 import { JOB_TITLE_OPTIONS } from "@/lib/constants";
+import { QK } from "@/lib/query-keys";
 import { userFormSchema, type UserFormValues } from "@/lib/validation";
 
 type UserFormProps = {
@@ -30,12 +32,15 @@ export function UserForm({ onCreated }: UserFormProps) {
       role: "collaborator",
       jobTitle: "",
       customJobTitle: "",
+      clientId: "",
     },
   });
 
   const [organizationId, setOrganizationId] = useState<number | null>(null);
   const esSuperAdmin = getStoredUser()?.role === "super_admin";
   const rol = useWatch({ control, name: "role" });
+  const queryClient = useQueryClient();
+  const empresas = useQuery({ queryKey: QK.clients(), queryFn: () => getClients(), enabled: rol === "client" });
   const jobTitleValue = useWatch({ control, name: "jobTitle" });
   const firstError = useMemo(() => Object.values(errors)[0]?.message, [errors]);
 
@@ -47,7 +52,7 @@ export function UserForm({ onCreated }: UserFormProps) {
 
   async function onSubmit(values: UserFormValues) {
     if (!organizationId) {
-      notifyError("No se pudo resolver la organizacion");
+      notifyError("No se pudo identificar tu organización");
       return;
     }
 
@@ -62,15 +67,24 @@ export function UserForm({ onCreated }: UserFormProps) {
         role_code: values.role,
         job_title: normalizedJobTitle,
       });
+      let vinculado = true;
+      if (values.role === "client") {
+        const clientId = Number(values.clientId);
+        try {
+          await grantClientAccess(clientId, { user_id: created.id, position_title: normalizedJobTitle });
+          void queryClient.invalidateQueries({ queryKey: QK.clientAccess(clientId) });
+        } catch (err) {
+          // La cuenta ya existe: se dice qué falta en vez de anunciar un alta fallida.
+          vinculado = false;
+          notifyError("Usuario creado sin empresa",
+            `${err instanceof Error ? err.message : "No se pudo vincular"}. Dale acceso desde la ficha del cliente.`);
+        }
+      }
       onCreated(created);
       reset();
-      notifySuccess("Usuario creado", "El usuario ya puede iniciar sesion.");
+      if (vinculado) notifySuccess("Usuario creado", "Ya puede iniciar sesión.");
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "";
-      const label = msg.toLowerCase().includes("email") && msg.toLowerCase().includes("exist")
-        ? "El correo ya está registrado en el sistema"
-        : msg || "Error desconocido";
-      notifyError("No se pudo crear el usuario", label);
+      notifyError("No se pudo crear el usuario", err instanceof Error ? err.message : undefined);
     }
   }
 
@@ -78,7 +92,7 @@ export function UserForm({ onCreated }: UserFormProps) {
     <form className="entity-form" onSubmit={handleSubmit(onSubmit)}>
       <input placeholder="Nombre completo" {...register("fullName")} required />
       <input placeholder="Correo" type="email" {...register("email")} required />
-      <input placeholder="Contrasena temporal" type="password" {...register("password")} required />
+      <input placeholder="Contraseña temporal" type="password" {...register("password")} required />
       <select aria-label="Cargo" {...register("jobTitle")}>
         <option value="">Selecciona un cargo</option>
         {JOB_TITLE_OPTIONS.map((option) => (
@@ -95,7 +109,16 @@ export function UserForm({ onCreated }: UserFormProps) {
         {esSuperAdmin ? <option value="partner">Aliado externo</option> : null}
       </select>
       {!esSuperAdmin && rol === "collaborator" ? <p className="muted-small">Quedará en tus líneas.</p> : null}
-      {!esSuperAdmin && rol === "client" ? <p className="muted-small">Después dale acceso a su empresa desde la ficha del cliente.</p> : null}
+      {rol === "client" ? (
+        <>
+          <select aria-label="Empresa" {...register("clientId")} aria-invalid={!!errors.clientId}>
+            <option value="">{empresas.isPending ? "Cargando empresas…" : "Empresa del cliente"}</option>
+            {(empresas.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.company_name}</option>)}
+          </select>
+          {empresas.isError ? <p className="form-error" role="alert">No se pudieron cargar las empresas.</p> : null}
+          {empresas.data?.length === 0 ? <p className="muted-small">Registra primero la empresa en Clientes.</p> : null}
+        </>
+      ) : null}
       {firstError ? <p className="form-error">{firstError}</p> : null}
       <button className="button button-primary" type="submit" disabled={isSubmitting}>
         {isSubmitting ? "Guardando..." : "Crear usuario"}

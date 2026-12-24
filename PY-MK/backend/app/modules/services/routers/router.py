@@ -147,9 +147,9 @@ def delete_service(
 ) -> dict[str, str]:
     service = Repository(db).get_by_id(Service, service_id)
     if not service:
-        raise HTTPException(status_code=404, detail="Service not found")
+        raise HTTPException(status_code=404, detail="Servicio no encontrado")
     if service.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Service not found")
+        raise HTTPException(status_code=404, detail="Servicio no encontrado")
     en_uso = "Ese servicio está en uso: desactívalo en lugar de borrarlo"
     if db.scalar(select(WorkflowTemplateVersion.id).where(WorkflowTemplateVersion.service_id == service_id).limit(1)):
         raise HTTPException(status_code=409, detail=en_uso)
@@ -237,11 +237,11 @@ def update_service_request(
     service = db.get(Service, req.service_id) if req else None
     # A4: la solicitud de otra organizacion no existe para este admin.
     if not req or not service or service.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Service request not found")
+        raise HTTPException(status_code=404, detail="Solicitud no encontrada")
     try:
         req.status = ServiceRequestStatus(payload.status)
     except ValueError:
-        raise HTTPException(status_code=422, detail=f"Invalid status: {payload.status}")
+        raise HTTPException(status_code=422, detail=f"Estado no válido: {payload.status}")
     db.commit()
     db.refresh(req)
     return _para_equipo(req)
@@ -271,24 +271,24 @@ def convert_service_request(
     req = db.scalar(select(ServiceRequest).where(ServiceRequest.id == request_id).with_for_update())
     service = db.get(Service, req.service_id) if req else None
     if not req or not service or service.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Service request not found")
+        raise HTTPException(status_code=404, detail="Solicitud no encontrada")
     if req.project_id is not None:
-        raise HTTPException(status_code=409, detail="Service request already converted")
+        raise HTTPException(status_code=409, detail="La solicitud ya se convirtió en proyecto")
     if not service.area_id:
         raise HTTPException(status_code=400, detail="The service has no area (Ninja Sec / Ninja Dev)")
 
     client_id = req.client_id or payload.client_id
     if client_id is None:
-        raise HTTPException(status_code=422, detail="client_id is required for a public request")
+        raise HTTPException(status_code=422, detail="Falta indicar el cliente")
     client = db.scalar(
         select(Client).where(Client.id == client_id, Client.organization_id == current_user.organization_id)
     )
     if not client:
-        raise HTTPException(status_code=404, detail="Client not found")
+        raise HTTPException(status_code=404, detail="Cliente no encontrado")
     project_type = db.get(ProjectType, payload.project_type_id)
     # Los tipos de proyecto son globales (sin organizacion) o de una organizacion.
     if not project_type or project_type.organization_id not in (None, current_user.organization_id):
-        raise HTTPException(status_code=404, detail="Project type not found")
+        raise HTTPException(status_code=404, detail="Tipo de proyecto no encontrado")
 
     project = Project(
         organization_id=current_user.organization_id,

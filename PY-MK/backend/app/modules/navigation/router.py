@@ -38,6 +38,7 @@ from app.core.navegacion import (
 )
 from app.core.time_utils import utcnow
 from app.db.models.alliance import AllianceAssignment
+from app.db.models.client_profile import ClientProfile
 from app.db.models.enums import RoleCode
 from app.db.models.project import Project
 from app.db.models.nav_visibility import NavVisibility
@@ -177,6 +178,11 @@ def mis_menus(
         salida["portal"] = []
     if salida["staff"] is not None:
         salida["staff"] = [x for x in salida["staff"] if x not in sin_acceso]
+    if rol == RoleCode.CLIENT:
+        # Sin empresa, todo lo que envíe el portal se rechaza: la pantalla lo avisa antes.
+        salida["has_company"] = db.scalar(
+            select(ClientProfile.id).where(ClientProfile.user_id == current_user.id)
+        ) is not None
     # Clasificar únicamente las opciones de esta respuesta. La línea ordena la
     # vista, sin ampliar los permisos de rol, los módulos o el contrato de un aliado.
     visible = set(salida["staff"] or ()) | set(salida["portal"] or ())

@@ -253,12 +253,12 @@ class SistemaEquipoOut(SistemaClienteOut):
 
 
 def _nada() -> HTTPException:
-    return HTTPException(status.HTTP_404_NOT_FOUND, "System not found")
+    return HTTPException(status.HTTP_404_NOT_FOUND, "Sistema no encontrado")
 
 
 def _solo_admin(user: CurrentUser) -> None:
     if user.role not in _ADMINS:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient permissions")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
 
 
 def _cliente_del_usuario(db: Session, user: CurrentUser) -> int | None:
@@ -304,14 +304,14 @@ def _entorno_gestionable(db: Session, user: CurrentUser, env_id: int) -> ClientS
     _solo_admin(user)
     e = db.get(ClientSystemEnvironment, env_id)
     if e is None or e.organization_id != user.organization_id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Environment not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Entorno no encontrado")
     return e
 
 
 def _cliente_de_la_org(db: Session, user: CurrentUser, client_id: int) -> Client:
     c = db.get(Client, client_id)
     if c is None or c.organization_id != user.organization_id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Client not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Cliente no encontrado")
     return c
 
 
@@ -320,7 +320,7 @@ def _validar_proyecto_origen(db: Session, user: CurrentUser, project_id: int | N
         return
     p = db.get(Project, project_id)
     if p is None or p.organization_id != user.organization_id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Proyecto no encontrado")
     if p.client_id != client_id:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "El proyecto de origen es de otro cliente.")
 

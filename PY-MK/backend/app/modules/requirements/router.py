@@ -188,8 +188,8 @@ class RequisitosEquipoOut(RequisitosClienteOut):
     versions: list[RequisitosVersionEquipoOut]
 
 
-_NADA = HTTPException(status.HTTP_404_NOT_FOUND, "Requirement version not found")
-_PROHIBIDO = HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient permissions")
+_NADA = HTTPException(status.HTTP_404_NOT_FOUND, "Versión de requisitos no encontrada")
+_PROHIBIDO = HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
 
 
 def _equipo(user: CurrentUser) -> bool:

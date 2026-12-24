@@ -191,7 +191,7 @@ def _proyecto(db: Session, user: CurrentUser, project_id: int, bloquear: bool = 
         q = q.with_for_update(of=Project).execution_options(populate_existing=True)
     p = db.scalar(q)
     if p is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Proyecto no encontrado")
     return p
 
 

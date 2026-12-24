@@ -60,7 +60,7 @@ class RelacionOut(BaseModel):
 def _proyecto(db: Session, user: CurrentUser, project_id: int) -> Project:
     p = db.scalar(select(Project).where(Project.id == project_id, Project.organization_id == user.organization_id))
     if p is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Proyecto no encontrado")
     return p
 
 
