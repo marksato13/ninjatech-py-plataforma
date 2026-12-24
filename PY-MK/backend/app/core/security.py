@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from uuid import uuid4
 
 import jwt
 from jwt import ExpiredSignatureError, InvalidTokenError
@@ -38,7 +39,8 @@ def create_access_token(
     expire = datetime.now(UTC) + (
         expires_delta or timedelta(minutes=settings.access_token_expire_minutes)
     )
-    payload: dict[str, Any] = {"sub": subject, "exp": expire}
+    # jti: dos entradas en el mismo segundo no comparten token, y cerrar una no cierra la otra.
+    payload: dict[str, Any] = {"sub": subject, "exp": expire, "jti": uuid4().hex}
     if extra:
         payload.update(extra)
     return jwt.encode(

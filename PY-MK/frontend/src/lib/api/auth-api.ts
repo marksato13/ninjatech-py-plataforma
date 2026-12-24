@@ -1,5 +1,5 @@
 import { request, requestPublic } from "./client";
-import { type AuthUser, replaceToken } from "@/lib/auth";
+import { type AuthUser, clearSession, getStoredToken, replaceToken } from "@/lib/auth";
 
 export type { AuthUser }; // re-export so @/lib/api consumers still get the type
 
@@ -32,6 +32,21 @@ export async function loginWithGoogle(credential: string): Promise<LoginResponse
     method: "POST",
     body: JSON.stringify({ credential }),
   });
+}
+
+/**
+ * Sale de este navegador al momento y pide al servidor que anule el acceso. Si no hay
+ * conexión, la persona sale igual y el acceso caduca por su cuenta.
+ */
+export function cerrarSesion(): void {
+  const token = getStoredToken();
+  clearSession();
+  if (!token) return;
+  // keepalive: la petición sobrevive al cambio de página. Sin `request`, que con un
+  // token caducado avisaría de sesión expirada a quien solo quería salir.
+  void requestPublic("/auth/logout", {
+    method: "POST", keepalive: true, headers: { Authorization: `Bearer ${token}` },
+  }).catch(() => undefined);
 }
 
 export async function getMe(): Promise<AuthUser> {
