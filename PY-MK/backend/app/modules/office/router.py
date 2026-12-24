@@ -17,6 +17,7 @@ import re
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.common.deps.auth import CurrentUser, get_current_user
@@ -194,6 +195,19 @@ class LatidoOut(BaseModel):
     """El estado que ha quedado, para que la pantalla no tenga que recargar."""
 
 
+def _mi_fila(db: Session, user: CurrentUser) -> OfficePresence:
+    """La de quien llama. Si dos pestañas la crean a la vez, la segunda usa la de la primera."""
+    buscar = select(OfficePresence).where(OfficePresence.user_id == user.id)
+    fila = db.scalar(buscar)
+    if fila is None:
+        try:
+            with db.begin_nested():
+                fila = OfficePresence(organization_id=user.organization_id, user_id=user.id)
+                db.add(fila)
+        except IntegrityError:
+            fila = db.scalars(buscar).one()
+    return fila
+
 @router.post("/heartbeat", response_model=LatidoOut)
 def latido(
     payload: LatidoIn,
@@ -205,10 +219,7 @@ def latido(
     Lo manda la propia pantalla cada pocos segundos. Quien deja de mandarlo
     sale de la planta solo, sin que nadie tenga que marcarse la salida.
     """
-    fila = db.scalar(select(OfficePresence).where(OfficePresence.user_id == user.id))
-    if fila is None:
-        fila = OfficePresence(organization_id=user.organization_id, user_id=user.id)
-        db.add(fila)
+    fila = _mi_fila(db, user)
 
     fila.auto_status = estado_de_ruta(payload.path)
     fila.last_seen_at = utcnow()
@@ -223,10 +234,7 @@ def editar_lo_mio(
     user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> PresenciaOut:
-    fila = db.scalar(select(OfficePresence).where(OfficePresence.user_id == user.id))
-    if fila is None:
-        fila = OfficePresence(organization_id=user.organization_id, user_id=user.id)
-        db.add(fila)
+    fila = _mi_fila(db, user)
 
     if payload.status is not None:
         fila.status = payload.status
