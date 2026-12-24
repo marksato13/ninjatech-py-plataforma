@@ -16,12 +16,14 @@ from app.modules.audit.services.audit_service import AuditService
 from app.modules.collection.services.collection_service import CollectionService
 from app.modules.integrations.schemas import (
     IntegrationCreate,
+    IntegrationCredentials,
     IntegrationRead,
     IntegrationTestRequest,
     IntegrationTestResponse,
     IntegrationUpdate,
 )
 from app.modules.integrations.services.connectors import simulate_connector_test
+from app.modules.integrations.services.credenciales import CredencialesNoDisponibles, cifrar
 
 router = APIRouter(prefix="/integrations", tags=["integrations"])
 
@@ -153,12 +155,21 @@ def update_integration(
     if not integration or integration.organization_id != current_user.organization_id:
         raise HTTPException(status_code=404, detail="Integration not found")
 
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    cambios = payload.model_dump(exclude_unset=True)
+    # La credencial se dio para una dirección concreta: no se envía a otra.
+    retirar = integration.credentials_encrypted is not None and (
+        cambios.get("base_url", integration.base_url) != integration.base_url
+    )
+    for field, value in cambios.items():
         setattr(integration, field, value)
+    if retirar:
+        integration.credentials_encrypted = integration.credentials_updated_at = None
 
     db.add(integration)
     db.commit()
     db.refresh(integration)
+    if retirar:
+        _auditar_credenciales(db, current_user, integration_id, "removed")
     AuditService(db).record(
         current_user.organization_id,
         "integration.updated",
@@ -167,6 +178,57 @@ def update_integration(
         current_user.id,
     )
     # effective_status y is_license_expired se recalculan en el model_validator de IntegrationRead
+    return IntegrationRead.model_validate(integration)
+
+
+def _auditar_credenciales(db: Session, user: CurrentUser, integration_id: int, accion: str) -> None:
+    AuditService(db).record(
+        user.organization_id, f"integration.credentials_{accion}", "integrations", str(integration_id), user.id,
+    )
+
+
+@router.put("/{integration_id}/credentials", response_model=IntegrationRead)
+def save_credentials(
+    integration_id: int,
+    payload: IntegrationCredentials,
+    current_user: CurrentUser = Depends(
+        require_roles(RoleCode.SUPER_ADMIN.value, RoleCode.ADMIN.value)
+    ),
+    db: Session = Depends(get_db),
+) -> IntegrationRead:
+    """Guarda o sustituye la credencial. No hay ruta para leerla."""
+    integration = Repository(db).get_by_id(Integration, integration_id)
+    if not integration or integration.organization_id != current_user.organization_id:
+        raise HTTPException(status_code=404, detail="Integration not found")
+    try:
+        integration.credentials_encrypted = cifrar(
+            integration.id, (payload.username or "").strip() or None, payload.secret.get_secret_value()
+        )
+    except CredencialesNoDisponibles:
+        raise HTTPException(
+            status_code=503, detail="El servidor no tiene una clave de cifrado válida. No se guardó nada."
+        ) from None
+    integration.credentials_updated_at = utcnow()
+    _auditar_credenciales(db, current_user, integration_id, "saved")
+    db.refresh(integration)
+    return IntegrationRead.model_validate(integration)
+
+
+@router.delete("/{integration_id}/credentials", response_model=IntegrationRead)
+def remove_credentials(
+    integration_id: int,
+    current_user: CurrentUser = Depends(
+        require_roles(RoleCode.SUPER_ADMIN.value, RoleCode.ADMIN.value)
+    ),
+    db: Session = Depends(get_db),
+) -> IntegrationRead:
+    integration = Repository(db).get_by_id(Integration, integration_id)
+    if not integration or integration.organization_id != current_user.organization_id:
+        raise HTTPException(status_code=404, detail="Integration not found")
+    if integration.credentials_encrypted is not None:
+        integration.credentials_encrypted = integration.credentials_updated_at = None
+        _auditar_credenciales(db, current_user, integration_id, "removed")
+        db.refresh(integration)
     return IntegrationRead.model_validate(integration)
 
 
