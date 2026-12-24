@@ -2,7 +2,7 @@
 
 > [Plan de Configuración](../PLANIFICACION/20-MODULO-CONFIGURACION.md) · Documentado el 2026-08-05 · Revisado en `5ec0a0f` el 2026-12-14 (33-P-12).
 
-**Quedan dos de doce pendientes.** Falta decidir el tratamiento de los catálogos globales (20-P-10) y agrupar la edición de la web pública en Contenidos (20-P-12). La pestaña de umbrales usa la API existente.
+**Quedan dos de doce pendientes.** Falta decidir el tratamiento de los catálogos globales (20-P-10) y completar el borrador, la vista previa y la aprobación de Contenidos (20-P-12). La pestaña de umbrales usa la API existente.
 
 ---
 
@@ -64,7 +64,7 @@
 | ~~20-P-09~~ | ~~**`unique` global en catálogos multi-tenant**~~ | — | ✅ **Resuelto 2026-08-06**: `UniqueConstraint(organization_id, name/slug)` en `Area`, `ProjectType` y `Product` + migración `20260806_01_catalog_tenant_unique.py`. Tests en `tests/test_catalogs_composite_unique.py` (5) |
 | 20-P-10 | `organization_id` nullable en `Area` y `ProjectType` | 🟡 Media | Los catálogos globales son visibles y de solo lectura. Falta decidir si se mantienen o se exige una organización para cada registro. |
 | ~~20-P-11~~ | ~~Los catálogos los lee el rol `client`~~ | — | ✅ **Resuelto 2026-08-09**: investigado antes de asumir -- el frontend de `/portal` nunca llama a `getAreas()`/`getProjectTypes()`/`getProducts()` (solo `(admin)/dashboard`). Decisión: el rol `client` no necesita leerlos. `GET /areas`, `/project-types` y `/products` pasaron de `Depends(get_current_user)` (cualquier rol autenticado) a `require_roles(super_admin, admin, collaborator)`. Verificado en `tests/test_catalog_role_access.py`: client → 403 en los tres, admin/collaborator siguen en 200. |
-| 20-P-12 | Contenidos: borrador, vista previa y aprobación de la web pública | 🟡 Media | La dirección está en [ADR 01](../ARQUITECTURA/ENTORNOS-Y-LIMITES.md) y no tenía compromiso propio. Criterios en el [plan del módulo](../PLANIFICACION/20-MODULO-CONFIGURACION.md#contenidos--20-p-12). Falta decidir quién edita y quién aprueba. |
+| 20-P-12 | Contenidos: borrador, vista previa y aprobación de la web pública | 🟡 Media | La dirección está en [ADR 01](../ARQUITECTURA/ENTORNOS-Y-LIMITES.md). Criterios en el [plan del módulo](../PLANIFICACION/20-MODULO-CONFIGURACION.md#contenidos--20-p-12). Pasos 1 y 2 hechos: inventario y sección Contenidos. Falta el paso 3, con migración. Edita el administrador y aprueba el superadministrador. Ver evidencia al final. |
 
 ---
 
@@ -296,3 +296,35 @@ Chromium aislado · edición de datos con PATCH y estado con PUT
 TSC_EXIT=0
 ESLINT_EXIT=0
 ```
+
+## 20-P-12 · Contenidos, pasos 1 y 2 · 2026-12-24
+
+`/dashboard/contenidos` reúne lo que se publica en la web, la página donde aparece, quién lo cambia y el enlace a su editor. Entran administración y superadministración. No añade API, tablas ni formularios.
+
+El [inventario](../../PY-MK/frontend/src/lib/contenidos-publicos.ts) separa dos grupos.
+
+| Origen | Contenido | Quién lo cambia |
+|---|---|---|
+| Panel | Servicios que se pueden solicitar | Administrador y superadministrador |
+| Panel | Servicios destacados y menú del sitio | Superadministrador |
+| Código | Portada, áreas, proyectos, casos, Nosotros, Contacto, Colabora, textos legales, redes y datos para buscadores | Pull request y nueva versión |
+
+**Lo que encontró el inventario y condiciona el paso 3**
+
+- Un servicio creado no se puede corregir. La API permite crearlo, asignarle área y eliminarlo, pero no editar su texto ni retirarlo de la web.
+- Los destacados se publican al guardarlos, sin borrador ni aprobación.
+- Los servicios que describe la web y los del catálogo son dos listas independientes.
+
+Siguiente entrega: edición de servicios con borrador, vista previa, aprobación y versión anterior recuperable.
+
+### Verificación local
+
+| Puerta | Resultado |
+|---|---|
+| Pruebas nuevas y barra lateral | ✅ `tests 29`, `pass 29`, `fail 0`. Una de ellas exige que cada página pública figure en el inventario. |
+| Suite de interfaz | ✅ `tests 441`, `pass 441`, `fail 0`, `skipped 0`. |
+| TypeScript y ESLint de los archivos cambiados | ✅ Código 0 en ambos. |
+| Compilación | ✅ `✓ Compiled successfully in 13.7s`, `✓ Generating static pages using 13 workers (73/73)`. |
+| Menús, accesos y destacados del servidor | ✅ `114 passed, 8 warnings in 52.97s`. La primera pasada falló en `test_todo_menu_tiene_modulo_o_queda_libre_a_proposito`; la pantalla quedó registrada como libre porque no tiene API propia. |
+| Navegador con respuestas simuladas | ✅ Superadministrador y administrador a 1440 y 390 px, en claro y oscuro. Sin desborde ni errores de página. Los tres editores se abrieron con teclado y el administrador solo recibió el de Servicios. |
+| Suite completa del servidor | ⏭️ No se ejecutó en local. Corre en el CI del PR. |
