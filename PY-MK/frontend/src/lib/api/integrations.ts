@@ -65,6 +65,42 @@ export async function collectIntegration(integrationId: number): Promise<{ messa
   return request(`/integrations/${integrationId}/collect`, { method: "POST" });
 }
 
+export type SecurityEventItem = {
+  id: number;
+  client_id: number | null;
+  client_name: string | null;
+  integration_id: number;
+  integration_name: string;
+  device_id: number | null;
+  device_hostname: string | null;
+  source_tool: string;
+  category: string;
+  severity: "critical" | "high" | "medium" | "low" | "info";
+  source_ip: string | null;
+  rule_id: string | null;
+  rule_name: string;
+  extra: Record<string, unknown>;
+  is_simulated: boolean;
+  /** UTC, sin zona. */
+  occurred_at: string;
+};
+
+export type SecurityEventFilters = {
+  client_id?: string;
+  source_tool?: string;
+  category?: string;
+  severity?: string;
+  days?: string;
+  limit?: number;
+  offset?: number;
+};
+
+export async function getSecurityEvents(filters: SecurityEventFilters): Promise<{ items: SecurityEventItem[]; total: number }> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) if (value !== undefined && value !== "") params.set(key, String(value));
+  return request(`/security-events/?${params}`);
+}
+
 export type SnapshotItem = {
   id: number;
   integration_id: number;

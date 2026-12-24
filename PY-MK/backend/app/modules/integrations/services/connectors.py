@@ -39,6 +39,7 @@ def simulate_connector_test(connector_type: str, base_url: str) -> dict[str, obj
             _ecs_event("network_traffic", "low", "Sesiones VPN activas", extra={"active_vpn_sessions": 12, "traffic_total_gb": 128}),
         ]
         return {
+            "simulated": True,
             "reachable": True,
             "message": f"pfSense endpoint reachable at {base_url}",
             "devices": [
@@ -64,6 +65,7 @@ def simulate_connector_test(connector_type: str, base_url: str) -> dict[str, obj
             _ecs_event("network_traffic", "medium", "Estado del enlace WAN degradado", extra={"uptime_status": "degraded"}),
         ]
         return {
+            "simulated": True,
             "reachable": True,
             "message": f"FortiGate endpoint reachable at {base_url}",
             "devices": [
@@ -90,6 +92,7 @@ def simulate_connector_test(connector_type: str, base_url: str) -> dict[str, obj
             _ecs_event("intrusion_detection", "medium", "Escaneo de puertos detectado", source_ip="192.0.2.77", extra={"rule_id": "40101"}),
         ]
         return {
+            "simulated": True,
             "reachable": True,
             "message": f"Wazuh Manager API reachable at {base_url}",
             "devices": [
@@ -110,6 +113,7 @@ def simulate_connector_test(connector_type: str, base_url: str) -> dict[str, obj
         }
 
     return {
+        "simulated": True,
         "reachable": False,
         "message": f"Connector {connector_type} is not supported yet",
         "devices": [],

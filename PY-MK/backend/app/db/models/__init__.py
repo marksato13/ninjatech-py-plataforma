@@ -81,6 +81,7 @@ from app.db.models.solution import Solution, SolutionLead, SolutionProject
 from app.db.models.nav_visibility import NavVisibility
 from app.db.models.service import Service
 from app.db.models.service_request import ServiceRequest
+from app.db.models.security_event import SecurityEvent
 from app.db.models.service_revision import ServiceRevision
 from app.db.models.skill import Skill
 from app.db.models.study_plan import (
@@ -181,6 +182,7 @@ __all__ = [
     "RequirementItem",
     "RequirementVersion",
     "Role",
+    "SecurityEvent",
     "SecurityReview",
     "Service",
     "ServiceRequest",

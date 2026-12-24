@@ -1,4 +1,4 @@
-from pydantic import model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     # Un nombre que no exista rompe el arranque a proposito: una errata aqui
     # es silenciosa de la peor manera, porque crees que encendiste algo y no.
     capsulas_activas: str | None = None
+    # Días que se guardan los eventos de seguridad. 0 = sin límite.
+    # Se aplica al recoger datos; la muestra original no se borra.
+    security_event_retention_days: int = Field(default=90, ge=0)
     database_url: str = "postgresql+psycopg://postgres:123456@localhost:5432/ninjasec"
     jwt_secret_key: str = "change-this-secret-in-production"
     jwt_algorithm: str = "HS256"

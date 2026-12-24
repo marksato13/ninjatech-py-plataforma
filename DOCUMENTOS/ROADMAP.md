@@ -27,7 +27,7 @@
 ## 3. Completar las primeras fases
 
 1. En [25-P3](IMPLEMENTACION/25-MODULO-RIESGOS.md) queda un punto de seis: acordar cuánto reduce cada control el riesgo residual. El plan de tratamiento, el vínculo con controles y la aceptación están hechos.
-2. En [Integraciones](IMPLEMENTACION/30-MODULO-INTEGRACIONES-OPENSOURCE.md), completar el esquema común con datos simulados antes de normalizar y correlacionar eventos.
+2. En [Integraciones](IMPLEMENTACION/30-MODULO-INTEGRACIONES-OPENSOURCE.md), los eventos ya tienen tabla, filtros, equipo relacionado y plazo de guardado, con datos simulados. Siguen el mapeo de severidad de Wazuh, la serie por días y las reglas más repetidas (P2).
 3. Mantener [28-P3](IMPLEMENTACION/28-MODULO-NETDOCTOR.md) y `30-P6` bloqueados por sus puertas de seguridad. El tablero no autoriza acciones sobre infraestructura de clientes.
 
 ## Controles antes de promover una versión

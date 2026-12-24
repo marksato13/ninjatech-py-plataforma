@@ -1,8 +1,8 @@
 # Implementación — Módulo Integraciones Open Source y Mini-SOAR
 
-> [Plan y alcance](../PLANIFICACION/30-MODULO-INTEGRACIONES-OPENSOURCE.md) · Creado el 2026-08-05 · Revisado el 2026-12-14 en `5ec0a0f` (33-P-12).
+> [Plan y alcance](../PLANIFICACION/30-MODULO-INTEGRACIONES-OPENSOURCE.md) · Creado el 2026-08-05 · Revisado el 2026-12-24.
 
-**P1 y P3 parciales.** P2 corresponde a normalización y correlación. P4 cubre la reputación de IP. Las integraciones, el informe SOC y la puntuación por host dependen de la [cápsula de telemetría](../../PY-MK/backend/app/core/features.py). Los conectores simulados generan ejemplos. El [informe](../../PY-MK/frontend/src/app/%28admin%29/dashboard/soc-report/page.tsx) advierte que esos resultados no deben entregarse al cliente. P6 sigue sujeta a la puerta de seguridad.
+**P1, P2 y P3 parciales.** A P1 le faltan un conector real y el cifrado de credenciales. A P2, el mapeo de severidad de Wazuh y los gráficos. P4 cubre la reputación de IP. Las integraciones, el informe SOC y la puntuación por host dependen de la [cápsula de telemetría](../../PY-MK/backend/app/core/features.py). Los conectores simulados generan ejemplos. El [informe](../../PY-MK/frontend/src/app/%28admin%29/dashboard/soc-report/page.tsx) advierte que esos resultados no deben entregarse al cliente. P6 sigue sujeta a la puerta de seguridad.
 
 ---
 
@@ -10,15 +10,15 @@
 
 | # | Requisito | Estado | Notas |
 |---|-----------|--------|-------|
-| 1 | Modelo `SecurityEvent` (esquema común) | ⏳ | **Decisión deliberada**: no se creó una tabla nueva. Se reutilizó `CollectionSnapshot` (ya existente, ya tiene `raw_payload`/`normalized_payload` por integración+dispositivo) en vez de duplicar infraestructura — ver nota abajo |
-| 2 | Migración Alembic + índices por `occurred_at` y `client_id` | ⏳ | No aplica mientras no exista `SecurityEvent` — `CollectionSnapshot` ya tiene `collected_at` e `integration_id` indexado |
-| 3 | Campo `raw_payload` — nunca se descarta el original | ✅ | Ya existía en `CollectionSnapshot` para pfSense/FortiGate; el conector Wazuh sigue el mismo contrato |
+| 1 | Modelo `SecurityEvent` (esquema común) | ✅ | Tabla [`security_events`](../../PY-MK/backend/app/db/models/security_event.py), una fila por evento |
+| 2 | Migración Alembic + índices por `occurred_at` y `client_id` | ✅ | `20261224_02`. Solo crea la tabla. Las muestras anteriores no se convierten |
+| 3 | Original conservado | ✅ | Sigue en `CollectionSnapshot.raw_payload`. Cada evento apunta a su muestra con `snapshot_id`, sin copiarla |
 | 4 | Conector Wazuh (API REST, solo lectura) | 🟡 | **Simulado**, mismo criterio que pfSense/FortiGate (`simulate_connector_test`) — no hay llamada HTTP real a un Wazuh Manager todavía. Ver nota abajo |
 | 5 | Credenciales cifradas en reposo | ⏳ | Sigue pendiente — bloqueante para conectar un Wazuh real, no para el modo simulado |
-| 6 | `GET /security-events` con filtros | ⏳ | Los eventos siguen accesibles vía `GET /device-configs`-equivalente (`CollectionSnapshot` por integración), no hay endpoint dedicado todavía |
+| 6 | `GET /security-events/` con filtros | ✅ | Cliente, consola, equipo, fuente, tipo, severidad y días, con paginación. Personal interno; el colaborador, solo sus clientes asignados |
 | 7 | Recolección manual bajo demanda | ✅ | `POST /integrations/{id}/collect` ya existe y ya soporta `wazuh` como `connector_type` |
-| 8 | Vista de eventos con filtros por fuente, tipo y severidad | ⏳ | |
-| 9 | **Política de retención configurable** | ⏳ | 🔴 sin esto la tabla crece sin control |
+| 8 | Vista de eventos con filtros por fuente, tipo y severidad | ✅ | [Eventos de seguridad](../../PY-MK/frontend/src/app/%28admin%29/dashboard/integrations/eventos/page.tsx), desde Integraciones. Marca los datos de ejemplo |
+| 9 | **Política de retención configurable** | ✅ | `SECURITY_EVENT_RETENTION_DAYS`, 90 por defecto y 0 sin límite. Se aplica al recoger datos y deja registro de auditoría. No borra las muestras originales |
 
 ### Esquema normalizado (ECS-lite) — issue #61, resuelto 2026-08-09
 
@@ -30,19 +30,24 @@
 ```
 Subconjunto real de Elastic Common Schema (ECS) — de ahí "ECS-lite". Lo que no encaja en ECS (ej. `active_vpn_sessions`, `rule_id`) queda en `extra`, sin perderse.
 
-**Por qué no se creó `SecurityEvent` todavía**: `CollectionSnapshot` (módulo `collection`, ya existente) ya persiste `raw_payload`/`normalized_payload` por `integration_id`+`device_id`. Crear una tabla `SecurityEvent` que solo re-empaqueta ese mismo JSON en filas individuales es trabajo real, pero no era necesario para resolver el problema de fondo del issue (falta de esquema común). Se deja explícitamente como pendiente (#1/#2/#6/#8 arriba) para cuando haga falta filtrar/consultar eventos individuales por severidad o tipo — hoy el JSON ya trae esa información, solo que no es queryable por SQL.
+**De la muestra a la tabla (24/12/2026)**: al recoger datos, [`security_events.py`](../../PY-MK/backend/app/modules/collection/services/security_events.py) guarda una fila por evento.
+
+- Un evento cuenta como simulado salvo que el conector diga lo contrario.
+- Una severidad desconocida se guarda como media, para no darla por leve.
+- El equipo se busca por nombre de agente y luego por IP, solo entre los del mismo cliente. Si hay dos candidatos, no se elige ninguno.
+- Antes de conectar una consola real hace falta un identificador externo del evento, para que recoger dos veces no lo duplique.
 
 La [vista de integraciones](../../PY-MK/frontend/src/app/%28admin%29/dashboard/integrations/page.tsx) identifica los conectores simulados de pfSense, FortiGate y Wazuh.
 
 **Verificado**: `pytest` completo en verde (175 tests, 1 skip, incluye 4 casos nuevos en `test_integration_connectors.py`: conector alcanzable, conector no soportado, las tres fuentes comparten el mismo esquema, Wazuh genera dispositivo + evento crítico). Smoke test manual end-to-end vía curl: crear integración Wazuh → `POST /collect` → dispositivo `wazuh-manager` creado automáticamente.
 
-## ⏳ P2 — Normalización y correlación
+## 🟡 P2 — Normalización y correlación
 
 | # | Requisito | Estado |
 |---|-----------|--------|
 | 10 | Mapeo de severidad Wazuh → escala propia | ⏳ |
-| 11 | Correlación evento → `device_id` por IP o hostname | ⏳ |
-| 12 | Correlación evento → cliente | ⏳ |
+| 11 | Correlación evento → `device_id` por IP o hostname | ✅ |
+| 12 | Correlación evento → cliente | ✅ |
 | 13 | Dashboard de eventos con series temporales | ⏳ |
 | 14 | Top N reglas disparadas | ⏳ |
 

@@ -84,7 +84,7 @@ export default function DashboardIntegrationsPage() {
     try {
       const result = await collectIntegration(item.id);
       setMessage(`${item.name}: ${result.status === "connected" ? "recogida de datos de ejemplo programada." : "el servidor no admite este tipo de conector."}`);
-      await Promise.all([load(), queryClient.invalidateQueries({ queryKey: ["devices"] })]);
+      await Promise.all([load(), ...["devices", "security-events"].map((clave) => queryClient.invalidateQueries({ queryKey: [clave] }))]);
     } catch (err) {
       notifyError("No se pudieron recoger los datos", err instanceof Error ? err.message : undefined);
     } finally {
@@ -115,8 +115,11 @@ export default function DashboardIntegrationsPage() {
   return (
     <section className="page-stack">
       <div className="section-heading">
-        <p className="eyebrow">Ninja Sec</p>
-        <h2>Integraciones</h2>
+        <div>
+          <p className="eyebrow">Ninja Sec</p>
+          <h2>Integraciones</h2>
+        </div>
+        <Link className="button button-secondary" href="/dashboard/integrations/eventos">Ver eventos</Link>
       </div>
 
       <AvisoSimulado>

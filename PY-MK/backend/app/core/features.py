@@ -62,6 +62,7 @@ CAPSULAS: dict[str, Capsula] = {
         rutas_api=(
             "/integrations",
             "/collection",
+            "/security-events",
             "/hardening",
             "/risk-scoring",
             "/health-score",

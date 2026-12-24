@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.db.models.collection_snapshot import CollectionSnapshot
 from app.db.models.device import Device
 from app.db.models.integration import Integration
+from app.modules.collection.services import security_events
 
 
 class CollectionService:
@@ -32,6 +33,7 @@ class CollectionService:
             else str(normalized_payload)
         )
 
+        snapshots: list[CollectionSnapshot] = []
         for item in devices:
             hostname = str(item.get("hostname", "unknown-device"))
             device = self.db.scalar(
@@ -70,6 +72,7 @@ class CollectionService:
                 normalized_payload=normalized_payload,
             )
             self.db.add(snapshot)
+            snapshots.append(snapshot)
 
         if not devices:
             snapshot = CollectionSnapshot(
@@ -80,6 +83,13 @@ class CollectionService:
                 normalized_payload=normalized_payload,
             )
             self.db.add(snapshot)
+            snapshots.append(snapshot)
 
+        self.db.flush()
+        # Cada equipo guarda la misma muestra: los eventos se registran una sola vez.
+        # Solo cuentan como reales si el conector lo dice.
+        security_events.registrar(
+            self.db, integration, snapshots[0], normalized_payload, payload.get("simulated") is not False)
+        security_events.depurar(self.db, integration.organization_id)
         self.db.commit()
         return created_devices
