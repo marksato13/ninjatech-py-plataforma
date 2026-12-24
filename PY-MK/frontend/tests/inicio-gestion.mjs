@@ -133,7 +133,9 @@ test("Dirección combina ambas líneas, abre indicadores filtrados y limita la b
     ],
   } });
   assert.ok(calls.includes("auditLogs"));
-  assert.equal(html.match(/type="radio"/g).length, 5);
+  // La línea se elige en la barra superior: aquí solo quedan las tres áreas.
+  assert.deepEqual([...html.matchAll(/type="radio"[^>]*value="([^"]*)"/g)].map((m) => m[1]), ["direction", "sales", "operations"]);
+  assert.doesNotMatch(html, /Accesos de Comercial/);
   assert.match(html, /data-linea="sec"/);
   assert.match(html, /data-linea="dev"/);
   assert.match(html, /data-metric="direction">1/);
@@ -251,7 +253,6 @@ test("Un solo módulo Comercial abre su acceso sin consultar los demás", () => 
     for (const mode of ["todo", "dev", "sec"]) {
       const { html, calls } = render({ paths: [section], mode });
       assert.deepEqual(calls, ["navMe", "myAccess"]);
-      assert.match(html, /value="sales"/);
       assert.match(html, /aria-label="Accesos de Comercial"/);
       assert.ok(html.includes(`href="/dashboard/${section}">${label}`));
       assert.doesNotMatch(html, /Indicadores de la vista|Aún no tienes módulos|data-metric/);
@@ -276,8 +277,7 @@ test("Comercial excluye accesos bloqueados y distingue la bandeja de servicios d
   assert.match(html, /Revisar la solicitud de servicio de Mar/);
   assert.match(html, /services\?status=all&amp;request=32/);
   assert.match(html, /leads\?status=NEW/);
-  assert.match(html, /href="\/dashboard\/work-requests">Solicitudes y cotizaciones/);
-  assert.match(html, /href="\/dashboard\/clients">Clientes/);
+  assert.match(html, /clients\?status=active/);
   assert.doesNotMatch(html, /dashboard\/ideas|dashboard\/soluciones|Otra línea|request=33/);
   assert.ok(!calls.includes("workRequests") && !calls.includes("quotes"));
   const denied = render({ paths: ["work-requests"], denied: ["/dashboard/work-requests"] });

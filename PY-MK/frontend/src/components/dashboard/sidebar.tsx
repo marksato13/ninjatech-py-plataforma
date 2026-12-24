@@ -4,47 +4,36 @@ import {
   AlertTriangle,
   AppWindow,
   BarChart3,
-  BookOpen,
   CalendarClock,
   Boxes,
   BriefcaseBusiness,
   Building2,
   ClipboardList,
-  Code2,
   ChevronDown,
   ChevronUp,
   FileBarChart2,
   FolderKanban,
-  Globe,
   GraduationCap,
   Inbox,
   Layers,
-  LayoutDashboard,
   ListChecks,
   Lock,
   Plug,
-  Rocket,
-  ScrollText,
   Server,
   Settings,
-  ShieldCheck,
   ShieldAlert,
   Stethoscope,
   Gauge,
   Target,
   Ticket,
   UserCheck,
-  Users,
   X,
-  LayoutGrid,
-  Lightbulb,
-  Armchair,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 
 import { getStoredUser } from "@/lib/auth";
 import { formatDashboardRoleLabel } from "@/lib/role-utils";
@@ -53,12 +42,12 @@ import { TRAINING_PATH, usePendingApprovals } from "@/lib/hooks/use-pending-appr
 import { QK } from "@/lib/query-keys";
 import { rutaDisponible } from "@/lib/capsulas";
 import { type Linea, useModo, visibleMenuPath } from "@/lib/modo";
+import { pantallasVisibles, seccionDe } from "@/lib/secciones";
 
 type NavItem = {
   label: string;
   href: string;
   icon: React.ReactNode;
-  section?: "Cartera" | "Catálogo";
   audience?: "admin" | "collaborator" | "super_admin";
 };
 type NavGroup = {
@@ -70,7 +59,7 @@ type NavGroup = {
 
 const IC = (Icon: React.ElementType) => <Icon size={20} strokeWidth={1.75} aria-hidden="true" />;
 
-// Las secciones son rótulos. Cada enlace conserva su ruta y su visibilidad individual.
+// Una opción puede reunir varias pantallas: cuáles y en qué orden está en lib/secciones.ts.
 const navGroups: NavGroup[] = [
   {
     id: "home",
@@ -85,19 +74,16 @@ const navGroups: NavGroup[] = [
     id: "commercial",
     label: "Comercial",
     items: [
-      { section: "Cartera", label: "Posibles clientes", href: "/dashboard/leads", icon: IC(Target), audience: "admin" },
-      { section: "Cartera", label: "Clientes", href: "/dashboard/clients", icon: IC(Building2) },
-      { section: "Catálogo", label: "Soluciones", href: "/dashboard/soluciones", icon: IC(LayoutGrid), audience: "admin" },
-      { section: "Catálogo", label: "Servicios", href: "/dashboard/services", icon: IC(Layers), audience: "admin" },
-      { section: "Catálogo", label: "Contenidos", href: "/dashboard/contenidos", icon: IC(Globe), audience: "admin" },
+      { label: "Posibles clientes", href: "/dashboard/leads", icon: IC(Target), audience: "admin" },
+      { label: "Clientes", href: "/dashboard/clients", icon: IC(Building2) },
       { label: "Solicitudes y cotizaciones", href: "/dashboard/work-requests", icon: IC(Inbox), audience: "admin" },
+      { label: "Catálogo", href: "/dashboard/services", icon: IC(Layers) },
     ],
   },
   {
     id: "operations",
     label: "Proyectos y trabajo",
     items: [
-      { label: "Ideas de proyecto", href: "/dashboard/ideas", icon: IC(Lightbulb), audience: "admin" },
       { label: "Proyectos", href: "/dashboard/projects", icon: IC(FolderKanban) },
       { label: "Órdenes de trabajo", href: "/dashboard/work-orders", icon: IC(ClipboardList), audience: "admin" },
       { label: "Agenda de trabajo", href: "/dashboard/work-windows", icon: IC(CalendarClock) },
@@ -109,10 +95,7 @@ const navGroups: NavGroup[] = [
     label: "Ninja Dev",
     line: "dev",
     items: [
-      { label: "Panel Ninja Dev", href: "/dashboard/panel-dev", icon: IC(LayoutDashboard) },
       { label: "Sistemas", href: "/dashboard/sistemas", icon: IC(AppWindow) },
-      { label: "Despliegues", href: "/dashboard/despliegues", icon: IC(Rocket) },
-      { label: "Guía Ninja Dev", href: "/dashboard/ninja-dev", icon: IC(Code2) },
     ],
   },
   {
@@ -120,16 +103,13 @@ const navGroups: NavGroup[] = [
     label: "Ninja Sec",
     line: "sec",
     items: [
-      { label: "Revisiones", href: "/dashboard/security-reviews", icon: IC(ShieldCheck) },
-      { label: "Encargos de auditoría", href: "/dashboard/audits", icon: IC(ClipboardList) },
-      { label: "Riesgos", href: "/dashboard/risks", icon: IC(AlertTriangle) },
+      { label: "Auditorías", href: "/dashboard/audits", icon: IC(ClipboardList) },
+      { label: "SGSI", href: "/dashboard/risks", icon: IC(AlertTriangle) },
       { label: "Vulnerabilidades", href: "/dashboard/vulnerabilities", icon: IC(ShieldAlert) },
       { label: "Dispositivos", href: "/dashboard/devices", icon: IC(Server) },
       { label: "Catálogo de equipos", href: "/dashboard/catalog-devices", icon: IC(Boxes) },
       { label: "NetDoctor", href: "/dashboard/netdoctor", icon: IC(Stethoscope) },
       { label: "Arquitectura empresarial", href: "/dashboard/architecture", icon: IC(Layers) },
-      { label: "Guía SGSI", href: "/dashboard/sgsi", icon: IC(BookOpen) },
-      { label: "Controles SGSI", href: "/dashboard/compliance", icon: IC(ListChecks) },
       { label: "Integraciones", href: "/dashboard/integrations", icon: IC(Plug) },
       { label: "Hardening", href: "/dashboard/hardening", icon: IC(Lock) },
       { label: "Informe SOC", href: "/dashboard/soc-report", icon: IC(Gauge) },
@@ -137,12 +117,10 @@ const navGroups: NavGroup[] = [
   },
   {
     id: "team",
-    label: "Equipo",
+    label: "Personas",
     items: [
-      { label: "Oficina", href: "/dashboard/oficina", icon: IC(Armchair) },
-      { label: "Carnalitos", href: "/dashboard/collaborators", icon: IC(UserCheck) },
+      { label: "Equipo", href: "/dashboard/collaborators", icon: IC(UserCheck) },
       { label: "Formación", href: TRAINING_PATH, icon: IC(GraduationCap) },
-      { label: "Usuarios", href: "/dashboard/users", icon: IC(Users), audience: "admin" },
       { label: "Postulaciones", href: "/dashboard/applications", icon: IC(BriefcaseBusiness), audience: "admin" },
     ],
   },
@@ -151,8 +129,7 @@ const navGroups: NavGroup[] = [
     label: "Control",
     items: [
       { label: "Reportes", href: "/dashboard/reports", icon: IC(FileBarChart2), audience: "admin" },
-      { label: "Auditoría", href: "/dashboard/audit", icon: IC(ScrollText), audience: "super_admin" },
-      { label: "Configuración", href: "/dashboard/settings", icon: IC(Settings), audience: "admin" },
+      { label: "Configuración", href: "/dashboard/settings", icon: IC(Settings) },
     ],
   },
 ];
@@ -200,10 +177,20 @@ export function Sidebar({ isOpen = false, isCollapsed = false, onClose }: Sideba
     return visibleMenuPath(nav, item.href, modo, groupLine);
   }
 
+  /** La opción con las rutas que abre. Si solo queda una pantalla, toma su nombre. */
+  function resolve(item: NavItem, groupLine?: Linea) {
+    const seccion = seccionDe(item.href);
+    if (!seccion) return visibleItem(item, groupLine) ? [{ ...item, paths: [item.href] }] : [];
+    const pantallas = nav ? pantallasVisibles(seccion, nav, modo, rutaDisponible) : [];
+    if (!pantallas.length) return [];
+    const [{ href, label }] = pantallas;
+    return [{ ...item, href, label: pantallas.length > 1 ? item.label : label, paths: pantallas.map(p => p.href) }];
+  }
+
   const groups = navGroups.map(group => ({
-    ...group, items: group.items.filter(item => visibleItem(item, group.line)),
+    ...group, items: group.items.flatMap(item => resolve(item, group.line)),
   })).filter(group => group.items.length > 0);
-  const showTraining = groups.some(group => group.items.some(item => item.href === TRAINING_PATH));
+  const showTraining = groups.some(group => group.items.some(item => item.paths.includes(TRAINING_PATH)));
   const { count } = usePendingApprovals(showTraining ? user : null, menus);
 
   return (
@@ -237,7 +224,7 @@ export function Sidebar({ isOpen = false, isCollapsed = false, onClose }: Sideba
         {menus.isError && <button type="button" className="button" onClick={() => menus.refetch()}>Reintentar menú</button>}
         {groups.map((group) => {
           const { items } = group;
-          const active = items.some(item => item.href === current);
+          const active = items.some(item => item.paths.includes(current));
           const override = overrides[group.id];
           // Al entrar por un enlace de Inicio o de la campana se revela el destino.
           const expanded = isCollapsed || (active && override?.path !== pathname) ||
@@ -260,34 +247,29 @@ export function Sidebar({ isOpen = false, isCollapsed = false, onClose }: Sideba
                 </button>
               )}
               <div className="sidebar-group-items" id={`staff-nav-${group.id}`} hidden={!expanded}>
-                {items.map((item, index) => {
+                {items.map((item) => {
                   const label = item.href === "/dashboard" && role === "collaborator" ? "Mi trabajo" : item.label;
-                  const pending = item.href === TRAINING_PATH ? count : null;
+                  const pending = item.paths.includes(TRAINING_PATH) ? count : null;
                   const accessibleLabel = pending
                     ? `${label}, ${pending === 1 ? "1 habilidad o certificación" : `${pending} habilidades y certificaciones`} por validar`
                     : label;
-                  const selected = current === item.href;
-                  const previous = items[index - 1]?.section;
+                  const selected = item.paths.includes(current);
                   return (
-                    <Fragment key={item.href}>
-                      {!isCollapsed && item.section && item.section !== previous &&
-                        <div className="sidebar-subtitle">{item.section}</div>}
-                      <Link
-                        onClick={onClose}
-                        aria-current={selected ? (pathname === item.href ? "page" : "location") : undefined}
-                        href={item.href}
-                        className={selected ? "nav-item nav-item-active" : "nav-item"}
-                        data-separate={!!previous && !item.section}
-                        aria-label={accessibleLabel}
-                        title={isCollapsed ? accessibleLabel : undefined}
-                      >
-                        <span className="nav-item-icon-wrap">{item.icon}</span>
-                        {!isCollapsed && <strong>{label}</strong>}
-                        {pending !== null && (
-                          <span className="badge badge-pending" aria-hidden="true">{pending}</span>
-                        )}
-                      </Link>
-                    </Fragment>
+                    <Link
+                      key={item.href}
+                      onClick={onClose}
+                      aria-current={selected ? (pathname === item.href ? "page" : "location") : undefined}
+                      href={item.href}
+                      className={selected ? "nav-item nav-item-active" : "nav-item"}
+                      aria-label={accessibleLabel}
+                      title={isCollapsed ? accessibleLabel : undefined}
+                    >
+                      <span className="nav-item-icon-wrap">{item.icon}</span>
+                      {!isCollapsed && <strong>{label}</strong>}
+                      {pending !== null && (
+                        <span className="badge badge-pending" aria-hidden="true">{pending}</span>
+                      )}
+                    </Link>
                   );
                 })}
               </div>
