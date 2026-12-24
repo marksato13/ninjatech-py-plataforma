@@ -11,6 +11,7 @@ from app.modules.clients.routers.sites import router as client_sites_router
 from app.modules.clients.routers.contacts import router as client_contacts_router
 from app.modules.clients.routers.client_services import router as client_services_router
 from app.modules.collaborators.routers.router import router as collaborators_router
+from app.modules.collection.routers.events import router as security_events_router
 from app.modules.collection.routers.router import router as collection_router
 from app.modules.devices.routers.router import router as devices_router
 from app.modules.devices.routers.connections import router as device_connections_router
@@ -152,6 +153,7 @@ _registrar(leads_router)
 _registrar(recruitment_router)
 _registrar(integrations_router)
 _registrar(collection_router)
+_registrar(security_events_router)
 _registrar(security_reviews_router)
 _registrar(support_tickets_router)
 _registrar(work_windows_router)

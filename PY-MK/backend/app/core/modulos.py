@@ -47,7 +47,7 @@ MODULOS: tuple[Modulo, ...] = (
     _m("work-windows", "Ventanas de trabajo", "work-windows", "work-windows"),
     _m("reviews", "Revisiones", "security-reviews", "security-reviews", "sec"),
     _m("devices", "Dispositivos", "devices", "devices device-configs device-connections", "sec"),
-    _m("integrations", "Integraciones", "integrations", "integrations collection", "sec"),
+    _m("integrations", "Integraciones", "integrations", "integrations collection security-events", "sec"),
     _m("risks", "Riesgos", "risks", "risks risk-scoring", "sec"),
     _m("hardening", "Hardening", "hardening", "hardening", "sec"),
     _m("vulnerabilities", "Vulnerabilidades", "vulnerabilities", "vulnerability-inventory", "sec"),

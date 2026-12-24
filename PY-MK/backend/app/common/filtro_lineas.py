@@ -99,6 +99,7 @@ POR_PADRE: dict[str, tuple[str, str]] = {
     "risk_assets": ("client_id", "clients"),
     "risks": ("client_id", "clients"),
     "risk_controls": ("risk_id", "risks"),
+    "security_events": ("client_id", "clients"),
     "security_reviews": ("client_id", "clients"),
     "review_attachments": ("review_id", "security_reviews"),
     "review_checklist_items": ("review_id", "security_reviews"),
@@ -109,7 +110,7 @@ POR_PADRE: dict[str, tuple[str, str]] = {
 # Sin línea propia y solo de seguridad: en un cliente compartido no los ve quien solo es Dev.
 _SEC = frozenset({
     "architecture_models", "audits", "client_control_status", "devices", "integrations", "reports", "risk_assets",
-    "risks", "security_reviews",
+    "risks", "security_events", "security_reviews",
 })
 
 # De una persona: se ven si se ve a la persona.

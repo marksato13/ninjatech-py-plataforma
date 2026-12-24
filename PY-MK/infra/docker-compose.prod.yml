@@ -131,6 +131,8 @@ services:
       # Capsulas encendidas. Vacio = ninguna. "telemetria" esta apagada
       # porque los conectores son simulados.
       CAPSULAS_ACTIVAS:            ${CAPSULAS_ACTIVAS:-}
+      # Dias que se guardan los eventos de seguridad. 0 = sin limite.
+      SECURITY_EVENT_RETENTION_DAYS: ${SECURITY_EVENT_RETENTION_DAYS:-90}
       # IS_PRODUCTION y APP_ENV son equivalentes: cualquiera de las dos
       # enciende settings.is_production (ver app/core/config.py).
       IS_PRODUCTION:               "true"
