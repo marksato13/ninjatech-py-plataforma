@@ -54,7 +54,8 @@ export function AccesoConsola({ consola, onChange }: { consola: IntegrationItem;
       <p className="muted-small">
         Se guarda cifrada y no se puede volver a ver. Usa una cuenta de solo lectura. Si cambias la dirección de la consola, se borra.
       </p>
-      <form className="entity-form" onSubmit={guardar}>
+      {/* La clave renueva el formulario: vaciado tras guardar, el navegador lo marcaba como incompleto. */}
+      <form className="entity-form" key={guardada ?? "sin"} onSubmit={guardar}>
         <label className="form-field">
           <span className="form-label">Usuario (opcional si usas una clave de API)</span>
           <input autoComplete="off" maxLength={120} value={usuario} onChange={(e) => setUsuario(e.target.value)} />
