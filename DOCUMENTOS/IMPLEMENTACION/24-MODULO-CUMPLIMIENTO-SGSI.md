@@ -185,7 +185,7 @@ De paso, `PUT /compliance/controls/{id}` ya no acepta como responsable a un usua
 | 07 Tickets | ✅ | Evidencia A.5.24 |
 | 18 Alertas | ✅ | Evidencia A.8.16 |
 | 23 Topología P3 | ✅ | [Análisis de configuraciones](23-MODULO-TOPOLOGIA.md) disponible. Fuente de la evidencia A.8.9 de 24-P2. |
-| 25 Riesgos | 🟡 | Registro disponible. La relación con controles para priorizar brechas depende de [25-P3](25-MODULO-RIESGOS.md). |
+| 25 Riesgos | 🟡 | Registro y vínculo con controles disponibles en [25-P3](25-MODULO-RIESGOS.md). Falta usarlos para priorizar brechas. |
 
 ---
 

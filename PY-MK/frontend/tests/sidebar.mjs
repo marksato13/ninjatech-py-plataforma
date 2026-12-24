@@ -29,7 +29,7 @@ function load(file, fixtures = {}, browser = {}) {
 const modes = load("lib/modo.ts");
 const access = load("lib/role-utils.ts");
 const staff = [
-  "", "/mis-tareas", "/mis-ordenes", "/leads", "/clients", "/soluciones", "/services", "/work-requests",
+  "", "/mis-tareas", "/mis-ordenes", "/leads", "/clients", "/soluciones", "/services", "/contenidos", "/work-requests",
   "/ideas", "/projects", "/work-orders", "/work-windows", "/support-tickets",
   "/panel-dev", "/sistemas", "/despliegues", "/ninja-dev",
   "/security-reviews", "/audits", "/risks", "/vulnerabilities", "/devices", "/catalog-devices", "/netdoctor", "/architecture",

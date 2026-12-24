@@ -42,6 +42,7 @@ const topbarTitles: Record<string, { title: string }> = {
   "/dashboard/mis-tareas":         { title: "Mis tareas" },
   "/dashboard/perfil":             { title: "Tu perfil" },
   "/dashboard/services":           { title: "Servicios" },
+  "/dashboard/contenidos":         { title: "Contenidos" },
   "/dashboard/projects":           { title: "Proyectos" },
   "/dashboard/users":              { title: "Usuarios" },
   "/dashboard/collaborators":      { title: "Carnalitos" },

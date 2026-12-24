@@ -97,6 +97,7 @@ OPCIONES: tuple[Opcion, ...] = (
     _staff("/dashboard/clients", "Clientes", "Comercial"),
     _staff("/dashboard/soluciones", "Soluciones", "Comercial", _ADMINS),
     _staff("/dashboard/services", "Servicios", "Comercial", _ADMINS),
+    _staff("/dashboard/contenidos", "Contenidos", "Comercial", _ADMINS),
     _staff("/dashboard/work-requests", "Solicitudes y cotizaciones", "Comercial", _ADMINS),
     _staff("/dashboard/ideas", "Ideas de proyecto", "Proyectos y trabajo", _ADMINS),
     _staff("/dashboard/projects", "Proyectos", "Proyectos y trabajo"),

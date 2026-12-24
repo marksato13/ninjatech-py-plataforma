@@ -23,11 +23,11 @@
 | Indicadores de Inicio | Para [34-P-04](IMPLEMENTACION/34-MODOS-NINJA-SEC-Y-NINJA-DEV.md), acordar qué se cuenta como vulnerabilidad y hasta cuándo es vigente. Luego cotejar el total con el detalle por cliente. Evaluar [Cloud e Infra](PLANIFICACION/LINEAS-CLOUD-INFRA.md) con las líneas existentes y permisos por línea. |
 | Costos y servicio | [35-P-04 y 35-P-07](IMPLEMENTACION/35-NINJA-DEV-OPERACION-Y-CLIENTES.md) requieren tarifas aprobadas para estimar costos y planes que definan horas, incidencias, cambios, tiempos de respuesta y excedentes para ofrecer mantenimiento. |
 | Compatibilidad y auditoría | Acordar el tratamiento del [rol técnico](IMPLEMENTACION/10-MODULO-COLABORADORES.md) y los [catálogos globales](IMPLEMENTACION/20-MODULO-CONFIGURACION.md) antes de modificar contratos o datos. Definir el alcance del registro de IP y navegador y la verificación del sello de integridad en [16-P-06 y 16-P-05](IMPLEMENTACION/16-MODULO-AUDITORIA.md). |
-| Contenidos de la web pública | Para [20-P-12](IMPLEMENTACION/20-MODULO-CONFIGURACION.md), decidir quién edita y quién aprueba. Se agrupan las pantallas que ya existen; un CMS aparte solo se evalúa si después queda una necesidad sin cubrir. |
+| Contenidos de la web pública | Para [20-P-12](IMPLEMENTACION/20-MODULO-CONFIGURACION.md), falta el borrador, la vista previa y la aprobación. Edita el administrador y aprueba el superadministrador. La sección Contenidos ya agrupa los editores que existen. |
 
 ## 3. Completar las primeras fases
 
-1. Completar el tratamiento de riesgos y su vínculo con controles en [25-P3](IMPLEMENTACION/25-MODULO-RIESGOS.md). El registro, los catálogos y el mapa de calor (25-P1 y 25-P2) están cerrados.
+1. En [25-P3](IMPLEMENTACION/25-MODULO-RIESGOS.md) queda un punto de seis: acordar cuánto reduce cada control el riesgo residual. El plan de tratamiento, el vínculo con controles y la aceptación están hechos.
 2. En [Integraciones](IMPLEMENTACION/30-MODULO-INTEGRACIONES-OPENSOURCE.md), completar el esquema común con datos simulados antes de normalizar y correlacionar eventos.
 3. Mantener [28-P3](IMPLEMENTACION/28-MODULO-NETDOCTOR.md) y `30-P6` bloqueados por sus puertas de seguridad. El tablero no autoriza acciones sobre infraestructura de clientes.
 
