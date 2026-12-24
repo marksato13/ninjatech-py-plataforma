@@ -129,6 +129,12 @@ respaldar_adjuntos() {
     # Va aparte de la base: si esto falla, el respaldo de la base ya esta hecho.
     [ -d "$ADJUNTOS" ] || { registro "sin carpeta de adjuntos: nada que copiar"; return 0; }
 
+    # Una retencion invalida no debe borrar las copias que ya existen.
+    if ! [ "$RETENCION_ADJUNTOS" -gt 0 ] 2>/dev/null; then
+        fallo "RESPALDO_RETENCION_ADJUNTOS debe ser un entero positivo"
+        return 1
+    fi
+
     _cuantos=$(find "$ADJUNTOS" -type f | wc -l)
     if [ "$_cuantos" -eq 0 ]; then
         registro "todavia no hay adjuntos"
@@ -153,19 +159,34 @@ respaldar_adjuntos() {
 
     # Se lee entera y se cuenta. Pueden ser mas si alguien subio un archivo mientras
     # tanto, nunca menos.
-    _dentro=$(tar -tzf "$_copia.parcial" 2>/dev/null | grep -vc '/$' || true)
+    # Capturar primero el estado de tar: un listado parcial tambien puede tener
+    # tantas entradas como el recuento inicial.
+    if ! _entradas=$(tar -tzf "$_copia.parcial" 2>/dev/null); then
+        rm -f "$_copia.parcial"
+        fallo "no se pudo leer la copia de adjuntos"
+        return 1
+    fi
+    _dentro=$(printf '%s\n' "$_entradas" | awk 'NF && !/\/$/ { n++ } END { print n+0 }')
+    unset _entradas
     if ! gzip -t "$_copia.parcial" 2>/dev/null || [ "$_dentro" -lt "$_cuantos" ]; then
         rm -f "$_copia.parcial"
         fallo "la copia de adjuntos no esta completa: $_dentro de $_cuantos"
         return 1
     fi
-    mv "$_copia.parcial" "$_copia"
+    if [ -d "$_copia" ] || ! mv "$_copia.parcial" "$_copia"; then
+        rm -f "$_copia.parcial"
+        fallo "no se pudo guardar la copia de adjuntos"
+        return 1
+    fi
     registro "OK: $_copia ($_dentro archivos)"
 
     # El nombre lleva la fecha: el orden alfabetico es el de antiguedad.
-    ls -1 "$DESTINO"/ninjasec-adjuntos-*.tar.gz | sort -r | tail -n "+$((RETENCION_ADJUNTOS + 1))" | while read -r _vieja; do
-        rm -f "$_vieja"
-        registro "borrada la copia antigua $(basename "$_vieja")"
+    ls -1 "$DESTINO"/ninjasec-adjuntos-*.tar.gz | sort -r | awk -v conservar="$RETENCION_ADJUNTOS" 'NR > conservar' | while read -r _vieja; do
+        if rm -f "$_vieja"; then
+            registro "borrada la copia antigua $(basename "$_vieja")"
+        else
+            fallo "no se pudo borrar la copia antigua $(basename "$_vieja")"
+        fi
     done
     return 0
 }

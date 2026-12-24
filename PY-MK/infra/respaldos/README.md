@@ -68,7 +68,9 @@ no sirve y hay que saberlo antes de necesitarlo**, no después.
 
 ### Adjuntos
 
-Cada ciclo guarda además `ninjasec-adjuntos-AAAAMMDD-HHMMSS.tar.gz` con los archivos subidos. Usa la copia más cercana en hora a la de la base: juntas forman un estado coherente. Si el disco quedaría por debajo del mínimo, la copia no se hace y el registro lo dice.
+Cada ciclo intenta guardar además `ninjasec-adjuntos-AAAAMMDD-HHMMSS.tar.gz` con los archivos subidos. Usa la copia más cercana en hora a la de la base y comprueba las referencias tras restaurar. Las dos copias se toman en momentos distintos.
+
+`RESPALDO_RETENCION_ADJUNTOS` debe ser un entero positivo. Si la retención no es válida o falta espacio, se omite la copia de adjuntos y se registra el error. El script solo informa `OK` y aplica la retención después de verificar el contenido y renombrar el archivo parcial. Comprueba por separado el resultado de la base y el de los adjuntos.
 
 ```bash
 # En una carpeta nueva. Compara el número de archivos con el del registro.
