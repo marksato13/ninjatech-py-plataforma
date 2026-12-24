@@ -2,7 +2,7 @@
 
 <!-- Generado por PY-MK/backend/scripts/matriz_de_acceso.py. No editar a mano. -->
 
-**484 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
+**485 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
 
 ## Cómo leerla
 
@@ -37,6 +37,7 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 - `GET /api/v1/services/homepage/media/{service_id}/{slot}`
 - `GET /api/v1/skills/`
 - `GET /health`
+- `GET /health/ready`
 - `POST /api/v1/auth/google`
 - `POST /api/v1/auth/login`
 - `POST /api/v1/auth/logout`
@@ -247,7 +248,7 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | POST | `/api/v1/project-docs/{doc_id}/verify` | ✅ | — | — | — | — |
 | GET | `/api/v1/project-docs/{doc_id}/versions` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/project-docs/{doc_id}/versions/{version}/restore` | ✅ | ✅ | — | — | — |
-| GET | `/api/v1/project-members` | ✅ | ✅ | — | — | — |
+| GET | `/api/v1/project-members` | ✅ | ✅ | ✅ | — | — |
 | POST | `/api/v1/project-members` | ✅ | ✅ | — | — | — |
 | DELETE | `/api/v1/project-members/{member_id}` | ✅ | ✅ | — | — | — |
 | GET | `/api/v1/project-recommendations` | ✅ | ✅ | — | — | — |
@@ -680,3 +681,4 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | GET | `/api/v1/services/` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | GET | `/api/v1/users/` | ✅ | ✅ | — | — | — |
 | GET | `/health` | 🌐 | 🌐 | 🌐 | 🌐 | 🌐 |
+| GET | `/health/ready` | 🌐 | 🌐 | 🌐 | 🌐 | 🌐 |

@@ -29,8 +29,8 @@ CLAVE = "clave-aud-2412"
 @pytest.fixture
 def e(http_client, db, seed_data):
     marca = uuid4().hex[:8]  # la base de pruebas es una para toda la sesión
-    org = Organization(name="Org aud", slug=f"org-{marca}")
-    otra = Organization(name="Otra aud", slug=f"otra-{marca}")
+    org = Organization(name=f"Org {marca}", slug=f"org-{marca}")
+    otra = Organization(name=f"Otra {marca}", slug=f"otra-{marca}")
     db.add_all([org, otra])
     db.flush()
 
