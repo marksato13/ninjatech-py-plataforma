@@ -257,7 +257,7 @@ def test_leyenda_7_entra_ya_como_proyecto(db, org, catalogo):
     assert proyecto.organization_id == org.id
     sembrar_cartera(db, org.id)
     links = db.scalars(select(ProjectRepository).where(ProjectRepository.organization_id == org.id)).all()
-    assert [(r.project_id, r.url) for r in links] == [(proyecto.id, "https://github.com/marksato13/leyenda-7")]
+    assert [(r.project_id, r.url) for r in links] == [(proyecto.id, "https://github.com/marksato13/ninjadev-juego-leyenda-7")]
     # Una edición posterior es una decisión del equipo.
     links[0].url = "https://github.com/ejemplo/otro"
     db.commit()

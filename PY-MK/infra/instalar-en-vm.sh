@@ -24,7 +24,7 @@
 
 set -euo pipefail
 
-REPO="${NINJASEC_REPO:-git@github.com:marksato13/py-00.git}"
+REPO="${NINJASEC_REPO:-git@github.com:marksato13/ninjatech-py-plataforma.git}"
 DESTINO="${NINJASEC_DESTINO:-/opt/ninjasec}"
 RAMA="${NINJASEC_RAMA:-main}"
 
@@ -129,7 +129,7 @@ EOF
         printf '\033[33m%s\033[0m\n' "$(cat "$clave.pub")"
         echo
         echo "  Y pegala en:"
-        echo "    https://github.com/marksato13/py-00/settings/keys/new"
+        echo "    https://github.com/marksato13/ninjatech-py-plataforma/settings/keys/new"
         echo
         gris "  Titulo: 'VM de produccion'. NO marques 'Allow write access'."
         gris "  Esta maquina solo necesita leer."

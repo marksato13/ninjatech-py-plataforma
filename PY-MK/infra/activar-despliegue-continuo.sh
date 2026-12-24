@@ -24,7 +24,7 @@ set -euo pipefail
 # El repositorio es publico: se clona por HTTPS y no hace falta ninguna clave.
 # Si algun dia vuelve a ser privado, pasa NINJASEC_REPO=git@github.com:... y el
 # paso 1 prepara una clave de despliegue de solo lectura.
-REPO="${NINJASEC_REPO:-https://github.com/marksato13/py-00.git}"
+REPO="${NINJASEC_REPO:-https://github.com/marksato13/ninjatech-py-plataforma.git}"
 DESTINO="${NINJASEC_DESTINO:-/opt/ninjasec}"
 RAMA="${NINJASEC_RAMA:-main}"
 CLAVE="/root/.ssh/ninjasec_deploy"

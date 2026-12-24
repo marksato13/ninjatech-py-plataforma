@@ -1,14 +1,25 @@
 services:
+  # Se elimina incluso cuando Compose activa todos los perfiles.
+  respaldos: !reset null
+
   caddy:
-    container_name: ninjasec-staging-caddy
+    container_name: !reset null
+    pull_policy: never
     ports: !override
       - target: 443
-        published: "443"
-        host_ip: ${STAGING_BIND_ADDRESS:?STAGING_BIND_ADDRESS requerido}
+        published: "${STAGING_HTTPS_PORT:-443}"
+        host_ip: 127.0.0.1
         protocol: tcp
-    volumes:
-      - ./Caddyfile.staging:/etc/caddy/Caddyfile:ro
-    environment:
+    volumes: !override
+      - type: bind
+        source: ./Caddyfile.staging
+        target: /etc/caddy/Caddyfile
+        read_only: true
+        bind:
+          create_host_path: false
+      - caddy_data:/data
+      - caddy_config:/config
+    environment: !override
       DOMAIN: ${STAGING_HOSTNAME:?STAGING_HOSTNAME requerido}
       ACME_EMAIL: ""
     healthcheck:
@@ -19,28 +30,40 @@ services:
       start_period: 10s
 
   postgres:
-    container_name: ninjasec-staging-postgres
+    container_name: !reset null
+    pull_policy: never
     ports: !reset []
-    volumes:
-      - type: bind
-        source: ${STAGING_BACKUP_PATH:?STAGING_BACKUP_PATH requerido}
-        target: /backups
+    volumes: !override
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "${POSTGRES_USER}", "-d", "${POSTGRES_DB}"]
 
   backend:
-    container_name: ninjasec-staging-backend
-    environment:
+    container_name: !reset null
+    build: !reset null
+    image: ${STAGING_BACKEND_IMAGE:?STAGING_BACKEND_IMAGE requerida por digest}
+    pull_policy: never
+    ports: !reset []
+    volumes: !override
+      - uploads_data:/data/uploads
+    environment: !override
       APP_ENV: production
+      IS_PRODUCTION: "true"
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?requerido}:${POSTGRES_PASSWORD:?requerido}@postgres:5432/${POSTGRES_DB:?requerido}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?requerido}
+      STORAGE_PATH: /data/uploads
       SEED_ON_STARTUP: "false"
+      SEED_PASSWORD: ""
+      HOMEPAGE_ORGANIZATION_ID: "0"
+      CAPSULAS_ACTIVAS: ""
       CORS_ORIGINS: ${STAGING_CORS_ORIGINS:?STAGING_CORS_ORIGINS requerido}
-      # Recuperación opcional. Origen fijo y transporte del propio entorno.
-      RECOVERY_ORIGIN: "${STAGING_RECOVERY_ORIGIN:-}"
-      SMTP_HOST: "${STAGING_SMTP_HOST:-}"
-      SMTP_PORT: "${STAGING_SMTP_PORT:-587}"
-      SMTP_FROM: "${STAGING_SMTP_FROM:-}"
-      SMTP_USER: "${STAGING_SMTP_USER:-}"
-      SMTP_PASSWORD: "${STAGING_SMTP_PASSWORD:-}"
-      SMTP_USE_TLS: "${STAGING_SMTP_USE_TLS:-true}"
-      SMTP_USE_SSL: "${STAGING_SMTP_USE_SSL:-false}"
+      RECOVERY_ORIGIN: ""
+      SMTP_HOST: ""
+      SMTP_FROM: ""
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+      GITHUB_APP_ID: ""
+      GITHUB_APP_PRIVATE_KEY_PATH: ""
       REDIS_URL: ""
       GOOGLE_CLIENT_ID: ""
       ABUSEIPDB_API_KEY: ""
@@ -48,20 +71,23 @@ services:
       GREYNOISE_API_KEY: ""
 
   frontend:
-    container_name: ninjasec-staging-frontend
-    environment:
+    container_name: !reset null
+    build: !reset null
+    image: ${STAGING_FRONTEND_IMAGE:?STAGING_FRONTEND_IMAGE requerida por digest}
+    pull_policy: never
+    ports: !reset []
+    volumes: !reset []
+    environment: !override
       NODE_ENV: production
+      BACKEND_INTERNAL_URL: http://backend:8024
 
-networks:
+networks: !override
   ninjasec-net:
-    name: ninjasec-staging-net
+    driver: bridge
+    internal: true
 
-volumes:
+volumes: !override
   postgres_data:
-    name: ninjasec-staging-postgres-data
   uploads_data:
-    name: ninjasec-staging-uploads-data
   caddy_data:
-    name: ninjasec-staging-caddy-data
   caddy_config:
-    name: ninjasec-staging-caddy-config

@@ -12,7 +12,7 @@ capturas, ni en issues.
    [`PY-MK/CLAUDE.md`](PY-MK/CLAUDE.md) para la arquitectura y las convenciones.
 3. Acuerda la tarea con el mantenedor antes de escribir código, y comprueba que
    no haya ya un PR abierto para lo mismo:
-   `gh pr list --repo marksato13/ninjasec-platform`.
+   `gh pr list --repo marksato13/ninjatech-py-plataforma`.
 
 ## Entorno local
 

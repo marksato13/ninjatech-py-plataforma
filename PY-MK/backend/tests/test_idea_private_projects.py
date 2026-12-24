@@ -133,7 +133,7 @@ def test_leyenda_uses_project_line_for_github_progress(db, http_client, monkeypa
     headers = e.h["sup"]
 
     def read(owner, repo):
-        assert (owner, repo) == ("marksato13", "leyenda-7")
+        assert (owner, repo) == ("marksato13", "ninjadev-juego-leyenda-7")
         return None, [github_sync.Hito("Desarrollo", 16, 5)]
 
     monkeypatch.setattr(github_sync, "leer_repo", read)

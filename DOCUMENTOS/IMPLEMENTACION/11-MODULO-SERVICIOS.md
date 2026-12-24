@@ -214,6 +214,8 @@ Expected substring: not "/solucion"
 
 ## ~~11-P-09~~ · Páginas públicas interiores sobre la portada
 
+- [x] 22/12/2026. Kage añadió tres pruebas de navegación táctil a 390 × 844 en `qa/e2e/publico/paginas.spec.ts`. Al tocar cada enlace de Servicios se comprueban el ancla de Proyectos, el título completo bajo la cabecera y el ancho de ambas páginas. TypeScript de QA terminó con código 0 y Playwright enumeró los tres casos. La comprobación en producción sigue pendiente porque el proceso local no arrancó (`spawn EPERM`).
+
 - [x] 16/12/2026. Servicios conserva sus tres áreas y enlaza solo a secciones de Proyectos con casos visibles. Antes faltaba el destino de /proyectos#ciberseguridad. Kage comparó los enlaces y las secciones en los árboles JSX con componentes secundarios simulados. Coincidieron en los cuatro casos (5, 0, 1 y 6 proyectos). Regresión en qa/e2e/publico/paginas.spec.ts, «cada enlace de trabajos». TypeScript de QA devolvió qa_tsc=0 y Playwright listó Total: 1 test in 1 file.
 
 - [x] Armazón común `PublicSite` con la cabecera y el pie de la portada. El enlace de la página actual lleva `aria-current`. En `/contacto` la cabecera omite «Agenda una reunión».
