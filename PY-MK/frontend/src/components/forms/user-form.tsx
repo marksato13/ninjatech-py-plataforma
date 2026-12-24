@@ -90,10 +90,18 @@ export function UserForm({ onCreated }: UserFormProps) {
 
   return (
     <form className="entity-form" onSubmit={handleSubmit(onSubmit)}>
-      <input placeholder="Nombre completo" {...register("fullName")} required />
-      <input placeholder="Correo" type="email" {...register("email")} required />
-      <input placeholder="Contraseña temporal" type="password" {...register("password")} required />
-      <select aria-label="Cargo" {...register("jobTitle")}>
+      <label className="form-field">Nombre completo
+        <input {...register("fullName")} required aria-invalid={!!errors.fullName} />
+      </label>
+      <label className="form-field">Correo
+        <input type="email" {...register("email")} required aria-invalid={!!errors.email} />
+      </label>
+      <label className="form-field">Contraseña temporal
+        <input type="password" autoComplete="new-password" {...register("password")} required aria-invalid={!!errors.password} />
+        <span className="form-hint">Mínimo 8 caracteres. La persona la cambiará al entrar.</span>
+      </label>
+      <label className="form-field">Cargo (opcional)
+      <select {...register("jobTitle")}>
         <option value="">Selecciona un cargo</option>
         {JOB_TITLE_OPTIONS.map((option) => (
           <option key={option} value={option}>
@@ -101,25 +109,34 @@ export function UserForm({ onCreated }: UserFormProps) {
           </option>
         ))}
       </select>
-      {jobTitleValue === "Otro" ? <input placeholder="Especifica el cargo" {...register("customJobTitle")} /> : null}
-      <select aria-label="Rol" {...register("role")}>
+      </label>
+      {jobTitleValue === "Otro" ? (
+        <label className="form-field">Especifica el cargo
+          <input {...register("customJobTitle")} aria-invalid={!!errors.customJobTitle} />
+        </label>
+      ) : null}
+      <label className="form-field">Rol
+      <select {...register("role")}>
         {esSuperAdmin ? <option value="admin">Admin</option> : null}
         <option value="collaborator">Carnalito</option>
         <option value="client">Cliente</option>
         {esSuperAdmin ? <option value="partner">Aliado externo</option> : null}
       </select>
+      </label>
       {!esSuperAdmin && rol === "collaborator" ? <p className="muted-small">Quedará en tus líneas.</p> : null}
       {rol === "client" ? (
         <>
-          <select aria-label="Empresa" {...register("clientId")} aria-invalid={!!errors.clientId}>
-            <option value="">{empresas.isPending ? "Cargando empresas…" : "Empresa del cliente"}</option>
+          <label className="form-field">Empresa
+          <select {...register("clientId")} aria-invalid={!!errors.clientId}>
+            <option value="">{empresas.isPending ? "Cargando empresas…" : "Elige la empresa"}</option>
             {(empresas.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.company_name}</option>)}
           </select>
+          </label>
           {empresas.isError ? <p className="form-error" role="alert">No se pudieron cargar las empresas.</p> : null}
           {empresas.data?.length === 0 ? <p className="muted-small">Registra primero la empresa en Clientes.</p> : null}
         </>
       ) : null}
-      {firstError ? <p className="form-error">{firstError}</p> : null}
+      {firstError ? <p className="form-error" role="alert">{firstError}</p> : null}
       <button className="button button-primary" type="submit" disabled={isSubmitting}>
         {isSubmitting ? "Guardando..." : "Crear usuario"}
       </button>

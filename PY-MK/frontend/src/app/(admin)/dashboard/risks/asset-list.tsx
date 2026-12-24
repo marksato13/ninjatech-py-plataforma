@@ -11,7 +11,7 @@ import { deleteRiskAsset, type RiskAsset } from "@/lib/api";
 import { confirmDelete, notifyError, notifySuccess } from "@/lib/alerts";
 import { ASSET_TYPES } from "./asset-dialog";
 
-const COLUMNS = "grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] max-[720px]:!grid-cols-1";
+const COLUMNS = "!grid-cols-[minmax(0,2fr)_minmax(0,1fr)_80px_112px] max-[720px]:!grid-cols-1";
 
 type Props = {
   assets: RiskAsset[];
@@ -47,7 +47,7 @@ export function AssetList({ assets, clientName, risksOf, onEdit }: Props) {
     return <EmptyState icon={Server} title="Aún no hay activos" description="Registra lo que hay que proteger. Cada riesgo parte de un activo." />;
   }
   return (
-    <div className="table-like">
+    <div className="table-like mt-4">
       <div className={`table-row table-head max-[720px]:!hidden ${COLUMNS}`}>
         <span>Activo</span><span>Tipo</span><span>Valor</span><span>Acciones</span>
       </div>
