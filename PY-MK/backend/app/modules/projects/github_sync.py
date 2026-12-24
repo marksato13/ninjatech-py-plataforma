@@ -33,6 +33,19 @@ API = "https://api.github.com"
 _URL = re.compile(r"^https://github\.com/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))/([A-Za-z0-9._-]{1,100}?)(?:\.git)?/?$", re.ASCII | re.IGNORECASE)
 _MANIFIESTO_MAX = 256 * 1024
 
+# Renombres de GitHub en la cuenta del equipo, de nombre anterior a vigente.
+# Solo repositorios públicos: este archivo también lo es.
+_OWNER = "marksato13"
+_RENAMED = {
+    "ninjasec-platform": "ninjatech-py-plataforma",
+    "py-00": "ninjatech-py-plataforma",
+    "leyenda-7": "ninjadev-juego-leyenda-7",
+    "ninjasec-programacion-produccion": "ninjadev-py-programacion-produccion",
+    "ninjasec-prototipo-ts": "ninjatech-py-plataforma-prototipo-ts",
+    "jur-automatizacion-bim": "ninjaauto-py-bim-jur",
+}
+_CURRENT = frozenset(_RENAMED.values())
+
 
 class SinConfigurar(Exception):
     """El servidor no tiene la GitHub App configurada."""
@@ -89,10 +102,12 @@ def repo_de(url: str) -> tuple[str, str] | None:
     m = _URL.match((url or "").strip())
     if not m or m[2] in (".", ".."):
         return None
-    # Renombre verificado de GitHub 1470764279. Resolver antes de pedir la
-    # instalación, sin seguir redirecciones ni cambiar repositorios homónimos.
-    if m[1].lower() == "marksato13" and m[2].lower() in {"ninjasec-platform", "py-00"}:
-        return "marksato13", "py-00"
+    # Resolver antes de pedir la instalación, sin seguir redirecciones ni
+    # cambiar repositorios homónimos de otras cuentas.
+    if m[1].lower() == _OWNER:
+        name = _RENAMED.get(m[2].lower(), m[2].lower())
+        if name in _CURRENT:
+            return _OWNER, name
     return m[1], m[2]
 
 
