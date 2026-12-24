@@ -2,7 +2,7 @@
 
 > [Plan y alcance](../PLANIFICACION/30-MODULO-INTEGRACIONES-OPENSOURCE.md) · Creado el 2026-08-05 · Revisado el 2026-12-24.
 
-**P1, P2 y P3 parciales.** A P1 le faltan un conector real y el cifrado de credenciales. A P2, el mapeo de severidad de Wazuh y los gráficos. P4 cubre la reputación de IP. Las integraciones, el informe SOC y la puntuación por host dependen de la [cápsula de telemetría](../../PY-MK/backend/app/core/features.py). Los conectores simulados generan ejemplos. El [informe](../../PY-MK/frontend/src/app/%28admin%29/dashboard/soc-report/page.tsx) advierte que esos resultados no deben entregarse al cliente. P6 sigue sujeta a la puerta de seguridad.
+**P1, P2 y P3 parciales.** A P1 le faltan un conector real y el cifrado de credenciales. A P2 le falta comprobarse con eventos reales. P4 cubre la reputación de IP. Las integraciones, el informe SOC y la puntuación por host dependen de la [cápsula de telemetría](../../PY-MK/backend/app/core/features.py). Los conectores simulados generan ejemplos. El [informe](../../PY-MK/frontend/src/app/%28admin%29/dashboard/soc-report/page.tsx) advierte que esos resultados no deben entregarse al cliente. P6 sigue sujeta a la puerta de seguridad.
 
 ---
 
@@ -45,11 +45,11 @@ La [vista de integraciones](../../PY-MK/frontend/src/app/%28admin%29/dashboard/i
 
 | # | Requisito | Estado |
 |---|-----------|--------|
-| 10 | Mapeo de severidad Wazuh → escala propia | ⏳ |
+| 10 | Mapeo de severidad Wazuh → escala propia | ✅ Según la [guía oficial de migración](https://github.com/wazuh/wazuh/blob/main/docs/guide/migration/rules-4x-to-5x.md): 0–3 info, 4–6 baja, 7–9 media, 10–13 alta, 14–16 crítica |
 | 11 | Correlación evento → `device_id` por IP o hostname | ✅ |
 | 12 | Correlación evento → cliente | ✅ |
-| 13 | Dashboard de eventos con series temporales | ⏳ |
-| 14 | Top N reglas disparadas | ⏳ |
+| 13 | Dashboard de eventos con series temporales | ✅ `GET /security-events/summary`, por día de Lima, hasta 90 días |
+| 14 | Top N reglas disparadas | ✅ Las cinco más repetidas, con los mismos filtros |
 
 ## 🟡 P3 — Informe ejecutivo ("SOC as a report") — parcial (issue #63)
 
