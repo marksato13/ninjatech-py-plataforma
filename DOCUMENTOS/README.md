@@ -17,4 +17,4 @@
 
 Ubica el ID del pendiente en la ficha de implementación. Contrasta los requisitos del plan y el código de la rama. Al entregar, documenta las pruebas y las limitaciones. Luego [actualiza el tablero](IMPLEMENTACION/00-BACKLOG-GLOBAL.md#actualizar-el-tablero).
 
-Las [correcciones puntuales](FIX/) y el [histórico](HISTORICO/) sirven de referencia. Para operación usa las fichas activas y el procedimiento vigente. La documentación comercial y financiera pertenece al repositorio privado de empresa. La política de trabajo se mantiene en [el workspace](https://github.com/marksato13/ninjasec-dev-workspace).
+Las correcciones puntuales y los planes antiguos se retiraron el 24/12/2026: están en el historial de Git. Para operación usa las fichas activas y el procedimiento vigente. La documentación comercial y financiera pertenece al repositorio privado de empresa. La política de trabajo se mantiene en [el workspace](https://github.com/marksato13/ninjaauto-workspace).

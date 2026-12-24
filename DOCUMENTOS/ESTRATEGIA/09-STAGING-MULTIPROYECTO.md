@@ -2,7 +2,7 @@
 
 > Creado: 2026-09-27 · Documento de decisión + runbook. No requiere cambios de código.
 > Continúa y **corrige** a [`../FLUJOS/DESPLIEGUE-PRODUCCION.md`](../FLUJOS/DESPLIEGUE-PRODUCCION.md) (issue #87).
-> Reemplaza el dimensionamiento y la topología de [`../HISTORICO/PLAN-DEPLOY-2026-05-22.md`](../HISTORICO/PLAN-DEPLOY-2026-05-22.md) (ver §2.2).
+> Reemplaza el dimensionamiento y la topología de el plan de despliegue del 22/05/2026, ya retirado (ver §2.2).
 > **Decisión 2026-09-27: red plana, sin VLANs.** Ver §3.0.
 
 ---
@@ -36,14 +36,14 @@ viejo. Consecuencia: **12 GB no sostienen dos proyectos con prod + staging + ent
 PR + compilación**. En la fase B hay que recortar alcance; en la fase A no, porque el
 hipervisor da más margen.
 
-### 2.2 `HISTORICO/PLAN-DEPLOY-2026-05-22.md` — vigente en la topología, obsoleto en el resto
+### 2.2 Plan de despliegue del 22/05/2026 — retirado
 
 Ese plan (2026-05-22) describe una topología segmentada en VLANs con pfSense. **No se va a
 usar para el staging**: se ha decidido montarlo sobre red plana (§3.0).
 
 Lo que quedó viejo:
 
-| Punto | En `PLAN-DEPLOY.md` | Ahora |
+| Punto | En el plan de mayo | Ahora |
 |---|---|---|
 | Red | VLAN20 DMZ + VLAN30 DC con pfSense | **Red plana, sin VLANs** |
 | VMs | Dos (`ninjasec-web` y `ninjasec-db`) | **Una sola** (§3.2) |
@@ -52,7 +52,7 @@ Lo que quedó viejo:
 | Alcance | Un solo proyecto | **Multiproyecto + entornos por PR** |
 | DNS | DuckDNS | **Dominio en Cloudflare** (§3.5) |
 
-`PLAN-DEPLOY.md` sigue siendo válido como referencia si algún día se retoma la
+El plan de mayo queda en el historial de Git como referencia si algún día se retoma la
 segmentación — ver §3.0.
 
 ---
@@ -85,7 +85,7 @@ añadiría una VM que mantener a cambio de nada.
 | Servicios expuestos sin querer | `ufw` en la VM: solo 22 desde la red local, nada más de entrada |
 | Superficie hacia Internet | Cloudflare Tunnel: conexión saliente, **cero puertos de entrada** |
 
-> Si más adelante se retoma la segmentación, `HISTORICO/PLAN-DEPLOY-2026-05-22.md` conserva la topología
+> Si más adelante se retoma la segmentación, el plan de mayo, en el historial de Git, conserva la topología
 > completa de vSwitches, Port Groups y reglas de pfSense.
 
 ### 3.1 Punto de partida
@@ -513,7 +513,7 @@ los runners ARM gratuitos de GitHub solo aplican a repositorios públicos y este
 | ¿Se crea la rama `develop`? | Flujo de 3 niveles | Necesaria para `main`→prod, `develop`→staging |
 | ¿Runner self-hosted o SSH entrante? | Workflow de despliegue | **Self-hosted**: no expone el 22 y sirve igual en la fase B |
 | ¿Capacidad libre en el host ESXi? | §3.2 | Verificar antes de crear la VM; si no llega, 12 GB y sin entornos por PR |
-| ¿Se retoma la segmentación en VLANs más adelante? | §3.0 | Hoy no. `HISTORICO/PLAN-DEPLOY-2026-05-22.md` conserva la topología si se decide volver |
+| ¿Se retoma la segmentación en VLANs más adelante? | §3.0 | Hoy no. el plan de mayo, en el historial de Git, conserva la topología si se decide volver |
 
 ---
 

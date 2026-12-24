@@ -67,7 +67,7 @@ cliente.
 | `repository_url` | Opcional; no se muestra al cliente salvo que sea suyo |
 | `status` | `en_construccion` · `en_produccion` · `en_mantenimiento` · `retirado` |
 | `warranty_until` | Fecha fin de garantía; la plataforma avisa 30 días antes |
-| `support_plan` | `ninguno` · `basico` · `profesional` · `a_medida` (sin precios: viven en `ninjasec-empresa`) |
+| `support_plan` | `ninguno` · `basico` · `profesional` · `a_medida` (sin precios: viven en `ninjatech-empresa`) |
 | `origin_project_id` | El proyecto que lo construyó |
 
 **Entornos** (tabla hija `client_system_environments`): `kind`
@@ -167,7 +167,7 @@ documentos que ya existe**.
 
 - Plantillas Markdown con campos (`{{cliente}}`, `{{proyecto}}`,
   `{{hitos}}`, `{{casos_uat}}`…). Las versiones con texto comercial viven en
-  `ninjasec-empresa/PLANTILLAS`; en el repo público solo plantillas genéricas.
+  `ninjatech-empresa/PLANTILLAS`; en el repo público solo plantillas genéricas.
 - Generar crea un `project_doc` en **borrador** e interno. El equipo lo
   revisa, lo publica y el cliente lo aprueba con C1.
 - Nada se envía solo: publicar es una acción del admin.
