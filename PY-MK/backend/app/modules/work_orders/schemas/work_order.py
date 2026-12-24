@@ -8,14 +8,14 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.modules.client_systems.router import _sin_secretos
+from app.common.texto_sin_claves import sin_secretos
 
 
 class _Limpio(BaseModel):
     @field_validator("title", "description", "note", check_fields=False)
     @classmethod
     def _sin_claves(cls, v: str | None) -> str | None:
-        return _sin_secretos(v)
+        return sin_secretos(v)
 
 
 class WorkRequestIn(_Limpio):

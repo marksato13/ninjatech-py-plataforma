@@ -26,9 +26,9 @@ from app.db.models.enums import RoleCode
 from app.db.models.project import Project
 from app.db.models.project_evidence import ProjectEvidence
 from app.db.models.requirement_version import RequirementItem, RequirementVersion
-from app.modules.acceptance.router import _proyecto
+from app.common.acceso_proyecto import proyecto_visible
 from app.modules.audit.services.audit_service import AuditService
-from app.modules.client_systems.router import _sin_secretos
+from app.common.texto_sin_claves import sin_secretos
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -54,12 +54,12 @@ class EvidenciaIn(BaseModel):
     @field_validator("title", "tool", "requirement_code")
     @classmethod
     def _limpio(cls, v: str | None) -> str | None:
-        return _sin_secretos(v)
+        return sin_secretos(v)
 
     @field_validator("url")
     @classmethod
     def _url(cls, v: str) -> str:
-        v = _sin_secretos(v) or ""
+        v = sin_secretos(v) or ""
         try:
             p = urlsplit(v)
             parametros = parse_qsl(p.query, keep_blank_values=True)
@@ -141,7 +141,7 @@ def _comprobar(db: Session, user: CurrentUser, p: Project, payload: EvidenciaIn)
 
 
 def _evidencia(db: Session, user: CurrentUser, project_id: int, ev_id: int) -> tuple[ProjectEvidence, Project]:
-    p = _proyecto(db, user, project_id)
+    p = proyecto_visible(db, user, project_id)
     if not _equipo(user):
         raise _PROHIBIDO
     ev = db.scalar(select(ProjectEvidence).where(ProjectEvidence.id == ev_id, ProjectEvidence.project_id == p.id)
@@ -161,12 +161,12 @@ def _auditar(db: Session, user: CurrentUser, p: Project, ev_id: int, accion: str
 
 @router.get("/{project_id}/evidence", response_model=EvidenciasOut)
 def listar(project_id: int, user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
-    return _vista(db, user, _proyecto(db, user, project_id))
+    return _vista(db, user, proyecto_visible(db, user, project_id))
 
 
 @router.post("/{project_id}/evidence", response_model=EvidenciasOut, status_code=status.HTTP_201_CREATED)
 def crear(project_id: int, payload: EvidenciaIn, user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
-    p = _proyecto(db, user, project_id)
+    p = proyecto_visible(db, user, project_id)
     if not _equipo(user):
         raise _PROHIBIDO
     _comprobar(db, user, p, payload)

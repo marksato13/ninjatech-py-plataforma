@@ -23,7 +23,7 @@ from app.db.models.project_doc import ProjectDoc
 from app.db.models.project_member import ProjectMember
 from app.db.models.requirement_version import RequirementItem, RequirementVersion
 from app.db.models.user import User
-from app.modules.acceptance.acta import _MAX, PENDIENTE, _fecha
+from app.modules.acceptance.acta import MAX_TEXTO, PENDIENTE, fecha_lima
 
 TITULOS = {
     "propuesta": "Propuesta comercial",
@@ -55,7 +55,7 @@ def _monto(valor: Decimal, moneda: str) -> str:
 
 def _cabe(cabeza: str, lineas: list[str], pie: str, resto: str) -> str:
     """Une las partes sin pasar del máximo. Si algo no cabe, dice cuánto falta."""
-    libre = _MAX - len(cabeza) - len(pie) - 120
+    libre = MAX_TEXTO - len(cabeza) - len(pie) - 120
     visibles = list(lineas)
     while visibles and len("\n".join(visibles)) > libre:
         visibles.pop()
@@ -73,7 +73,7 @@ def _cabeza(db: Session, p: Project, titulo: str) -> str:
     return (f"# {titulo}: {p.name}\n\n"
             f"Cliente: {cliente.company_name if cliente else PENDIENTE}\n"
             "Proveedor: Ninja Tech\n"
-            f"Fecha de preparación: {_fecha(utcnow())}\n")
+            f"Fecha de preparación: {fecha_lima(utcnow())}\n")
 
 
 def _aprobada(db: Session, p: Project) -> RequirementVersion | None:
@@ -127,7 +127,7 @@ def _alcance(db: Session, p: Project) -> str:
     if v is None:
         raise FaltaDato("El alcance se prepara cuando el cliente aprobó el levantamiento de requisitos.")
     cabeza = (_cabeza(db, p, TITULOS["alcance"])
-              + f"Requisitos: versión {v.number}, aprobada el {_fecha(v.decided_at)}\n\n## Requisitos acordados\n\n")
+              + f"Requisitos: versión {v.number}, aprobada el {fecha_lima(v.decided_at)}\n\n## Requisitos acordados\n\n")
     pie = (f"\n\n## Plazo\n\n{_plazo(p)}\n## Supuestos y dependencias\n\n{PENDIENTE}\n\n## Cambios\n\n"
            "Lo que no está en esta versión se pide como solicitud de cambio y se estima antes de empezar.")
     return _cabe(cabeza, _requisitos(db, v), pie, f"requisitos más, en la versión {v.number} del levantamiento")
@@ -139,7 +139,7 @@ def _acta_inicio(db: Session, p: Project) -> str:
                         .where(ProjectMember.project_id == p.id, User.is_active.is_(True),
                                User.organization_id == p.organization_id).order_by(ProjectMember.id))
     cabeza = (_cabeza(db, p, TITULOS["acta_inicio"])
-              + f"Requisitos: {f'versión {v.number}, aprobada el {_fecha(v.decided_at)}' if v else 'sin versión aprobada en la plataforma'}\n"
+              + f"Requisitos: {f'versión {v.number}, aprobada el {fecha_lima(v.decided_at)}' if v else 'sin versión aprobada en la plataforma'}\n"
               + f"\n## Objetivo\n\n{_linea(p.description) if p.description else PENDIENTE}\n\n## Plazo\n\n{_plazo(p)}"
               + "\n## Equipo de Ninja Tech\n\n")
     pie = (f"\n\n## Responsable por el cliente\n\n{PENDIENTE}\n\n## Comunicación\n\n"

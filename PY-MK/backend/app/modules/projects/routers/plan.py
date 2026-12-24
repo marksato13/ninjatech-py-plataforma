@@ -200,10 +200,6 @@ def _plan(db: Session, p: Project, estado: str) -> ProjectPlan | None:
                      .execution_options(populate_existing=True))
 
 
-def plan_aprobado(db: Session, project_id: int) -> int | None:
-    return db.scalar(select(ProjectPlan.id).where(ProjectPlan.project_id == project_id, ProjectPlan.status == "approved"))
-
-
 def _pasos(db: Session, plan: ProjectPlan) -> list[ProjectPlanStep]:
     return list(db.scalars(select(ProjectPlanStep).where(ProjectPlanStep.plan_id == plan.id)
                            .order_by(ProjectPlanStep.position, ProjectPlanStep.id)
