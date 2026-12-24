@@ -51,7 +51,8 @@ from app.db.models.project import Project
 from app.db.models.project_tracking import ProjectUpdate
 from app.db.models.user import User
 from app.modules.audit.services.audit_service import AuditService
-from app.modules.client_systems.router import _consulta_visible, _sin_secretos
+from app.common.texto_sin_claves import sin_secretos
+from app.modules.client_systems.visibles import consulta_visible
 
 router = APIRouter(prefix="/deployments", tags=["deployments"])
 
@@ -74,7 +75,7 @@ def _version(v: str | None) -> str | None:
     v = v.strip()
     if not _VERSION.match(v):
         raise ValueError("La versión es una etiqueta o un SHA corto: letras, números, '.', '-', '_', '+' o '/'.")
-    return _sin_secretos(v)
+    return sin_secretos(v)
 
 
 def _fecha(v: datetime | None) -> datetime | None:
@@ -108,7 +109,7 @@ class DespliegueIn(BaseModel):
     @field_validator("summary", "rollback_plan")
     @classmethod
     def _t(cls, v: str | None) -> str | None:
-        return _sin_secretos(v)
+        return sin_secretos(v)
 
     @field_validator("deployed_at")
     @classmethod
@@ -134,7 +135,7 @@ class DespliegueUpdate(BaseModel):
     @field_validator("summary", "rollback_plan")
     @classmethod
     def _t(cls, v: str | None) -> str | None:
-        return _sin_secretos(v)
+        return sin_secretos(v)
 
     @field_validator("deployed_at")
     @classmethod
@@ -191,7 +192,7 @@ def _puede_editar(user: CurrentUser, d: ClientSystemDeployment) -> bool:
 
 def _consulta(db: Session, user: CurrentUser):
     """Despliegues que este usuario puede leer: los de los sistemas que ve, en su organización."""
-    sistemas = _consulta_visible(db, user).with_only_columns(ClientSystem.id)
+    sistemas = consulta_visible(db, user).with_only_columns(ClientSystem.id)
     q = select(ClientSystemDeployment).where(
         ClientSystemDeployment.organization_id == user.organization_id,
         ClientSystemDeployment.system_id.in_(sistemas),
@@ -210,7 +211,7 @@ def _visible(db: Session, user: CurrentUser, deployment_id: int) -> ClientSystem
 
 
 def _sistema_visible(db: Session, user: CurrentUser, system_id: int) -> ClientSystem:
-    s = db.scalar(_consulta_visible(db, user).where(ClientSystem.id == system_id))
+    s = db.scalar(consulta_visible(db, user).where(ClientSystem.id == system_id))
     if s is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Sistema no encontrado")
     return s

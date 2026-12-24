@@ -11,7 +11,7 @@
 **Estado:** Activo
 
 ### Decisión
-Implementar el backend como un **monolito modular** donde cada feature vive en `modules/[nombre]/` con routers, schemas y services propios. Los módulos no se importan entre sí directamente — se comunican a través de la DB o de servicios compartidos.
+Implementar el backend como un **monolito modular** donde cada feature vive en `modules/[nombre]/` con routers, schemas y services propios. Un módulo puede usar los servicios y archivos públicos de otro, pero no su router ni sus nombres privados. Lo comprueba `test_dependencias_entre_modulos.py`.
 
 ### Contexto
 El equipo es pequeño (MVP). Microservicios prematuros añaden overhead de infraestructura sin beneficio real en esta etapa. Pero se quiere evitar el "big ball of mud".
@@ -28,7 +28,7 @@ El equipo es pequeño (MVP). Microservicios prematuros añaden overhead de infra
 ## ADR-002: JWT en localStorage vs httpOnly cookies
 
 **Fecha:** v0.1  
-**Estado:** Activo (revisión planificada para v0.4)
+**Estado:** Activo. La migración a cookies sigue pendiente
 
 ### Decisión
 Los tokens JWT se almacenan en `localStorage` en el cliente.
@@ -69,11 +69,13 @@ El estado de servidor (datos de API) tiene ciclo de vida diferente al estado UI 
 
 ## ADR-004: PostgreSQL 16 como única base de datos
 
+> Excepción: Redis es opcional y solo comparte el límite de intentos entre procesos (`REDIS_URL`). Sin él, el límite vive en memoria.
+
 **Fecha:** v0.1  
 **Estado:** Activo
 
 ### Decisión
-Usar únicamente PostgreSQL. No añadir Redis, Elasticsearch ni otros stores en el MVP.
+Usar únicamente PostgreSQL para los datos. No añadir Elasticsearch ni otros almacenes en el MVP.
 
 ### Contexto
 La complejidad de múltiples stores (cache, search, queue) no se justifica en MVP con pocos clientes. PostgreSQL puede manejar los volúmenes actuales con índices adecuados.
@@ -107,13 +109,13 @@ FastAPI ofrece validación automática con Pydantic, documentación OpenAPI gene
 
 ---
 
-## ADR-006: Next.js 15 App Router + componentes "use client"
+## ADR-006: Next.js 16 App Router + componentes "use client"
 
 **Fecha:** v0.2  
 **Estado:** Activo
 
 ### Decisión
-Usar Next.js 15 App Router. La mayoría de páginas del dashboard son `"use client"` por depender de localStorage para auth.
+Usar Next.js 16 App Router. La mayoría de páginas del dashboard son `"use client"` por depender de localStorage para auth.
 
 ### Contexto
 El auth actual usa `localStorage` (ADR-002) que no está disponible en SSR. Por eso las páginas del dashboard necesitan ser client components. Las páginas públicas (marketing) usan RSC.
@@ -169,7 +171,4 @@ Para desarrollo activo de frontend, considerar correr `npm run dev` fuera de Doc
 
 | ID | Decisión pendiente | Fecha límite |
 |----|-------------------|--------------|
-| ADR-009 | ¿Migrar frontend dev a modo hot reload (volume mount)? | v0.3 |
-| ADR-010 | ¿Agregar Redis para cache de sessión y queues? | v0.4 |
-| ADR-011 | ¿Migrar JWT a httpOnly cookies? | v0.4 |
-| ADR-012 | ¿Implementar tests unitarios (Pytest + pytest-asyncio)? | v0.3 |
+| ADR-011 | Migrar la sesión a cookies httpOnly e invalidar el token al cerrar sesión | Sin fecha |

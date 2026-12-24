@@ -26,7 +26,7 @@ from app.db.models.user import User
 from app.modules.alliances.profit import Agreement, calculate
 from app.modules.audit.services.audit_service import AuditService
 from app.modules.projects.services.members import lock_project
-from app.modules.tracking.router import _cargar
+from app.common.acceso_proyecto import cargar_proyecto
 
 router = APIRouter(prefix="/alliances", tags=["alliances"])
 ADMINS = {RoleCode.ADMIN.value, RoleCode.SUPER_ADMIN.value}
@@ -75,7 +75,7 @@ def _record(db, actor, entity, row):
 
 
 def _managed(db, actor, project_id):
-    project, _ = _cargar(db, actor, project_id)
+    project, _ = cargar_proyecto(db, actor, project_id)
     if actor.role not in ADMINS or not gestiona(db, project):
         raise HTTPException(403, "Permiso de gestión requerido")
     locked = lock_project(db, project_id, actor.organization_id)
@@ -150,7 +150,7 @@ def project_view(project_id: int, actor: CurrentUser = Depends(get_current_user)
         if project is None:
             raise _missing()
     else:
-        project, _ = _cargar(db, actor, project_id)
+        project, _ = cargar_proyecto(db, actor, project_id)
     manage = actor.role in ADMINS and gestiona(db, project)
     is_client = actor.role == RoleCode.CLIENT.value
     org = project.organization_id
@@ -285,7 +285,7 @@ def profit_history(project_id: int, actor: CurrentUser = Depends(get_current_use
         if not partner_ids:
             raise _missing()
     elif actor.role in ADMINS:
-        project, _ = _cargar(db, actor, project_id)
+        project, _ = cargar_proyecto(db, actor, project_id)
         if not gestiona(db, project):
             raise HTTPException(403, "Permiso de gestión requerido")
         _require_finance_access(db, actor)

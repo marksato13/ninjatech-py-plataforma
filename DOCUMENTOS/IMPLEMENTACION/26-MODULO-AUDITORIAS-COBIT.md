@@ -13,7 +13,7 @@
 | 1 | Modelo `Audit` con tipo, marco, cronograma y opinión | ✅ | `db/models/audit.py` — no confundir con `AuditLog` (log técnico) |
 | 2 | Migración Alembic | ✅ | `20260809_05_audits.py` |
 | 3 | Correlativo automático `AUD-2026-NNN` | ✅ | Por organización y año — cuenta auditorías del año actual de esa org y suma 1, sin colisión entre organizaciones |
-| 4 | `GET/POST/PUT /audits` con guard por organización | ✅ | `modules/audits/routers/router.py` |
+| 4 | `GET/POST/PUT /audits` con guard por organización | ✅ | `modules/audits/routers/router.py`. El panel edita el encargo desde el 24/12/2026 (#526) |
 | 5 | **Validación de independencia del auditor** | ✅ | Derivada de `ProjectMember`: si el auditor propuesto es miembro de algún proyecto del cliente auditado, se rechaza con 422. No existe un campo "responsable operativo" dedicado en `Client`, así que se usa la señal ya existente en el modelo de datos |
 | 6 | ~~Página `/dashboard/audits` con listado y filtros~~ | ✅ | `/dashboard/audits` incluye búsqueda, paginación, filtros y descarga de cada plan en PDF. El servidor valida también el alcance para la descarga. |
 | 7 | ~~Formulario de alta: objetivo, alcance, criterios, equipo~~ | ✅ | Alta con objetivo, alcance, marco, tipo, fechas y responsable activo. Se valida la independencia del auditor al crear y reasignar. |

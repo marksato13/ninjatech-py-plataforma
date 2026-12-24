@@ -133,13 +133,13 @@ function ProjectDetail() {
   });
 
   const { data: requirementsData = [], isError: requirementsError } = useQuery<ProjectRequirementItem[]>({
-    queryKey: ["project-requirements", projectId],
+    queryKey: QK.projectSkills(projectId),
     queryFn: () => getProjectRequirements(projectId),
     enabled: !!projectId && isAdmin,
   });
 
   const { data: recommendationsData = [], isError: recommendationsError } = useQuery<ProjectRecommendationItem[]>({
-    queryKey: ["project-recommendations", projectId],
+    queryKey: QK.projectRecommendations(projectId),
     queryFn: () => getProjectRecommendations(projectId),
     enabled: !!projectId && isAdmin,
   });
@@ -555,7 +555,7 @@ function ProjectDetail() {
                         previous?.map((item) => item.id === updated.id ? updated : item));
                     }
                     void queryClient.invalidateQueries({ queryKey });
-                    void queryClient.invalidateQueries({ queryKey: ["portal-documents"] });
+                    void queryClient.invalidateQueries({ queryKey: QK.portalDocuments() });
                   }} />
                 </article>
               ))}

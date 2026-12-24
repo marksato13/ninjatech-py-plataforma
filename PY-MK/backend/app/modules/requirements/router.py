@@ -45,9 +45,9 @@ from app.db.models.project import Project
 from app.db.models.project_evidence import ProjectEvidence
 from app.db.models.requirement_version import RequirementItem, RequirementVersion
 from app.db.models.user import User
-from app.modules.acceptance.router import _proyecto
+from app.common.acceso_proyecto import proyecto_visible
 from app.modules.audit.services.audit_service import AuditService
-from app.modules.client_systems.router import _sin_secretos
+from app.common.texto_sin_claves import sin_secretos
 from app.modules.projects import etapas
 from app.modules.requirements import approval
 
@@ -68,14 +68,14 @@ class RequisitosResumenIn(BaseModel):
     @field_validator("summary")
     @classmethod
     def _limpio(cls, v: str | None) -> str | None:
-        return _sin_secretos(v)
+        return sin_secretos(v)
 
 
 class _Textos(BaseModel):
     @field_validator("title", "detail", "source_note", check_fields=False)
     @classmethod
     def _limpio(cls, v: str | None) -> str | None:
-        return _sin_secretos(v)
+        return sin_secretos(v)
 
     @field_validator("title", check_fields=False)
     @classmethod
@@ -110,7 +110,7 @@ class RequisitosDecisionIn(BaseModel):
     @field_validator("note")
     @classmethod
     def _limpio(cls, v: str | None) -> str | None:
-        return _sin_secretos(v)
+        return sin_secretos(v)
 
 
 class RequisitoClienteOut(BaseModel):
@@ -211,13 +211,13 @@ def _version(db: Session, user: CurrentUser, version_id: int) -> tuple[Requireme
     if project_id is None:
         raise _NADA
     try:
-        p = _proyecto(db, user, project_id)
+        p = proyecto_visible(db, user, project_id)
     except HTTPException as exc:
         if exc.status_code == status.HTTP_404_NOT_FOUND:
             raise _NADA from None
         raise
     approval.lock_project(db, p)
-    p = _proyecto(db, user, project_id)
+    p = proyecto_visible(db, user, project_id)
     v = db.scalar(
         select(RequirementVersion)
         .where(RequirementVersion.id == version_id, RequirementVersion.organization_id == user.organization_id)
@@ -321,7 +321,7 @@ def _auditar(db: Session, user: CurrentUser, v: RequirementVersion, accion: str,
 
 @router.get("/projects/{project_id}", response_model=RequisitosEquipoOut | RequisitosClienteOut)
 def ver_requisitos(project_id: int, user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
-    return _vista(db, user, _proyecto(db, user, project_id))
+    return _vista(db, user, proyecto_visible(db, user, project_id))
 
 
 def _approval_config(db: Session, p: Project) -> ApprovalConfigOut:
@@ -346,7 +346,7 @@ def _approval_config(db: Session, p: Project) -> ApprovalConfigOut:
 
 @router.get("/projects/{project_id}/approval", response_model=ApprovalConfigOut)
 def ver_aprobacion(project_id: int, user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
-    p = _proyecto(db, user, project_id)
+    p = proyecto_visible(db, user, project_id)
     if user.role not in _ADMINS:
         raise _PROHIBIDO
     return _approval_config(db, p)
@@ -355,7 +355,7 @@ def ver_aprobacion(project_id: int, user: CurrentUser = Depends(get_current_user
 @router.put("/projects/{project_id}/approval", response_model=ApprovalConfigOut)
 def configurar_aprobacion(project_id: int, payload: ApprovalConfigIn,
                          user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
-    p = _proyecto(db, user, project_id)
+    p = proyecto_visible(db, user, project_id)
     if user.role not in _ADMINS:
         raise _PROHIBIDO
     approval.lock_project(db, p)
@@ -388,7 +388,7 @@ def configurar_aprobacion(project_id: int, payload: ApprovalConfigIn,
 @router.post("/projects/{project_id}/versions", response_model=RequisitosEquipoOut, status_code=status.HTTP_201_CREATED)
 def abrir_version(project_id: int, payload: RequisitosResumenIn, user: CurrentUser = Depends(get_current_user),
                   db: Session = Depends(get_db)):
-    p = _proyecto(db, user, project_id)
+    p = proyecto_visible(db, user, project_id)
     _solo_equipo(user)
     approval.lock_project(db, p)
     ultima = db.scalar(

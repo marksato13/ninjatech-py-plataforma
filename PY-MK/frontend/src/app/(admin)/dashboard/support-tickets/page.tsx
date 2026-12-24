@@ -192,7 +192,7 @@ function TicketInbox({ requested }: { requested: number | null }) {
     enabled: fromFindingOpen,
   });
   const { data: reviewDetail = null } = useQuery<SecurityReviewDetail | null>({
-    queryKey: ["security-review", findingReviewId, "detail"],
+    queryKey: QK.reviewDetail(findingReviewId),
     queryFn: () => (findingReviewId ? getSecurityReview(findingReviewId) : Promise.resolve(null)),
     enabled: !!findingReviewId,
   });

@@ -108,7 +108,7 @@ function ProjectList({ list }: { list: ReturnType<typeof useDashboardList> }) {
   // P-05: cargar miembros de proyectos
   const { nivelDeRuta } = useMiAcceso();
   const teamQuery = useQuery<ProjectMemberItem[]>({
-    queryKey: ["project-members", "all", currentUser?.id],
+    queryKey: QK.projectMembersAll(currentUser?.id),
     queryFn: () => getAllProjectMembers(),
     enabled: isAdmin,
   });
