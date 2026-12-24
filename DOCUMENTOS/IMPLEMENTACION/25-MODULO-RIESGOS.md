@@ -19,7 +19,7 @@
 | 7 | Validación: residual ≤ inherente | ✅ | Servicio + constraint DB; `tests/test_risks.py` prueba create y update con respuesta 422 |
 | 8 | Umbral de aceptación configurable por cliente | ✅ | Entero de 1 a 25, opcional para clientes existentes. El panel distingue los valores que superan el límite, los que quedan dentro y los datos pendientes. |
 | 9 | Página `/dashboard/risks` con tabla filtrable | ✅ | Filtro por cliente; agregado junto con P2 (ver evidencia abajo) — el mapa de calor cumple el rol de "tabla filtrable" visual |
-| 10 | Formulario de alta con selección de activo | ✅ | Formulario de alta de activo y de riesgo (con selección de activo por cliente) en la misma página |
+| 10 | Alta con selección de activo; edición y borrado de activos | ✅ | Diálogos en `dashboard/risks/` desde el 24/12/2026 (#526). La lista va primero y borrar un activo avisa de cuántos riesgos se van con él |
 
 ### Evidencia del umbral por cliente
 

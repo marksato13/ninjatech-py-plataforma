@@ -163,6 +163,13 @@ export const QK = {
   productsManagement: ()                       => ["products", "manage"]         as const,
   architectureModels: ()                       => ["architecture-models"]         as const,
 
+  projectSkills:   (projectId: number)         => ["project-requirements", projectId] as const,
+  projectRecommendations: (projectId: number)  => ["project-recommendations", projectId] as const,
+  projectMembersAll: (userId?: number)         => ["project-members", "all", userId] as const,
+  reviewDetail:    (id: number | null)         => ["security-review", id, "detail"] as const,
+  portalDocuments: ()                          => ["portal-documents"]            as const,
+  accessTemplates: ()                          => ["access", "templates"]        as const,
+
   // Risks
   riskThreshold: (clientId: number, userId: number) => ["risk-threshold", clientId, userId] as const,
   riskAssets:      (clientId?: number)         => ["risk-assets", clientId]       as const,

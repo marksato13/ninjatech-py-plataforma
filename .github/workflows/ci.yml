@@ -224,24 +224,24 @@ jobs:
           PYTHONPATH: .
         run: python scripts/exportar_openapi.py "$RUNNER_TEMP/openapi-pr.json"
 
+      # La rama destino se exporta con SUS dependencias. Con las del PR, subir de
+      # version FastAPI cambiaba los dos contratos a la vez y no se veia nada.
       - name: Exportar el contrato de la rama destino
-        working-directory: PY-MK/backend
         env:
-          PYTHONPATH: .
+          DESTINO: ${{ github.base_ref }}
         run: |
-          git stash --include-untracked || true
-          git checkout --quiet "origin/${{ github.base_ref }}"
+          git worktree add --quiet --detach "$RUNNER_TEMP/base" "origin/$DESTINO"
+          cd "$RUNNER_TEMP/base/PY-MK/backend"
           # Si el script aun no existe en la rama destino, no hay contrato
           # anterior con el que comparar: es la primera vez que corre.
-          if [ -f scripts/exportar_openapi.py ]; then
-            python scripts/exportar_openapi.py "$RUNNER_TEMP/openapi-base.json"
-          else
+          if [ ! -f scripts/exportar_openapi.py ]; then
             echo "SIN_BASE=1" >> "$GITHUB_ENV"
             echo "::notice::La rama destino aun no exporta el contrato; nada que comparar."
+            exit 0
           fi
-          git checkout --quiet -
-          git stash pop || true
-
+          python -m venv "$RUNNER_TEMP/venv-base"
+          "$RUNNER_TEMP/venv-base/bin/python" -m pip install --quiet --disable-pip-version-check -r requirements.txt
+          PYTHONPATH=. "$RUNNER_TEMP/venv-base/bin/python" scripts/exportar_openapi.py "$RUNNER_TEMP/openapi-base.json"
       - name: Comparar y fallar solo ante cambios que ROMPEN
         if: env.SIN_BASE != '1'
         run: |
