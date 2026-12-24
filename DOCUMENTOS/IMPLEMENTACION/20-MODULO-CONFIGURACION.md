@@ -2,7 +2,7 @@
 
 > [Plan de Configuración](../PLANIFICACION/20-MODULO-CONFIGURACION.md) · Documentado el 2026-08-05 · Revisado en `5ec0a0f` el 2026-12-14 (33-P-12).
 
-**Queda uno de once pendientes.** Falta decidir el tratamiento de los catálogos globales (20-P-10). La pestaña de umbrales usa la API existente.
+**Quedan dos de doce pendientes.** Falta decidir el tratamiento de los catálogos globales (20-P-10) y agrupar la edición de la web pública en Contenidos (20-P-12). La pestaña de umbrales usa la API existente.
 
 ---
 
@@ -64,6 +64,7 @@
 | ~~20-P-09~~ | ~~**`unique` global en catálogos multi-tenant**~~ | — | ✅ **Resuelto 2026-08-06**: `UniqueConstraint(organization_id, name/slug)` en `Area`, `ProjectType` y `Product` + migración `20260806_01_catalog_tenant_unique.py`. Tests en `tests/test_catalogs_composite_unique.py` (5) |
 | 20-P-10 | `organization_id` nullable en `Area` y `ProjectType` | 🟡 Media | Los catálogos globales son visibles y de solo lectura. Falta decidir si se mantienen o se exige una organización para cada registro. |
 | ~~20-P-11~~ | ~~Los catálogos los lee el rol `client`~~ | — | ✅ **Resuelto 2026-08-09**: investigado antes de asumir -- el frontend de `/portal` nunca llama a `getAreas()`/`getProjectTypes()`/`getProducts()` (solo `(admin)/dashboard`). Decisión: el rol `client` no necesita leerlos. `GET /areas`, `/project-types` y `/products` pasaron de `Depends(get_current_user)` (cualquier rol autenticado) a `require_roles(super_admin, admin, collaborator)`. Verificado en `tests/test_catalog_role_access.py`: client → 403 en los tres, admin/collaborator siguen en 200. |
+| 20-P-12 | Contenidos: borrador, vista previa y aprobación de la web pública | 🟡 Media | La dirección está en [ADR 01](../ARQUITECTURA/ENTORNOS-Y-LIMITES.md) y no tenía compromiso propio. Criterios en el [plan del módulo](../PLANIFICACION/20-MODULO-CONFIGURACION.md#contenidos--20-p-12). Falta decidir quién edita y quién aprueba. |
 
 ---
 
