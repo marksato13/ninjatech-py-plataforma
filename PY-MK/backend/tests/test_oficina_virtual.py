@@ -192,3 +192,21 @@ def test_no_existe_forma_de_editar_a_otro(http_client, admin_token):
     for ruta in (f"{RUTA}/1", f"{RUTA}/people/1", f"{RUTA}/2"):
         res = http_client.put(ruta, json={"status": "jugando"}, headers=_cabeceras(admin_token))
         assert res.status_code in (404, 405), f"{ruta} no debería aceptar ediciones de terceros"
+
+
+def test_dos_pestanas_a_la_vez_no_chocan(db, http_client, admin_token, monkeypatch):
+    """La segunda buscó la fila antes de que la primera la guardara."""
+    cabeceras = _cabeceras(admin_token)
+    assert http_client.post(f"{RUTA}/heartbeat", json={"path": "/dashboard"}, headers=cabeceras).status_code == 200
+    buscar, pendiente = db.scalar, [True]
+
+    def llega_tarde(stmt, *args, **kwargs):
+        if pendiente and "FROM office_presences" in str(stmt):
+            pendiente.clear()
+            return None
+        return buscar(stmt, *args, **kwargs)
+
+    monkeypatch.setattr(db, "scalar", llega_tarde)
+    res = http_client.post(f"{RUTA}/heartbeat", json={"path": "/dashboard"}, headers=cabeceras)
+    assert not pendiente, "la prueba no llegó a simular el choque"
+    assert res.status_code == 200, res.text
