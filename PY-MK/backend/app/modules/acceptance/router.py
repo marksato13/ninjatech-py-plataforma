@@ -41,18 +41,18 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from app.common.acceso_proyecto import proyecto_visible
 from app.common.deps.auth import CurrentUser, get_current_user
 from app.common.deps.database import get_db
+from app.common.texto_sin_claves import sin_secretos
 from app.core.time_utils import utcnow
 from app.db.models.acceptance_case import AcceptanceCase, AcceptanceCaseRequirement
-from app.db.models.client_profile import ClientProfile
 from app.db.models.enums import RoleCode
 from app.db.models.project import Project
 from app.db.models.project_member import ProjectMember
 from app.db.models.requirement_version import RequirementItem, RequirementVersion
 from app.modules.audit.services.audit_service import AuditService
 from app.modules.acceptance.acta import acta_vigente, crear_acta, tipo_de_acta
-from app.modules.client_systems.router import _sin_secretos
 from app.modules.docs.schemas import ProjectDocRead
 
 router = APIRouter(prefix="/acceptance-cases", tags=["acceptance-cases"])
@@ -77,7 +77,7 @@ class CasoIn(BaseModel):
     @field_validator("title", "steps", "expected")
     @classmethod
     def _limpio(cls, v: str) -> str:
-        return _sin_secretos(v) or ""
+        return sin_secretos(v) or ""
 
 
 class CasoUpdate(BaseModel):
@@ -89,7 +89,7 @@ class CasoUpdate(BaseModel):
     @field_validator("title", "steps", "expected")
     @classmethod
     def _limpio(cls, v: str | None) -> str | None:
-        return _sin_secretos(v)
+        return sin_secretos(v)
 
 
 class DecisionIn(BaseModel):
@@ -99,7 +99,7 @@ class DecisionIn(BaseModel):
     @field_validator("note")
     @classmethod
     def _limpio(cls, v: str | None) -> str | None:
-        return _sin_secretos(v)
+        return sin_secretos(v)
 
 
 class CasoClienteOut(BaseModel):
@@ -182,31 +182,12 @@ def _es_miembro(db: Session, user_id: int, project_id: int) -> bool:
     ) is not None
 
 
-def _proyecto(db: Session, user: CurrentUser, project_id: int) -> Project:
-    """El proyecto, si este usuario lo puede ver. Si no, 404 (no se confirma que exista)."""
-    p = db.get(Project, project_id)
-    if p is None or p.organization_id != user.organization_id:
-        raise _NADA_PROYECTO
-    if user.role in _ADMINS:
-        return p
-    if user.role == _COLAB:
-        if not _es_miembro(db, user.id, p.id):
-            raise _NADA_PROYECTO
-        return p
-    if user.role == _CLIENTE:
-        perfil = db.scalar(select(ClientProfile).where(ClientProfile.user_id == user.id))
-        if perfil is None or p.client_id != perfil.client_id:
-            raise _NADA_PROYECTO
-        return p
-    raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
-
-
 def _caso(db: Session, user: CurrentUser, case_id: int) -> tuple[AcceptanceCase, Project]:
     c = db.get(AcceptanceCase, case_id)
     if c is None or c.organization_id != user.organization_id:
         raise _NADA_CASO
     try:
-        p = _proyecto(db, user, c.project_id)
+        p = proyecto_visible(db, user, c.project_id)
     except HTTPException as exc:
         if exc.status_code == status.HTTP_404_NOT_FOUND:
             raise _NADA_CASO from None
@@ -271,13 +252,13 @@ def _auditar(db: Session, user: CurrentUser, c: AcceptanceCase, accion: str, ext
 
 @router.get("/projects/{project_id}", response_model=VistaEquipoOut | VistaClienteOut)
 def ver_casos(project_id: int, user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
-    return _vista(db, user, _proyecto(db, user, project_id))
+    return _vista(db, user, proyecto_visible(db, user, project_id))
 
 
 @router.post("/projects/{project_id}", response_model=VistaEquipoOut, status_code=status.HTTP_201_CREATED)
 def crear_caso(project_id: int, payload: CasoIn, user: CurrentUser = Depends(get_current_user),
                db: Session = Depends(get_db)):
-    p = _proyecto(db, user, project_id)
+    p = proyecto_visible(db, user, project_id)
     if not _equipo(user):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
     posicion = payload.position
@@ -298,7 +279,7 @@ def crear_caso(project_id: int, payload: CasoIn, user: CurrentUser = Depends(get
 
 @router.get("/projects/{project_id}/coverage", response_model=CoberturaOut)
 def ver_cobertura(project_id: int, user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
-    p = _proyecto(db, user, project_id)
+    p = proyecto_visible(db, user, project_id)
     if not _equipo(user):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
     versiones = db.scalars(select(RequirementVersion).where(RequirementVersion.project_id == p.id)
@@ -346,7 +327,7 @@ def enlazar_requisitos(case_id: int, payload: RequisitosDelCasoIn, user: Current
 @router.post("/projects/{project_id}/acta", response_model=ProjectDocRead, status_code=status.HTTP_201_CREATED)
 def preparar_acta(project_id: int, user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
     """Crea el acta en borrador e interna. Publicarla es otra acción, del equipo."""
-    p = _proyecto(db, user, project_id)
+    p = proyecto_visible(db, user, project_id)
     publica = user.role in _ADMINS or (user.role == _COLAB and db.scalar(
         select(ProjectMember.id).where(ProjectMember.project_id == p.id, ProjectMember.user_id == user.id,
                                        ProjectMember.can_publish_docs.is_(True))) is not None)

@@ -68,7 +68,7 @@ function screen({ override = true, expires = saved, role = "super_admin", user =
     "@/lib/role-utils": load("lib/role-utils.ts", {}),
     "@/lib/alerts": { notifyError: title => errors.push(title) },
     "@/lib/auth": { getStoredUser: () => ({ role }) },
-    "@/lib/query-keys": { QK: { accessMatrix: () => ["matrix"] } },
+    "@/lib/query-keys": { QK: { accessMatrix: () => ["matrix"], accessTemplates: () => ["access", "templates"] } },
     "@tanstack/react-query": {
       useQueryClient: () => ({ cancelQueries: async () => {} }),
       useQuery: ({ queryKey }) => ({

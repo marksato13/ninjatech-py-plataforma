@@ -84,7 +84,7 @@ export default function PortalDocumentsPage() {
 
   const queryClient = useQueryClient();
   const { data, isLoading, isFetching, refetch, error: queryError } = useQuery<PortalDocumentsData>({
-    queryKey: ["portal-documents"],
+    queryKey: QK.portalDocuments(),
     retry: false,
     queryFn: async () => {
       const [me, docs] = await Promise.allSettled([getMe(), getProjectDocs()]);
@@ -400,7 +400,7 @@ export default function PortalDocumentsPage() {
                   <DecisionDocumento
                     doc={doc}
                     esCliente={role === "client"}
-                    onDecidido={() => queryClient.invalidateQueries({ queryKey: ["portal-documents"] })}
+                    onDecidido={() => queryClient.invalidateQueries({ queryKey: QK.portalDocuments() })}
                   />
 
                   {/* Actions */}

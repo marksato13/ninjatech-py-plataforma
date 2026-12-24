@@ -37,27 +37,25 @@ Las URL tampoco aceptan usuario ni contraseña embebidos.
 from __future__ import annotations
 
 import json
-import re
 from datetime import date, timedelta
 from typing import Literal
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.common.deps.auth import CurrentUser, get_current_user
 from app.common.deps.database import get_db
+from app.common.texto_sin_claves import sin_secretos
 from app.core.time_utils import utcnow
 from app.db.models.client import Client
-from app.db.models.client_profile import ClientProfile
 from app.db.models.client_system import ClientSystem, ClientSystemEnvironment
 from app.db.models.enums import RoleCode
 from app.db.models.project import Project
-from app.db.models.project_member import ProjectMember
 from app.modules.audit.services.audit_service import AuditService
+from app.modules.client_systems.visibles import consulta_visible
 
 router = APIRouter(prefix="/client-systems", tags=["client-systems"])
 
@@ -70,25 +68,6 @@ Plan = Literal["ninguno", "basico", "profesional", "a_medida"]
 Tipo = Literal["dev", "staging", "prod"]
 Metodologia = Literal["kanban", "scrum", "por_fases"]
 FlujoRamas = Literal["gitflow", "trunk"]
-
-# Formas de secreto conocidas. No pretende ser exhaustivo: evita el error
-# común de pegar la clave en vez de decir dónde está.
-_SECRETO = re.compile(
-    r"(sk-[A-Za-z0-9_-]{8,}|sk_(live|test)_[A-Za-z0-9]{8,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}"
-    r"|-----BEGIN [A-Z ]*(PRIVATE KEY|CERTIFICATE)|AKIA[0-9A-Z]{12,}|xox[abprs]-[A-Za-z0-9-]{8,}"
-    r"|AIza[0-9A-Za-z_-]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"
-    r"|(password|passwd|contrase[nñ]a|clave|token|secret)\s*[:=]\s*\S+)",
-    re.IGNORECASE,
-)
-
-
-def _sin_secretos(valor: str | None) -> str | None:
-    if valor is None:
-        return None
-    valor = valor.strip()
-    if _SECRETO.search(valor):
-        raise ValueError("Escribe dónde está la clave (p. ej. 'gestor de la empresa, entrada X'), nunca la clave.")
-    return valor or None
 
 
 def _url_limpia(valor: str | None) -> str | None:
@@ -136,7 +115,7 @@ class SistemaIn(BaseModel):
     @field_validator("description", "stack")
     @classmethod
     def _textos(cls, v: str | None) -> str | None:
-        return _sin_secretos(v)
+        return sin_secretos(v)
 
 
 class SistemaUpdate(BaseModel):
@@ -160,7 +139,7 @@ class SistemaUpdate(BaseModel):
     @field_validator("description", "stack")
     @classmethod
     def _textos(cls, v: str | None) -> str | None:
-        return _sin_secretos(v)
+        return sin_secretos(v)
 
 
 class EntornoIn(BaseModel):
@@ -180,7 +159,7 @@ class EntornoIn(BaseModel):
     @field_validator("hosting", "secrets_location")
     @classmethod
     def _textos(cls, v: str | None) -> str | None:
-        return _sin_secretos(v)
+        return sin_secretos(v)
 
 
 class EntornoUpdate(BaseModel):
@@ -200,7 +179,7 @@ class EntornoUpdate(BaseModel):
     @field_validator("hosting", "secrets_location")
     @classmethod
     def _textos(cls, v: str | None) -> str | None:
-        return _sin_secretos(v)
+        return sin_secretos(v)
 
 
 # --------------------------------------------------------------------------
@@ -261,32 +240,8 @@ def _solo_admin(user: CurrentUser) -> None:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
 
 
-def _cliente_del_usuario(db: Session, user: CurrentUser) -> int | None:
-    perfil = db.scalar(select(ClientProfile).where(ClientProfile.user_id == user.id))
-    return perfil.client_id if perfil else None
-
-
-def _proyectos_del_colaborador(db: Session, user: CurrentUser):
-    return select(ProjectMember.project_id).where(ProjectMember.user_id == user.id)
-
-
-def _consulta_visible(db: Session, user: CurrentUser):
-    """SELECT de los sistemas que este usuario puede leer. Nunca sale de su organización."""
-    q = select(ClientSystem).where(ClientSystem.organization_id == user.organization_id)
-    if user.role in _ADMINS:
-        return q
-    if user.role == RoleCode.COLLABORATOR.value:
-        return q.where(ClientSystem.origin_project_id.in_(_proyectos_del_colaborador(db, user)))
-    if user.role == RoleCode.CLIENT.value:
-        cliente = _cliente_del_usuario(db, user)
-        if cliente is None:
-            return q.where(False)
-        return q.where(ClientSystem.client_id == cliente)
-    return q.where(False)
-
-
 def _sistema_visible(db: Session, user: CurrentUser, system_id: int) -> ClientSystem:
-    s = db.scalar(_consulta_visible(db, user).where(ClientSystem.id == system_id))
+    s = db.scalar(consulta_visible(db, user).where(ClientSystem.id == system_id))
     if s is None:
         raise _nada()
     return s
@@ -402,7 +357,7 @@ def listar_sistemas(
     user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    q = _consulta_visible(db, user)
+    q = consulta_visible(db, user)
     if client_id is not None:
         q = q.where(ClientSystem.client_id == client_id)
     sistemas = db.scalars(q.order_by(ClientSystem.name, ClientSystem.id)).all()

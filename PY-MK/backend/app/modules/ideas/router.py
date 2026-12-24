@@ -33,7 +33,7 @@ from app.db.models.project_idea import ProjectIdea
 from app.db.models.project_type import ProjectType
 from app.db.models.service import Service
 from app.modules.audit.services.audit_service import AuditService
-from app.modules.business_lines.router import lineas_de
+from app.modules.business_lines.asignadas import lineas_de
 
 router = APIRouter(prefix="/project-ideas", tags=["project-ideas"])
 

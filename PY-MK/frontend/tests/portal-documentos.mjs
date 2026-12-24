@@ -62,7 +62,7 @@ async function renderScenario(failed = [], role = 'client', scenario) {
       } };
     }
     if (name === '@/lib/api') return api;
-    if (name === '@/lib/query-keys') return { QK: { projects: () => ['projects'], docTypes: () => ['doc-types'] } };
+    if (name === '@/lib/query-keys') return { QK: { projects: () => ['projects'], docTypes: () => ['doc-types'], portalDocuments: () => ['portal-documents'] } };
     if (name === '@tanstack/react-query') return {
       useQuery: query => {
         const key = JSON.stringify(query.queryKey);

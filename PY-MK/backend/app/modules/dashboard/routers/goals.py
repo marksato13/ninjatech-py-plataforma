@@ -13,7 +13,7 @@ from app.db.models.dashboard_goal import DashboardGoal
 from app.db.models.enums import RoleCode
 from app.db.models.user import User
 from app.modules.audit.services.audit_service import AuditService
-from app.modules.navigation.router import mis_menus
+from app.modules.navigation.menus import menus_de
 
 router = APIRouter(prefix="/dashboard-goals", tags=["dashboard"])
 
@@ -27,7 +27,7 @@ class Goal(BaseModel):
 
 
 def _visible(db: Session, actor: CurrentUser) -> set[tuple[str, str]]:
-    menus = mis_menus(actor, db)
+    menus = menus_de(db, actor)
     portal = set(menus["portal"] or ())
     staff = set(menus["staff"] or ()) - set(menus["blocked"])
     if actor.role == RoleCode.CLIENT:

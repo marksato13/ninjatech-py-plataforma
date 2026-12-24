@@ -258,7 +258,7 @@ function PersonAccess({ person, matrix, editor }: { person: PersonaAcceso; matri
 function TemplateEditor({ person, disabled }: { person: PersonaAcceso; disabled: boolean }) {
   const userId = person.user_id;
   const qc = useQueryClient();
-  const templates = useQuery({ queryKey: ["access", "templates"], queryFn: getAccessTemplates });
+  const templates = useQuery({ queryKey: QK.accessTemplates(), queryFn: getAccessTemplates });
   const [selected, setSelected] = useState("");
   const [snapshot, setSnapshot] = useState<{ person: PersonaAcceso; preview: AccessTemplatePreview } | null>(null);
   // La vista previa deja de ser válida al guardar otro ajuste o al actualizarse la fila.

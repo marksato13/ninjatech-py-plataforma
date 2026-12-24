@@ -25,6 +25,7 @@ from app.db.models.client import Client
 from app.db.models.enums import RoleCode
 from app.db.models.user import User
 from app.modules.audit.services.audit_service import AuditService
+from app.modules.business_lines.asignadas import lineas_de
 
 router = APIRouter(prefix="/business-lines", tags=["business-lines"])
 
@@ -94,16 +95,6 @@ class AccesoLineaIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     line_ids: list[int] = Field(max_length=100)
-
-
-def lineas_de(db: Session, user: CurrentUser) -> list[BusinessLine]:
-    """Líneas encendidas que le corresponden. El super_admin, todas."""
-    stmt = select(BusinessLine).where(
-        BusinessLine.organization_id == user.organization_id, BusinessLine.is_active.is_(True)
-    )
-    if user.role != RoleCode.SUPER_ADMIN.value:
-        stmt = stmt.join(UserLine, UserLine.line_id == BusinessLine.id).where(UserLine.user_id == user.id)
-    return list(db.scalars(stmt.order_by(BusinessLine.id)).all())
 
 
 def _linea(db: Session, user: CurrentUser, line_id: int) -> BusinessLine:

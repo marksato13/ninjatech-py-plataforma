@@ -25,26 +25,13 @@ from sqlalchemy.orm import Session
 
 from app.common.deps.auth import CurrentUser, get_current_user, require_roles
 from app.common.deps.database import get_db
-from app.common.filtro_lineas import familias_de
-from app.common.modulos_persona import menus_sin_acceso
-from app.core.config import settings
-from app.core.features import esta_activa
-from app.core.navegacion import (
-    SUPERFICIES,
-    Opcion,
-    audiencias_de,
-    opcion,
-    opciones_de,
-    visible_por_defecto,
-)
+from app.core.navegacion import SUPERFICIES, audiencias_de, opcion, opciones_de, visible_por_defecto
 from app.core.time_utils import utcnow
-from app.db.models.alliance import AllianceAssignment
-from app.db.models.client_profile import ClientProfile
 from app.db.models.enums import RoleCode
-from app.db.models.project import Project
 from app.db.models.nav_visibility import NavVisibility
 from app.db.models.organization import Organization
 from app.modules.audit.services.audit_service import AuditService
+from app.modules.navigation.menus import capsula_encendida, claves_visibles, excepciones, menus_de
 
 router = APIRouter(prefix="/navigation", tags=["navigation"])
 
@@ -74,37 +61,6 @@ class CambiosIn(BaseModel):
 # --------------------------------------------------------------------------
 
 
-def _excepciones(
-    db: Session, organization_id: int, superficie: str
-) -> dict[tuple[str, str], bool]:
-    filas = db.scalars(
-        select(NavVisibility).where(
-            NavVisibility.organization_id == organization_id,
-            NavVisibility.surface == superficie,
-        )
-    ).all()
-    return {(f.item_key, f.audience): f.visible for f in filas}
-
-
-def _capsula_encendida(o: Opcion) -> bool:
-    return o.capsula is None or esta_activa(o.capsula, settings.capsulas_activas)
-
-
-def _visible(o: Opcion, audiencia: str, ex: dict[tuple[str, str], bool]) -> bool:
-    if audiencia not in o.permitidas:
-        return False
-    if not _capsula_encendida(o):
-        return False
-    return ex.get((o.clave, audiencia), visible_por_defecto(o, audiencia))
-
-
-def _claves_visibles(
-    db: Session, organization_id: int, superficie: str, audiencia: str
-) -> list[str]:
-    ex = _excepciones(db, organization_id, superficie)
-    return [o.clave for o in opciones_de(superficie) if _visible(o, audiencia, ex)]
-
-
 def _organizacion_del_sitio(db: Session) -> Organization | None:
     """El sitio web publico pertenece a la organizacion principal.
 
@@ -119,7 +75,7 @@ def _organizacion_del_sitio(db: Session) -> Organization | None:
 def _matriz(db: Session, organization_id: int) -> dict:
     salida: dict = {}
     for superficie, audiencias in SUPERFICIES.items():
-        ex = _excepciones(db, organization_id, superficie)
+        ex = excepciones(db, organization_id, superficie)
         opciones = []
         for o in opciones_de(superficie):
             opciones.append({
@@ -127,7 +83,7 @@ def _matriz(db: Session, organization_id: int) -> dict:
                 "etiqueta": o.etiqueta,
                 "grupo": o.grupo,
                 "capsula": o.capsula,
-                "capsula_encendida": _capsula_encendida(o),
+                "capsula_encendida": capsula_encendida(o),
                 "permitidas": list(audiencias_de(o)),
                 "obligatoria_para": list(o.obligatoria_para),
                 # Solo las audiencias a las que tiene sentido mostrarla.
@@ -147,7 +103,7 @@ def menu_publico(db: Session = Depends(get_db)) -> dict:
     org = _organizacion_del_sitio(db)
     if org is None:
         return {"visibles": [o.clave for o in opciones_de("public")]}
-    return {"visibles": _claves_visibles(db, org.id, "public", "visitor")}
+    return {"visibles": claves_visibles(db, org.id, "public", "visitor")}
 
 
 @router.get("/me")
@@ -155,45 +111,7 @@ def mis_menus(
     current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    rol = current_user.role
-    sin_acceso = menus_sin_acceso(db, current_user)
-    salida: dict = {"role": rol, "staff": None, "portal": None, "blocked": sin_acceso,
-                    "families": sorted(familias_de(db, current_user))}
-    for superficie in ("staff", "portal"):
-        if rol in SUPERFICIES[superficie]:
-            salida[superficie] = _claves_visibles(
-                db, current_user.organization_id, superficie, rol
-            )
-    if rol == RoleCode.PARTNER and not db.scalar(
-        select(
-            select(AllianceAssignment.id)
-            .join(Project, Project.id == AllianceAssignment.project_id)
-            .where(
-                AllianceAssignment.user_id == current_user.id,
-                AllianceAssignment.organization_id == current_user.organization_id,
-                Project.organization_id == current_user.organization_id,
-            )
-            .exists()
-        )
-    ):
-        salida["portal"] = []
-    if salida["staff"] is not None:
-        salida["staff"] = [x for x in salida["staff"] if x not in sin_acceso]
-    if rol == RoleCode.CLIENT:
-        # Sin empresa, todo lo que envíe el portal se rechaza: la pantalla lo avisa antes.
-        salida["has_company"] = db.scalar(
-            select(ClientProfile.id).where(ClientProfile.user_id == current_user.id)
-        ) is not None
-    # Clasificar únicamente las opciones de esta respuesta. La línea ordena la
-    # vista, sin ampliar los permisos de rol, los módulos o el contrato de un aliado.
-    visible = set(salida["staff"] or ()) | set(salida["portal"] or ())
-    salida["lines"] = {
-        item.clave: item.linea
-        for surface in ("staff", "portal")
-        for item in opciones_de(surface)
-        if item.clave in visible
-    }
-    return salida
+    return menus_de(db, current_user)
 
 
 @router.get("/config")

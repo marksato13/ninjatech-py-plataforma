@@ -35,12 +35,12 @@ from pydantic import BaseModel, Field, HttpUrl
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.common.acceso_proyecto import cargar_proyecto, proyecto_gestionable
 from app.common.deps.auth import CurrentUser, get_current_user
 from app.common.deps.database import get_db
 from app.common.filtro_lineas import gestiona
 from app.core.time_utils import utcnow
 from app.core import fases
-from app.db.models.client_profile import ClientProfile
 from app.db.models.client_site import ClientSite
 from app.db.models.device import Device
 from app.db.models.enums import ProjectStatus, ProjectTaskStatus, RoleCode
@@ -53,7 +53,7 @@ from app.modules.audit.services.audit_service import AuditService
 from app.db.models.project_phase import ProjectPhase
 from app.db.models.project_repository import ProjectRepository
 from app.modules.projects import etapas, github_sync
-from app.modules.projects.routers.plan import plan_aprobado
+from app.modules.projects.planes import plan_aprobado
 from app.modules.requirements import approval
 
 router = APIRouter(prefix="/tracking", tags=["tracking"])
@@ -202,36 +202,6 @@ class TareaFaseIn(BaseModel):
 # --------------------------------------------------------------------------
 
 
-def _cargar(db: Session, user: CurrentUser, project_id: int) -> tuple[Project, bool]:
-    """Devuelve (proyecto, puede_gestionar). 404 si no le corresponde a quien pregunta."""
-    p = db.get(Project, project_id)
-    nada = HTTPException(status.HTTP_404_NOT_FOUND, "Proyecto no encontrado")
-    if p is None or p.organization_id != user.organization_id:
-        raise nada
-    if user.role in _ADMINS:
-        return p, True
-    if user.role == RoleCode.COLLABORATOR.value:
-        es_miembro = db.scalar(select(ProjectMember.id).where(
-            ProjectMember.project_id == p.id, ProjectMember.user_id == user.id))
-        if es_miembro is None:
-            raise nada
-        return p, True
-    if user.role == RoleCode.CLIENT.value:
-        perfil = db.scalar(select(ClientProfile).where(ClientProfile.user_id == user.id))
-        if perfil is None or p.client_id != perfil.client_id:
-            raise nada
-        return p, False
-    raise nada
-
-
-def _gestionar(db: Session, user: CurrentUser, project_id: int) -> Project:
-    p, puede = _cargar(db, user, project_id)
-    if not puede:
-        # Un cliente que intenta cambiar algo ve lo mismo que quien no existe.
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
-    return p
-
-
 # --------------------------------------------------------------------------
 # La vista
 # --------------------------------------------------------------------------
@@ -355,14 +325,14 @@ def construir_vista(db: Session, p: Project, puede_gestionar: bool, *, admin: bo
 @router.get("/projects/{project_id}", response_model=VistaOut)
 def ver_seguimiento(project_id: int, user: CurrentUser = Depends(get_current_user),
                     db: Session = Depends(get_db)):
-    p, puede = _cargar(db, user, project_id)
+    p, puede = cargar_proyecto(db, user, project_id)
     return construir_vista(db, p, puede, admin=user.role in _ADMINS)
 
 
 @router.patch("/projects/{project_id}/phase", response_model=VistaOut)
 def cambiar_fase(project_id: int, payload: FaseIn, user: CurrentUser = Depends(get_current_user),
                  db: Session = Depends(get_db)):
-    p = _gestionar(db, user, project_id)
+    p = proyecto_gestionable(db, user, project_id)
     if not fases.es_valida(payload.phase):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
                             f"Fase desconocida. Las validas son: {', '.join(fases.CLAVES)}.")
@@ -405,7 +375,7 @@ def _etapas_out(db: Session, p: Project) -> list[EtapaOut]:
 
 
 def _admin_del_proyecto(db: Session, user: CurrentUser, project_id: int) -> Project:
-    p, _ = _cargar(db, user, project_id)
+    p, _ = cargar_proyecto(db, user, project_id)
     if user.role not in _ADMINS:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
     return p
@@ -567,7 +537,7 @@ def sincronizar_github(project_id: int, user: CurrentUser = Depends(get_current_
              status_code=status.HTTP_201_CREATED)
 def publicar_avance(project_id: int, payload: AvanceIn, user: CurrentUser = Depends(get_current_user),
                     db: Session = Depends(get_db)):
-    p = _gestionar(db, user, project_id)
+    p = proyecto_gestionable(db, user, project_id)
     db.add(ProjectUpdate(
         organization_id=p.organization_id, project_id=p.id, author_user_id=user.id,
         kind=payload.kind, phase=p.phase, title=payload.title, body=payload.body,
@@ -580,7 +550,7 @@ def publicar_avance(project_id: int, payload: AvanceIn, user: CurrentUser = Depe
 @router.put("/projects/{project_id}/devices", response_model=VistaOut)
 def fijar_equipos(project_id: int, payload: EquiposIn, user: CurrentUser = Depends(get_current_user),
                   db: Session = Depends(get_db)):
-    p = _gestionar(db, user, project_id)
+    p = proyecto_gestionable(db, user, project_id)
     pedidos = set(payload.device_ids)
     if pedidos:
         # Solo equipos de las sedes DEL CLIENTE de este proyecto: ni de otro cliente ni de
@@ -607,7 +577,7 @@ def fase_de_tarea(task_id: int, payload: TareaFaseIn, user: CurrentUser = Depend
     t = db.get(ProjectTask, task_id)
     if t is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Tarea no encontrada")
-    _gestionar(db, user, t.project_id)  # 404 si el proyecto no es suyo, 403 si es cliente
+    proyecto_gestionable(db, user, t.project_id)  # 404 si el proyecto no es suyo, 403 si es cliente
     if payload.phase is not None and not fases.es_valida(payload.phase):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Fase desconocida.")
     t.phase = payload.phase

@@ -14,7 +14,7 @@ from app.db.models.project import Project
 from app.db.models.project_message import ProjectMessage
 from app.db.models.project_task import ProjectTask
 from app.modules.audit.services.audit_service import AuditService
-from app.modules.tracking.router import _cargar, _gestionar
+from app.common.acceso_proyecto import cargar_proyecto, proyecto_gestionable
 
 router = APIRouter(prefix="/tracking/projects/{project_id}/inbox", tags=["tracking"])
 
@@ -51,7 +51,7 @@ def present(message: ProjectMessage, team: bool) -> MessageOut:
 @router.get("", response_model=list[MessageOut])
 def list_messages(project_id: int, before: Annotated[int | None, Query(gt=0)] = None,
                   user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
-    project, team = _cargar(db, user, project_id)
+    project, team = cargar_proyecto(db, user, project_id)
     query = scoped_messages(project)
     if before is not None:
         query = query.where(ProjectMessage.id < before)
@@ -62,7 +62,7 @@ def list_messages(project_id: int, before: Annotated[int | None, Query(gt=0)] = 
 @router.post("", response_model=MessageOut, status_code=201)
 def send_message(project_id: int, payload: MessageIn,
                  user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
-    project, team = _cargar(db, user, project_id)
+    project, team = cargar_proyecto(db, user, project_id)
     row = ProjectMessage(organization_id=project.organization_id, project_id=project.id,
                          author_id=user.id, from_team=team, body=payload.body)
     db.add(row)
@@ -75,7 +75,7 @@ def send_message(project_id: int, payload: MessageIn,
 @router.post("/{message_id}/task", response_model=TaskOut)
 def create_task_from_message(project_id: int, message_id: int,
                              user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
-    project = _gestionar(db, user, project_id)
+    project = proyecto_gestionable(db, user, project_id)
     source = db.scalar(scoped_messages(project).where(ProjectMessage.id == message_id).with_for_update())
     if source is None:
         raise HTTPException(404, "Mensaje no encontrado")
