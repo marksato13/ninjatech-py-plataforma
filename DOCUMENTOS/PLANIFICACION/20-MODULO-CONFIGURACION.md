@@ -79,6 +79,18 @@ La configuración de infraestructura sigue fuera del panel y se gestiona mediant
 - `CORS_ORIGINS`
 - `DATABASE_URL`
 
+## Contenidos · 20-P-12
+
+Reúne en una sola sección del panel la edición de lo que se publica en la web. No añade un CMS externo.
+
+1. **Inventario.** Listar qué textos e imágenes públicos se editan hoy desde el panel, cuáles viven en el código y quién los cambia.
+2. **Sección Contenidos.** Agrupar las pantallas de edición existentes sin duplicar formularios ni rutas de la API.
+3. **Publicación.** Añadir borrador, vista previa y aprobación, con la versión anterior recuperable.
+
+**Se acepta cuando** un cambio pasa de borrador a la web con su aprobación registrada en auditoría, un borrador nunca es visible sin sesión, volver a la versión anterior funciona y otra organización recibe 404.
+
+**Antes de empezar** hay que decidir quién edita y quién aprueba. Los pasos 1 y 2 no cambian la base de datos; el 3 requiere una migración.
+
 ## Alta y edición de productos · 20-P-03
 
 Configuración → Productos admite alta, edición y desactivación reversible. El nombre genera un identificador estable. Se permite retirar área o resumen de forma explícita. Se valida el área activa y visible, se rechazan duplicados y se exige confirmar la desactivación si hay proyectos vinculados.
