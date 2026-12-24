@@ -161,7 +161,7 @@ function SecurityReviewsContent() {
   return (
     <section className="page-stack">
       <div className="section-heading">
-        <div><p className="eyebrow">Admin</p><h2>Agenda de revisiones</h2></div>
+        <div><h2>Agenda de revisiones</h2></div>
         <div className="panel-actions">
           <button
             className="button button-ghost"

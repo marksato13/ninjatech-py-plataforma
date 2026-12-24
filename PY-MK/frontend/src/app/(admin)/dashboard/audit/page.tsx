@@ -167,7 +167,7 @@ function AuditPageInner() {
   return (
     <section className="page-stack">
       <div className="section-heading">
-        <div><p className="eyebrow">Admin</p><h2>Auditoría</h2></div>
+        <div><h2>Auditoría</h2></div>
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
           {!filtersInvalid && !isLoading && !error && <span style={{ color: "var(--muted)", fontSize: "0.9rem" }}>{filtered.length} evento{filtered.length !== 1 ? "s" : ""} en la página actual</span>}
           <button className="button button-ghost" type="button" disabled={filtersInvalid || exporting !== null} onClick={() => handleExport("pdf")}>{exporting === "pdf" ? "Generando…" : "Exportar PDF"}</button>

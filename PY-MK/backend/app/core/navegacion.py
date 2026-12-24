@@ -61,6 +61,9 @@ class Opcion:
     # no se muestra a nadie, diga lo que diga esta configuracion.
     capsula: str | None = None
     linea: MenuLine = "comun"
+    # Nace fuera del menú: no es de gestión diaria. El super admin puede mostrarla
+    # desde Menús por rol, y sus datos y su API siguen intactos.
+    oculta: bool = False
 
 
 def _pub(clave: str, etiqueta: str, *, fija: bool = False) -> Opcion:
@@ -70,8 +73,9 @@ def _pub(clave: str, etiqueta: str, *, fija: bool = False) -> Opcion:
     )
 
 
-def _staff(clave, etiqueta, grupo, permitidas=_STAFF, *, fija=(), capsula=None, linea: MenuLine = "comun") -> Opcion:
-    return Opcion("staff", clave, etiqueta, grupo, permitidas, tuple(fija), capsula, linea)
+def _staff(clave, etiqueta, grupo, permitidas=_STAFF, *, fija=(), capsula=None, linea: MenuLine = "comun",
+           oculta: bool = False) -> Opcion:
+    return Opcion("staff", clave, etiqueta, grupo, permitidas, tuple(fija), capsula, linea, oculta)
 
 
 def _portal(clave, etiqueta, permitidas) -> Opcion:
@@ -111,16 +115,16 @@ OPCIONES: tuple[Opcion, ...] = (
     _staff("/dashboard/security-reviews", "Revisiones", "Ninja Sec", linea="sec"),
     _staff("/dashboard/audits", "Encargos de auditoría", "Ninja Sec", linea="sec"),
     _staff("/dashboard/risks", "Riesgos", "Ninja Sec", linea="sec"),
-    _staff("/dashboard/vulnerabilities", "Vulnerabilidades", "Ninja Sec", linea="sec"),
+    _staff("/dashboard/vulnerabilities", "Vulnerabilidades", "Ninja Sec", linea="sec", oculta=True),
     _staff("/dashboard/devices", "Dispositivos", "Ninja Sec", linea="sec"),
-    _staff("/dashboard/catalog-devices", "Catálogo de equipos", "Ninja Sec", linea="sec"),
-    _staff("/dashboard/netdoctor", "NetDoctor", "Ninja Sec", linea="sec"),
-    _staff("/dashboard/architecture", "Arquitectura empresarial", "Ninja Sec", linea="sec"),
+    _staff("/dashboard/catalog-devices", "Catálogo de equipos", "Ninja Sec", linea="sec", oculta=True),
+    _staff("/dashboard/netdoctor", "NetDoctor", "Ninja Sec", linea="sec", oculta=True),
+    _staff("/dashboard/architecture", "Arquitectura empresarial", "Ninja Sec", linea="sec", oculta=True),
     _staff("/dashboard/sgsi", "Guía SGSI", "Ninja Sec", linea="sec"),
     _staff("/dashboard/compliance", "Controles SGSI", "Ninja Sec", linea="sec"),
-    _staff("/dashboard/integrations", "Integraciones", "Ninja Sec", linea="sec", capsula="telemetria"),
-    _staff("/dashboard/hardening", "Hardening", "Ninja Sec", linea="sec", capsula="telemetria"),
-    _staff("/dashboard/soc-report", "Informe SOC", "Ninja Sec", linea="sec", capsula="telemetria"),
+    _staff("/dashboard/integrations", "Integraciones", "Ninja Sec", linea="sec", capsula="telemetria", oculta=True),
+    _staff("/dashboard/hardening", "Hardening", "Ninja Sec", linea="sec", capsula="telemetria", oculta=True),
+    _staff("/dashboard/soc-report", "Informe SOC", "Ninja Sec", linea="sec", capsula="telemetria", oculta=True),
     _staff("/dashboard/oficina", "Oficina", "Equipo"),
     _staff("/dashboard/collaborators", "Colaboradores", "Equipo"),
     _staff("/dashboard/formacion", "Formación", "Equipo"),
@@ -156,7 +160,7 @@ def opciones_de(superficie: str) -> list[Opcion]:
 
 
 def visible_por_defecto(o: Opcion, audiencia: str) -> bool:
-    return audiencia in o.permitidas
+    return audiencia in o.permitidas and not o.oculta
 
 
 def audiencias_de(o: Opcion) -> tuple[str, ...]:

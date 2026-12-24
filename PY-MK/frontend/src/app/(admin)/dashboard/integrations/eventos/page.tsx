@@ -147,7 +147,6 @@ export default function SecurityEventsPage() {
     <section className="page-stack">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Ninja Sec</p>
           <h2>Eventos de seguridad</h2>
         </div>
         <Link className="button button-secondary" href="/dashboard/integrations">Volver a Integraciones</Link>

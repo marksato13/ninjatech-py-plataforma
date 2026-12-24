@@ -101,7 +101,7 @@ export default function PaginaOficina() {
     <div className={s.pagina}>
       <header className={s.cabecera}>
         <div>
-          <h1>Oficina</h1>
+          <h2>Oficina</h2>
           <p className={s.sub}>
             {isLoading
               ? "Cargando…"

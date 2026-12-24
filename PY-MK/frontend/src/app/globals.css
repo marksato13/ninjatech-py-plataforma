@@ -922,7 +922,8 @@ a {
 .topbar-actions { margin-left: auto; flex-shrink: 0; }
 .breadcrumbs { color: var(--muted); min-width: 0; }
 .breadcrumbs a:hover { color: var(--brand-text); }
-.breadcrumbs span, .user-label > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text); font-weight: 600; }
+.breadcrumbs h1 { margin: 0; font-size: inherit; line-height: inherit; letter-spacing: normal; }
+.breadcrumbs h1, .user-label > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text); font-weight: 600; }
 .user-menu-trigger {
   padding: 4px 8px;
   border: 0;
@@ -1203,25 +1204,34 @@ button.metric-card[aria-pressed="true"] .inline-meta { color: var(--brand-text);
 
 .panel-actions select { max-width: 100%; }
 
+/* Una línea en vez de cajas: las 11 y 12 pestañas de las fichas caben en una fila. */
 .tab-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 0 4px;
+  border-bottom: 1px solid var(--line);
 }
 
 .tab {
-  border-radius: var(--radius-control);
-  padding: 8px 14px;
-  border: 1px solid var(--line);
-  background: var(--row);
-  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 10px;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
   cursor: pointer;
 }
 
+.tab:hover { color: var(--text); }
+
 .tab-active {
-  background: var(--primary-strong);
-  color: var(--on-primary);
-  border-color: transparent;
+  color: var(--brand-text);
+  border-bottom-color: currentColor;
+  font-weight: 600;
 }
 
 .checkbox-row {
@@ -1694,13 +1704,14 @@ button.metric-card[aria-pressed="true"] .inline-meta { color: var(--brand-text);
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.35;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--muted) 78%, var(--text));
   background: var(--bg-soft);
   max-width: 100%;
   overflow-wrap: anywhere;
 }
 .badge-draft, .badge-role, .badge-info { color: var(--brand-text); background: var(--primary-soft); }
-.badge-pending { color: var(--warning); background: color-mix(in srgb, var(--warning) 10%, transparent); }
+/* El tono puro sobre su propio tinte no llega a 4,5:1 en claro. */
+.badge-pending { color: color-mix(in srgb, var(--warning) 80%, var(--text)); background: color-mix(in srgb, var(--warning) 10%, transparent); }
 .badge-active, .badge-approved { color: var(--success); background: color-mix(in srgb, var(--success) 10%, transparent); }
 .badge-rejected { color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, transparent); }
 

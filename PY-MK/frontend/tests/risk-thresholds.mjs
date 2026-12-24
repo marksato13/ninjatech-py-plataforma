@@ -152,6 +152,8 @@ test("Todos los clientes mantiene el mapa inherente y no monta el editor ni comp
     "@/components/ui/button": button, "@/components/ui/chip-picker": { ChipPicker: () => null },
     "@/components/ui/scale-picker": { ScalePicker: () => null }, "@/components/ui/severity-badge": { SeverityBadge: () => null },
     "@/components/ui/severity": load("components/ui/severity.ts"),
+    "./asset-dialog": { AssetDialog: () => null }, "./risk-dialog": { RiskDialog: () => null },
+    "./asset-list": { AssetList: () => null },
     "./risk-threshold": { RiskThreshold: () => assert.fail("La vista global no debe consultar un umbral") },
     "./risk-treatment": { RiskTreatment: () => assert.fail("La vista global no monta el tratamiento por cliente") },
     "@/lib/auth": { getStoredUser: () => ({ id: 13, role: "admin" }) },
@@ -163,4 +165,31 @@ test("Todos los clientes mantiene el mapa inherente y no monta el editor ni comp
   assert.equal(html.match(/role="cell"/g).length, 25);
   assert.match(html, /Probabilidad 5, impacto 5: Crítico/);
   assert.doesNotMatch(html, /Dentro del límite|Requiere tratamiento|Guardar umbral/);
+});
+
+test("borrar un activo avisa de los riesgos que se van con él y espera a conocerlos", () => {
+  const asset = { id: 4, client_id: 7, name: "Servidor", asset_type: "hardware", business_value: 5 };
+  const props = [];
+  const { AssetList } = load(base + "asset-list.tsx", {
+    "@/components/ui/button": { Button: (p) => { props.push(p); return null; } },
+    "@/components/ui/empty-state": { EmptyState: () => "Sin activos" },
+    "@/components/ui/severity": load("components/ui/severity.ts"),
+    "@/components/ui/severity-badge": { SeverityBadge: () => null },
+    "@/lib/api": {}, "./asset-dialog": { ASSET_TYPES: { hardware: "Hardware" } },
+    "@/lib/alerts": { confirmDelete: async (o) => { asked.push(o); return false; } },
+  });
+  const asked = [];
+  const client = new query.QueryClient();
+  const render = (risksOf) => {
+    props.length = 0;
+    return renderToStaticMarkup(React.createElement(query.QueryClientProvider, { client },
+      React.createElement(AssetList, { assets: [asset], clientName: () => "Planta Sur", risksOf, onEdit() {} })));
+  };
+  assert.match(render(undefined), /Servidor.*Planta Sur.*Hardware/);
+  assert.equal(props.find((p) => p["aria-label"] === "Eliminar Servidor").disabled, true);
+  for (const [count, text] of [[0, /No tiene riesgos/], [1, /también se eliminará su riesgo/i], [3, /también se eliminarán sus 3 riesgos/i]]) {
+    render(() => count);
+    props.find((p) => p["aria-label"] === "Eliminar Servidor").onClick();
+    assert.match(asked.at(-1).text, text);
+  }
 });

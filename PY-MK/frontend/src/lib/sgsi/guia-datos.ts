@@ -222,7 +222,7 @@ export const VISTAS: VistaGuia[] = [
         capa: "registro",
         resumen: "El sistema de registro — no lo reimplementamos",
         detalle:
-          "Plataforma de GRC bajo AGPLv3, autoalojable sin coste. Gestiona activos, riesgos, Declaración de Aplicabilidad, evidencias, incidentes y más de 200 marcos normativos. Trae los controles del Anexo A ya traducidos al español.\n\n**No competimos con esto.** Es mejor de lo que construiríamos y está mantenida. Se usa como sistema de registro vía su API REST, y NinjaSec se queda con la capa de entregables.",
+          "Plataforma de GRC bajo AGPLv3, autoalojable sin coste. Gestiona activos, riesgos, Declaración de Aplicabilidad, evidencias, incidentes y más de 200 marcos normativos. Trae los controles del Anexo A ya traducidos al español.\n\n**No competimos con esto.** Es mejor de lo que construiríamos y está mantenida. Se usa como sistema de registro vía su API REST, y Ninja Tech se queda con la capa de entregables.",
         herramientas: [CISO_ASSISTANT],
       },
       {
@@ -323,7 +323,7 @@ export const CAPAS: Record<Capa, { titulo: string; descripcion: string }> = {
 };
 
 export const ORIGEN_ETIQUETA: Record<Origen, string> = {
-  propio: "NinjaSec",
+  propio: "Ninja Tech",
   abierto: "Código abierto",
   comercial: "Comercial",
   manual: "Humano",

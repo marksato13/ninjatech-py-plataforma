@@ -231,7 +231,6 @@ export default function DashboardSettingsPage() {
     <section className="page-stack">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Sistema</p>
           <h2>Configuración</h2>
         </div>
         {isSuperAdmin && <span className="badge badge-active">Super Admin</span>}
@@ -453,31 +452,6 @@ export default function DashboardSettingsPage() {
           <p style={{ color: "var(--muted)", margin: 0, fontSize: "0.88rem" }}>
             Decide qué opciones ve cada rol en el sitio web, en el panel del equipo y en el portal.
           </p>
-        </article>
-      )}
-
-      {isSuperAdmin && (
-        <article className="panel">
-          <div className="panel-head">
-            <div><p className="eyebrow">Seguridad</p><h3>Variables de entorno</h3></div>
-          </div>
-          <p style={{ color: "var(--muted)", margin: "0 0 14px", fontSize: "0.88rem" }}>
-            Los parámetros críticos se configuran en el archivo{" "}
-            <code style={{ background: "var(--row)", padding: "2px 6px", borderRadius: 4 }}>.env</code>{" "}
-            del backend y se inyectan vía Docker Compose.
-          </p>
-          <div className="table-like">
-            {[
-              { key: "APP_ENV",     value: "production / development" },
-              { key: "API_PREFIX",  value: "/api/v1" },
-              { key: "PORTS",       value: "8024 backend · 3018 frontend · 5433 postgres" },
-            ].map((item) => (
-              <div className="table-row" key={item.key} style={{ gridTemplateColumns: "minmax(0, 1fr) minmax(0, 2fr)" }}>
-                <code style={{ fontSize: "0.82rem", color: "var(--primary)" }}>{item.key}</code>
-                <span className="muted-small">{item.value}</span>
-              </div>
-            ))}
-          </div>
         </article>
       )}
     </section>

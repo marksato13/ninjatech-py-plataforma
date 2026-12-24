@@ -62,7 +62,6 @@ export default function HardeningPage() {
     <section className="page-stack">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Ninja Sec</p>
           <h2>Hardening técnico</h2>
         </div>
         {activeClientId && evaluations && evaluations.length > 0 ? (

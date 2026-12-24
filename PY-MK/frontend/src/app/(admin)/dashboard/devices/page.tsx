@@ -277,7 +277,7 @@ export default function DashboardDevicesPage() {
     <section className="page-stack">
       {/* Heading */}
       <div className="section-heading">
-        <div><p className="eyebrow">Inventario</p><h2>Dispositivos</h2></div>
+        <div><h2>Dispositivos</h2></div>
         <div className="panel-actions">
           {activeView === "inventory" && isStaff && currentUser?.id && (
             <RenewalReport key={currentUser.id} viewerId={currentUser.id} clients={clients}

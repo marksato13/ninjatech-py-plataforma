@@ -4,7 +4,7 @@
   gap: 16px;
 }
 
-.cabecera h1 {
+.cabecera h2 {
   margin: 0;
   font-size: 1.4rem;
 }
@@ -123,7 +123,7 @@
   padding: 1px 5px;
   border-radius: 4px;
   background: var(--primary);
-  color: var(--primary-foreground);
+  color: var(--on-primary);
 }
 
 .estado {

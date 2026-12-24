@@ -17,7 +17,7 @@ const LINE_FILTERS = [null, ...Object.keys(TECHNOLOGY_LINES).filter(isTechnology
 /**
  * Tecnologías que dominamos: el mapa de marcas, normas y servicios con que
  * trabaja el equipo, por categoría. Sirve para declarar skills con el mismo
- * nombre y para que un comercial vea de un vistazo qué cubre NinjaSec.
+ * nombre y para que un comercial vea de un vistazo qué cubre Ninja Tech.
  */
 export function Tecnologias() {
   const [q, setQ] = useState("");

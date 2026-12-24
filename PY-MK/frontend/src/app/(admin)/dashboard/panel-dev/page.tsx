@@ -78,7 +78,6 @@ export default function PanelNinjaDevPage() {
     <section className="page-stack">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Ninja Dev</p>
           <h2>Panel Ninja Dev</h2>
           <p className="muted-small" style={{ margin: "4px 0 0" }}>
             Lo que necesita atención hoy en los sistemas que construimos y mantenemos.

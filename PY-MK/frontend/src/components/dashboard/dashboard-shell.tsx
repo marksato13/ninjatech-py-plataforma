@@ -61,9 +61,9 @@ export function DashboardShell({ viewer }: { viewer: AuthUser }) {
     <div className={styles.page}>
       <header className={styles.head}>
         <div>
-          <h1 className={styles.greeting} suppressHydrationWarning>
+          <h2 className={styles.greeting} suppressHydrationWarning>
             {saludoSegunHora(now)}{name ? `, ${name}` : ""}
-          </h1>
+          </h2>
           <p className={styles.date} suppressHydrationWarning>
             {fechaLarga(now)}{mode !== "todo" ? ` · ${NOMBRE_MODO[mode]}` : ""}
           </p>

@@ -116,7 +116,6 @@ export default function DashboardIntegrationsPage() {
     <section className="page-stack">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Ninja Sec</p>
           <h2>Integraciones</h2>
         </div>
         <Link className="button button-secondary" href="/dashboard/integrations/eventos">Ver eventos</Link>
