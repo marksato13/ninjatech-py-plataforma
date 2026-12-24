@@ -39,10 +39,16 @@ def sync(http_client, headers, pid):
 
 
 @pytest.mark.parametrize("url,esperado", [
-    ("https://github.com/marksato13/ninjasec-platform", ("marksato13", "py-00")),
-    ("https://GitHub.com/Marksato13/NinjaSec-Platform.git/", ("marksato13", "py-00")),
-    ("https://github.com/marksato13/py-00", ("marksato13", "py-00")),
-    ("https://github.com/marksato13/leyenda-7", ("marksato13", "leyenda-7")),
+    ("https://github.com/marksato13/ninjasec-platform", ("marksato13", "ninjatech-py-plataforma")),
+    ("https://GitHub.com/Marksato13/NinjaSec-Platform.git/", ("marksato13", "ninjatech-py-plataforma")),
+    ("https://github.com/marksato13/py-00", ("marksato13", "ninjatech-py-plataforma")),
+    ("https://github.com/Marksato13/NinjaTech-Py-Plataforma", ("marksato13", "ninjatech-py-plataforma")),
+    ("https://github.com/marksato13/leyenda-7", ("marksato13", "ninjadev-juego-leyenda-7")),
+    ("https://github.com/marksato13/ninjadev-juego-leyenda-7", ("marksato13", "ninjadev-juego-leyenda-7")),
+    ("https://github.com/marksato13/ninjasec-programacion-produccion",
+     ("marksato13", "ninjadev-py-programacion-produccion")),
+    ("https://github.com/otra/py-00", ("otra", "py-00")),
+    ("https://github.com/otra/leyenda-7", ("otra", "leyenda-7")),
     ("https://github.com/otra/ninjasec-platform", ("otra", "ninjasec-platform")),
     ("https://github.com/marksato13/ninjasec-platform-privado", ("marksato13", "ninjasec-platform-privado")),
     ("https://github.com/marksato13/..", None),
@@ -465,9 +471,9 @@ def test_leyenda_issue_pages_keep_each_project_task_once(db, http_client, mundo,
             return httpx.Response(204)
         if path.endswith("/contents/ninjatech.json"):
             return httpx.Response(200, json={"encoding": "base64", "content": content})
-        if path.endswith("/py-00/issues"):
+        if path.endswith("/ninjatech-py-plataforma/issues"):
             return httpx.Response(200, json=[{**task, "title": "Seguimiento"}])
-        assert path.endswith("/leyenda-7/issues")
+        assert path.endswith("/ninjadev-juego-leyenda-7/issues")
         if request.url.params["page"] == "1":
             return httpx.Response(200, json=[{**task, "title": "Partidas"}, {"pull_request": {}}],
                                   headers={"Link": f'<{github_sync.API}{path}?page=2>; rel="next"'})
@@ -509,7 +515,7 @@ def test_incomplete_issue_page_is_unavailable(monkeypatch, payload):
         github_sync.leer_issues("marksato13", "leyenda-7")
 
 OLD_URL = "https://github.com/marksato13/ninjasec-platform"
-CURRENT_URL = "https://github.com/marksato13/py-00"
+CURRENT_URL = "https://github.com/marksato13/ninjatech-py-plataforma"
 
 
 def test_renamed_project_reads_milestones_once(db, http_client, mundo, org, monkeypatch):
@@ -525,7 +531,7 @@ def test_renamed_project_reads_milestones_once(db, http_client, mundo, org, monk
     monkeypatch.setattr(github_sync, "leer_repo", read)
     result = sync(http_client, mundo["h"], pid)
     assert result.status_code == 200, result.text
-    assert calls == [("marksato13", "py-00")]
+    assert calls == [("marksato13", "ninjatech-py-plataforma")]
     assert result.json()["github_phases"]["implementacion"] == {"closed": 6, "total": 25, "percent": 24}
 
 
@@ -544,7 +550,7 @@ def test_renamed_repository_keeps_grant_and_links(db, http_client, mundo, org, m
     assert http_client.post(path, headers=headers, json=payload).status_code == 409
 
     def read(owner, repo, *, github_user, team=False):
-        assert (owner, repo, github_user) == ("marksato13", "py-00", "dev-a")
+        assert (owner, repo, github_user) == ("marksato13", "ninjatech-py-plataforma", "dev-a")
         return [github_sync.Issue(44, "Entrega", False, ("dev-a",), "M1", "feature/44", padre_numero=9)]
 
     monkeypatch.setattr(github_sync, "leer_issues", read)
@@ -585,4 +591,4 @@ def test_duplicate_urls_never_reuse_a_revoked_grant(db, http_client, mundo, org,
             result = http_client.get(f"{API}/project-tasks/github{suffix}", headers=headers)
             assert result.status_code == 200
             assert len(result.json()["issues"]) == expected
-    assert calls == [("marksato13", "py-00", False), ("marksato13", "py-00", True)]
+    assert calls == [("marksato13", "ninjatech-py-plataforma", False), ("marksato13", "ninjatech-py-plataforma", True)]

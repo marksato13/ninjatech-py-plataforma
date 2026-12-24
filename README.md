@@ -7,7 +7,7 @@ infraestructura, nube, seguridad y desarrollo para pequeñas y medianas empresas
 y **Ninja Dev** (desarrollo de software), y tres futuras que todavía no existen: Ninja Infra, Ninja Cloud y Ninja
 Auditoría. La mascota es **Kuro**.
 
-> El repositorio de Ninja Tech en GitHub es [`marksato13/py-00`](https://github.com/marksato13/py-00).
+> El repositorio de Ninja Tech en GitHub es [`marksato13/ninjatech-py-plataforma`](https://github.com/marksato13/ninjatech-py-plataforma).
 > Las carpetas locales pueden conservar su nombre anterior. Los contenedores, el dominio y las claves del navegador mantienen sus nombres actuales.
 
 🌐 **En línea:** <https://ninjasec-pe.duckdns.org>

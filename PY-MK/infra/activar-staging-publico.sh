@@ -23,7 +23,7 @@
 
 set -euo pipefail
 
-REPO="${NINJASEC_REPO:-https://github.com/marksato13/py-00.git}"
+REPO="${NINJASEC_REPO:-https://github.com/marksato13/ninjatech-py-plataforma.git}"
 DESTINO=/opt/ninjasec-develop
 PRODUCCION="${NINJASEC_PRODUCCION:-/opt/ninjasec}"
 ENTORNO=/etc/ninjasec-develop/staging.env

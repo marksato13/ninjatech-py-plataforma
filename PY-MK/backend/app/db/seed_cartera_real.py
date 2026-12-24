@@ -50,7 +50,7 @@ ORG_SLUG = "ninjasec-internal"
 DOJO = "Dojo Ninja Tech"
 STEAM = "Videojuego para Steam (por completar)"
 LEYENDA = "Leyenda 7"
-LEYENDA_REPO = "https://github.com/marksato13/leyenda-7"
+LEYENDA_REPO = "https://github.com/marksato13/ninjadev-juego-leyenda-7"
 
 IDEAS: list[dict[str, object]] = [
     {
@@ -76,7 +76,7 @@ IDEAS: list[dict[str, object]] = [
         "proyecto": True,
     },
     # Leyenda 7 entra como proyecto, no como idea por evaluar, porque ya está
-    # construido y jugable: https://marksato13.github.io/leyenda-7/
+    # construido y jugable: https://marksato13.github.io/ninjadev-juego-leyenda-7/
     # Todo lo de abajo está leído del repositorio, no supuesto.
     {
         "title": LEYENDA,
@@ -306,7 +306,7 @@ def sembrar_cartera(db: Session, organization_id: int | None = None, admin_id: i
                 # la privacidad o el equipo de proyectos que ya existían.
                 if titulo == LEYENDA:
                     db.add(ProjectRepository(organization_id=org_id, project_id=proyecto.id,
-                                             name="leyenda-7", url=LEYENDA_REPO))
+                                             name="ninjadev-juego-leyenda-7", url=LEYENDA_REPO))
                     if leyenda_owner_id is not None:
                         proyecto.admin_summary = "Juego de fútbol peruano para el navegador."
                         db.add(ProjectMember(project_id=proyecto.id, user_id=leyenda_owner_id,

@@ -1406,6 +1406,29 @@ instalar syntax 0
 
 ⏭️ No se ejecutó la sincronización autenticada con la GitHub App de producción. El repositorio público respondió HTTP 200 y el nombre anterior HTTP 301. En la consulta no había hitos. El 24 % comprueba la fórmula, no representa el avance real de py-00. El build y las puertas integrales quedan en CI.
 
+### 12-P-18 · Segundo renombre de GitHub · 2026-12-24
+
+- [x] `ninjasec-platform` y `py-00` resuelven a `ninjatech-py-plataforma`. `leyenda-7` resuelve a `ninjadev-juego-leyenda-7`. Se añaden otros tres repositorios públicos ya renombrados. Los homónimos de otras cuentas no cambian y no se siguen redirecciones con credenciales.
+- [x] Actualizar la dirección que usa la carga inicial y los destinos predeterminados de instalación. Los enlaces ya guardados no se reescriben en la base.
+- [ ] Renombrar `py-00` y `leyenda-7` en GitHub justo antes de desplegar este cambio. Entre un paso y otro la sincronización de esos dos repositorios no está disponible.
+- [ ] Comprobar la sincronización con la GitHub App de producción después del despliegue.
+
+❌ Falló con el código anterior, sobre las pruebas del renombre.
+
+```text
+10 failed, 11 passed, 47 deselected in 9.28s
+```
+
+✅ Pasó con SQLite desechable y GitHub simulado, en tres grupos: sincronización, subtareas y avance; ideas y carga inicial; seguimiento y fases.
+
+```text
+78 passed, 1 warning in 27.86s
+19 passed in 15.40s
+45 passed, 2 warnings in 35.67s
+```
+
+⏭️ No se ejecutó la suite completa en local. Queda en CI.
+
 ### 12-P-17 · Comprobación del manifiesto de py-00 · 2026-12-16
 
 El validador admite la etiqueta de progreso que usa Mis tareas y un directorio raíz opcional para monorrepos. En py-00, las carpetas de la plantilla se comprueban desde `PY-MK/`. Las dos excepciones documentales figuran en `ninjatech.json`. Las rutas que salen del árbol y los enlaces simbólicos siguen rechazándose.
