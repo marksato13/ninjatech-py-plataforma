@@ -95,10 +95,26 @@ export type SecurityEventFilters = {
   offset?: number;
 };
 
-export async function getSecurityEvents(filters: SecurityEventFilters): Promise<{ items: SecurityEventItem[]; total: number }> {
+function eventParams(filters: SecurityEventFilters): URLSearchParams {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) if (value !== undefined && value !== "") params.set(key, String(value));
-  return request(`/security-events/?${params}`);
+  return params;
+}
+
+export async function getSecurityEvents(filters: SecurityEventFilters): Promise<{ items: SecurityEventItem[]; total: number }> {
+  return request(`/security-events/?${eventParams(filters)}`);
+}
+
+export type SecurityEventSummary = {
+  total: number;
+  simulated: number;
+  /** Días de Lima, en orden y con los que no tienen eventos. */
+  by_day: { date: string; count: number }[];
+  top_rules: { source_tool: string; rule_id: string | null; rule_name: string; count: number }[];
+};
+
+export async function getSecurityEventSummary(filters: SecurityEventFilters): Promise<SecurityEventSummary> {
+  return request(`/security-events/summary?${eventParams(filters)}`);
 }
 
 export type SnapshotItem = {
