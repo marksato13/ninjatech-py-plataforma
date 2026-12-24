@@ -28,7 +28,7 @@ export const EDITABLES: readonly ContenidoEditable[] = [
   {
     id: "servicios",
     nombre: "Servicios que se pueden solicitar",
-    detalle: "Un servicio ya creado no se puede corregir desde el panel. El super admin tiene que eliminarlo para volver a crearlo.",
+    detalle: "El administrador prepara el cambio y el super admin lo publica. Las versiones anteriores se pueden recuperar.",
     paginas: ["/servicios"],
     roles: ["super_admin", "admin"],
     editor: { href: "/dashboard/services", texto: "Abrir Servicios" },

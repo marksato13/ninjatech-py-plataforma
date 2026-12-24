@@ -43,6 +43,7 @@ from app.modules.vulnerability_inventory.routers.router import router as vulnera
 from app.modules.netdoctor.routers.router import router as netdoctor_router
 from app.modules.health_score.routers.router import router as health_score_router
 from app.modules.services.routers.homepage import router as services_homepage_router
+from app.modules.services.routers.revisions import router as services_revisions_router
 from app.modules.services.routers.router import router as services_router
 from app.modules.support_tickets.routers.router import router as support_tickets_router
 from app.modules.work_windows.routers.router import router as work_windows_router
@@ -145,6 +146,7 @@ _registrar(project_extras_router)
 _registrar(project_teams_router)
 _registrar(project_tasks_router)
 _registrar(services_homepage_router)
+_registrar(services_revisions_router)
 _registrar(services_router)
 _registrar(leads_router)
 _registrar(recruitment_router)

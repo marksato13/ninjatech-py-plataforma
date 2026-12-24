@@ -18,6 +18,7 @@
 | 5 | Botón "Solicitar servicio" | ✅ | `services/page.tsx` |
 | 6 | Crear servicio en catálogo (admin/super_admin) | ✅ | `services/page.tsx` → modal + `createService()` |
 | 7 | Eliminar del catálogo (solo super_admin) | ✅ | `services/page.tsx` → `isSuperAdmin` + `deleteService()` |
+| 21 | Editar con borrador, aprobación e historial | ✅ | `service-editor.tsx` + `services/routers/revisions.py`. Detalle en [Contenidos](20-MODULO-CONFIGURACION.md#20-p-12--contenidos-paso-3--2026-12-24) |
 
 ### Gestión de solicitudes (admin)
 

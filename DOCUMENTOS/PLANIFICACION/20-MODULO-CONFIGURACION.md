@@ -89,7 +89,7 @@ Reúne en una sola sección del panel la edición de lo que se publica en la web
 
 **Se acepta cuando** un cambio pasa de borrador a la web con su aprobación registrada en auditoría, un borrador nunca es visible sin sesión, volver a la versión anterior funciona y otra organización recibe 404.
 
-**Quién edita y quién aprueba** (decidido el 24 de diciembre de 2026). El administrador prepara el borrador y el superadministrador lo aprueba y publica. Los pasos 1 y 2 no cambian la base de datos; el 3 requiere una migración.
+**Quién edita y quién aprueba** (decidido el 24 de diciembre de 2026). El administrador prepara el borrador y el superadministrador lo aprueba y publica. Los tres pasos están hechos; la [ficha](../IMPLEMENTACION/20-MODULO-CONFIGURACION.md) recoge la evidencia.
 
 ## Alta y edición de productos · 20-P-03
 

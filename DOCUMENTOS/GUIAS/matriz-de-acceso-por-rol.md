@@ -2,7 +2,7 @@
 
 <!-- Generado por PY-MK/backend/scripts/matriz_de_acceso.py. No editar a mano. -->
 
-**472 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
+**480 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
 
 ## Cómo leerla
 
@@ -406,8 +406,16 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | POST | `/api/v1/services/requests` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | PATCH | `/api/v1/services/requests/{request_id}` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/services/requests/{request_id}/convert` | ✅ | ✅ | — | — | — |
+| GET | `/api/v1/services/revisions/open` | ✅ | ✅ | — | — | — |
 | DELETE | `/api/v1/services/{service_id}` | ✅ | — | — | — | — |
 | PATCH | `/api/v1/services/{service_id}/area` | ✅ | ✅ | — | — | — |
+| DELETE | `/api/v1/services/{service_id}/draft` | ✅ | ✅ | — | — | — |
+| PUT | `/api/v1/services/{service_id}/draft` | ✅ | ✅ | — | — | — |
+| POST | `/api/v1/services/{service_id}/draft/publish` | ✅ | — | — | — | — |
+| POST | `/api/v1/services/{service_id}/draft/return` | ✅ | — | — | — | — |
+| POST | `/api/v1/services/{service_id}/draft/submit` | ✅ | ✅ | — | — | — |
+| GET | `/api/v1/services/{service_id}/revisions` | ✅ | ✅ | — | — | — |
+| POST | `/api/v1/services/{service_id}/revisions/{revision_id}/restore` | ✅ | ✅ | — | — | — |
 
 ### sgsi
 
