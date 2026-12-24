@@ -8,10 +8,11 @@ import { SearchX, ShieldAlert } from "lucide-react";
 
 import { AvisoSimulado } from "@/components/ui/aviso-simulado";
 import { EmptyState } from "@/components/ui/empty-state";
+import { GraficoBarras } from "@/components/ui/grafico-barras";
 import { Pagination } from "@/components/ui/pagination";
 import { cveTone } from "@/components/ui/severity";
 import { SeverityBadge } from "@/components/ui/severity-badge";
-import { getClients, getSecurityEvents, type SecurityEventItem } from "@/lib/api";
+import { getClients, getSecurityEvents, getSecurityEventSummary, type SecurityEventItem, type SecurityEventSummary } from "@/lib/api";
 import { rutaDisponible } from "@/lib/capsulas";
 import { getSeverityLabel } from "@/lib/labels";
 import { QK } from "@/lib/query-keys";
@@ -30,7 +31,7 @@ const FILTROS = [
   { campo: "severity", nombre: "Gravedad", todos: "Todas", opciones: ["critical", "high", "medium", "low", "info"].map((v) => [v, getSeverityLabel(v)]) },
   { campo: "category", nombre: "Tipo", todos: "Todos", opciones: Object.entries(TIPOS) },
   { campo: "source_tool", nombre: "Fuente", todos: "Todas", opciones: Object.entries(FUENTES) },
-  { campo: "days", nombre: "Periodo", todos: "Todo lo guardado", opciones: [["1", "Últimas 24 horas"], ["7", "Últimos 7 días"], ["30", "Últimos 30 días"]] },
+  { campo: "days", nombre: "Periodo", todos: "Todo lo guardado", opciones: [["1", "Hoy"], ["7", "Últimos 7 días"], ["30", "Últimos 30 días"]] },
 ] as const;
 
 const hora = new Intl.DateTimeFormat("es-PE", {
@@ -83,6 +84,38 @@ function Evento({ evento }: { evento: SecurityEventItem }) {
   );
 }
 
+function Resumen({ resumen, dias }: { resumen: SecurityEventSummary; dias: string }) {
+  const periodo = dias === "1" ? "Hoy" : `Últimos ${dias} días`;
+  return (
+    <div className="split-grid">
+      {dias === "1" ? null : (
+        <GraficoBarras
+          forma="columnas"
+          titulo="Eventos por día"
+          descripcion={`${periodo}, con los filtros de arriba`}
+          unidad="Eventos"
+          datos={resumen.by_day.map(({ date, count }) => ({ nombre: date.split("-").reverse().slice(0, 2).join("/"), valor: count }))}
+        />
+      )}
+      <article className="panel">
+        <div className="panel-head"><h3>Reglas más repetidas</h3></div>
+        <p className="muted-small mt-0">{periodo}, con los filtros de arriba</p>
+        <ol className="m-0 list-none p-0">
+          {resumen.top_rules.map((regla) => (
+            <li className="flex items-baseline justify-between gap-4 border-t border-[color:var(--line)] py-2" key={`${regla.source_tool}:${regla.rule_id}:${regla.rule_name}`}>
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                {regla.rule_name}
+                <span className="muted-small block">{FUENTES[regla.source_tool] ?? regla.source_tool}{regla.rule_id ? ` · regla ${regla.rule_id}` : ""}</span>
+              </span>
+              <strong className="tabular-nums">{regla.count}<span className="sr-only"> eventos</span></strong>
+            </li>
+          ))}
+        </ol>
+      </article>
+    </div>
+  );
+}
+
 export default function SecurityEventsPage() {
   // Va con la cápsula de telemetría, como Integraciones.
   if (!rutaDisponible("/dashboard/integrations/eventos")) notFound();
@@ -96,6 +129,12 @@ export default function SecurityEventsPage() {
     queryKey: QK.securityEvents(consulta),
     queryFn: () => getSecurityEvents(consulta),
     placeholderData: keepPreviousData,
+  });
+  // Sin periodo, la lista enseña todo lo guardado y el resumen, el último mes.
+  const delResumen = { ...filtros, days: filtros.days || "30" };
+  const { data: resumen, isError: resumenError } = useQuery({
+    queryKey: QK.securityEventSummary(delResumen),
+    queryFn: () => getSecurityEventSummary(delResumen),
   });
   const eventos = data?.items ?? [];
 
@@ -114,7 +153,7 @@ export default function SecurityEventsPage() {
         <Link className="button button-secondary" href="/dashboard/integrations">Volver a Integraciones</Link>
       </div>
 
-      {eventos.some((evento) => evento.is_simulated) ? (
+      {resumen?.simulated || eventos.some((evento) => evento.is_simulated) ? (
         <AvisoSimulado>Los eventos marcados como ejemplo no vienen de un equipo real. No los uses para decidir ni los entregues al cliente.</AvisoSimulado>
       ) : null}
 
@@ -139,6 +178,9 @@ export default function SecurityEventsPage() {
         </div>
         {clientsError ? <p className="state-error mb-0" role="alert">No se pudo cargar la lista de clientes.</p> : null}
       </article>
+
+      {resumenError && !isError ? <p className="state-panel state-error" role="alert">No se pudo cargar el resumen. La lista de abajo sigue disponible.</p> : null}
+      {resumen && resumen.total > 0 && !isError ? <Resumen resumen={resumen} dias={delResumen.days} /> : null}
 
       {isLoading ? <div className="empty-state" role="status">Cargando eventos…</div> : null}
       {isError ? (

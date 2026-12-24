@@ -1,7 +1,7 @@
 """30-P1/P2: eventos de seguridad en tabla propia, con filtros, equipo relacionado y plazo de guardado."""
 
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -20,6 +20,7 @@ from app.db.models.organization import Organization
 from app.db.models.security_event import SecurityEvent
 from app.db.models.support_ticket import SupportTicket
 from app.modules.collection.services.collection_service import CollectionService
+from app.modules.integrations.services.connectors import severidad_wazuh
 
 API = "/api/v1/security-events/"
 
@@ -67,7 +68,9 @@ def test_recoger_guarda_los_eventos_y_se_filtran(db, http_client, admin_token, s
     assert {e["client_name"] for e in todo["items"]} == {cliente.company_name}
     critico = pedir(severity="critical")
     assert critico["total"] == 1
-    assert (critico["items"][0]["rule_id"], critico["items"][0]["extra"]["attempts"]) == ("5712", 14)
+    assert (critico["items"][0]["rule_id"], critico["items"][0]["extra"]["rule_level"]) == ("554", 14)
+    # Una fuerza bruta de nivel 10 es alta, no crítica.
+    assert [e["rule_id"] for e in pedir(severity="high")["items"]] == ["5712"]
     assert pedir(category="malware")["total"] == 1
     assert pedir(source_tool="Wazuh")["total"] == 3
     assert pedir(source_tool="pfsense")["total"] == 0
@@ -172,3 +175,51 @@ def test_lo_vencido_se_borra_con_registro_y_la_muestra_se_queda(db, seed_data, m
     assert db.scalar(select(func.count(CollectionSnapshot.id)).where(CollectionSnapshot.integration_id == consola.id)) == 2
     log = db.scalar(select(AuditLog).where(AuditLog.organization_id == org.id, AuditLog.action == "security_event.purged"))
     assert json.loads(log.metadata_json) == {"count": 1, "retention_days": 30}
+
+
+@pytest.mark.parametrize(("nivel", "severidad"), [
+    (0, "info"), (3, "info"), (4, "low"), (6, "low"), (7, "medium"), (9, "medium"),
+    (10, "high"), (13, "high"), (14, "critical"), (16, "critical"),
+])
+def test_los_niveles_de_wazuh_siguen_su_guia_oficial(nivel, severidad):
+    assert severidad_wazuh(nivel) == severidad
+
+
+def test_el_resumen_cuenta_por_dia_de_lima_y_ordena_las_reglas(db, http_client, admin_token, seed_data, monkeypatch):
+    # 03:30 UTC del 24 todavía es 23 en Lima.
+    monkeypatch.setattr("app.modules.collection.routers.events.utcnow", lambda: datetime(2026, 12, 24, 3, 30))
+    monkeypatch.setattr(settings, "security_event_retention_days", 0)
+    cliente, consola = _consola(db, seed_data["org"].id)
+    rara = {**_evento("low", cuando=datetime(2026, 12, 21, 5, 0)), "rule": {"description": "Rara"}}
+    _recoger(db, consola, rara,
+             _evento(cuando=datetime(2026, 12, 24, 3, 0)), _evento(cuando=datetime(2026, 12, 23, 5, 0)),
+             _evento(cuando=datetime(2026, 12, 23, 4, 59)), _evento(cuando=datetime(2026, 12, 21, 4, 59)))
+
+    def resumen(**mas):
+        res = http_client.get(f"{API}summary", headers=_auth(admin_token), params={"client_id": cliente.id, **mas})
+        assert res.status_code == 200, res.text
+        return res.json()
+
+    tres = resumen(days=3)
+    assert tres["by_day"] == [{"date": "2026-12-21", "count": 1}, {"date": "2026-12-22", "count": 1},
+                              {"date": "2026-12-23", "count": 2}]
+    assert (tres["total"], tres["simulated"]) == (4, 4)
+    lista = http_client.get(API, headers=_auth(admin_token), params={"client_id": cliente.id, "days": 3}).json()
+    assert lista["total"] == 4
+    assert [(r["rule_name"], r["count"]) for r in tres["top_rules"]] == [("Regla de prueba", 3), ("Rara", 1)]
+    assert (len(resumen()["by_day"]), resumen()["total"]) == (30, 5)
+    assert resumen(severity="low")["total"] == 1
+
+
+def test_el_resumen_no_cuenta_lo_de_otra_organizacion_ni_lo_no_asignado(db, http_client, admin_token, seed_data):
+    otra = Organization(name="Otra resumen", slug=f"otra-{uuid4().hex[:8]}")
+    db.add(otra)
+    db.flush()
+    ajeno, consola_ajena = _consola(db, otra.id)
+    _recoger(db, consola_ajena, _evento())
+    propio, consola = _consola(db, seed_data["org"].id)
+    _recoger(db, consola, _evento())
+    login = http_client.post("/api/v1/auth/login", json={"email": seed_data["collab"].email, "password": "testpassword123"})
+    for token, cliente in ((admin_token, ajeno), (login.json()["access_token"], propio)):
+        res = http_client.get(f"{API}summary", headers=_auth(token), params={"client_id": cliente.id}).json()
+        assert (res["total"], res["simulated"], res["top_rules"]) == (0, 0, [])
