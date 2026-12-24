@@ -84,9 +84,13 @@ services:
       RESPALDO_DESTINO:         /respaldos
       RESPALDO_RETENCION_DIAS:  ${RESPALDO_RETENCION_DIAS:-14}
       RESPALDO_INTERVALO_HORAS: ${RESPALDO_INTERVALO_HORAS:-24}
+      # Copias de los archivos subidos, y MB que deben quedar libres al hacerlas.
+      RESPALDO_RETENCION_ADJUNTOS: ${RESPALDO_RETENCION_ADJUNTOS:-3}
+      RESPALDO_LIBRE_MINIMO_MB:    ${RESPALDO_LIBRE_MINIMO_MB:-2048}
     volumes:
       - ./respaldos/respaldar.sh:/respaldar.sh:ro
       - ./backups:/respaldos
+      - uploads_data:/adjuntos:ro
     entrypoint: ["sh", "/respaldar.sh"]
     networks:
       - ninjasec-net

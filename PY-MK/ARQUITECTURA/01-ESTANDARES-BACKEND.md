@@ -34,6 +34,17 @@ Un módulo no importa el `router.py` de otro ni sus nombres con guion bajo. Lo c
 
 Los módulos pequeños pueden tener un solo `router.py`. La carpeta `routers/` se usa cuando hay varios.
 
+**Módulo de referencia:** `app/modules/client_systems/`.
+
+| Archivo | Qué contiene |
+|---|---|
+| `router.py` | La dirección, los parámetros y la llamada al servicio. Nada más |
+| `schemas.py` | Qué se acepta y qué se devuelve, con un esquema de salida por tipo de usuario |
+| `service.py` | Permisos, reglas, auditoría y transacción |
+| `visibles.py` | La consulta que usan también otros módulos |
+
+Al separar un módulo se compara el contrato exportado antes y después: debe salir idéntico.
+
 ### Regla: si el módulo tiene lógica, tiene services/
 
 Los routers NO contienen lógica de negocio. Solo:
