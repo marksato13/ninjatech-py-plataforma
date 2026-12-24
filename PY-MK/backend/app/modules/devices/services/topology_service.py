@@ -56,7 +56,7 @@ class TopologyService:
     def build(self, client_id: int) -> TopologyResponse:
         client = self.db.get(Client, client_id)
         if not client or not ve_cliente(self.db, self.current_user, client_id):
-            raise HTTPException(status_code=404, detail="Client not found")
+            raise HTTPException(status_code=404, detail="Cliente no encontrado")
 
         is_client = self.current_user.role == RoleCode.CLIENT.value
         if is_client:
@@ -64,7 +64,7 @@ class TopologyService:
                 select(ClientProfile).where(ClientProfile.user_id == self.current_user.id)
             )
             if not profile or profile.client_id != client_id:
-                raise HTTPException(status_code=404, detail="Client not found")
+                raise HTTPException(status_code=404, detail="Cliente no encontrado")
 
         devices = list(self.db.scalars(
             equipos_del_cliente(client_id, self.current_user.organization_id)
@@ -155,10 +155,10 @@ class TopologyService:
         """
         source = self.db.get(Device, device_id)
         if not source or source.organization_id != self.current_user.organization_id:
-            raise HTTPException(status_code=404, detail=f"Device {device_id} not found")
+            raise HTTPException(status_code=404, detail=f"Equipo {device_id} no encontrado")
         integration = self.db.get(Integration, source.integration_id) if source.integration_id else None
         if not integration or not ve_integracion(self.db, self.current_user, integration.id):
-            raise HTTPException(status_code=404, detail=f"Device {device_id} not found")
+            raise HTTPException(status_code=404, detail=f"Equipo {device_id} no encontrado")
 
         siblings = list(self.db.scalars(
             select(Device)

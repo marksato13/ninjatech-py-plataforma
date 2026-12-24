@@ -31,7 +31,7 @@ class LeadService:
             stmt = stmt.with_for_update()
         lead = self.db.scalar(stmt)
         if lead is None:
-            raise HTTPException(status_code=404, detail="Lead not found")
+            raise HTTPException(status_code=404, detail="Posible cliente no encontrado")
         return lead
 
     def _site_organization_id(self) -> int:
@@ -88,7 +88,7 @@ class LeadService:
         try:
             lead.status = LeadStatus(payload.status)
         except ValueError:
-            raise HTTPException(status_code=422, detail=f"Invalid status: {payload.status}")
+            raise HTTPException(status_code=422, detail=f"Estado no válido: {payload.status}")
         self.db.commit()
         self.db.refresh(lead)
         if self.current_user:

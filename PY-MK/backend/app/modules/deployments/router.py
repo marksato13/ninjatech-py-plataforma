@@ -182,7 +182,7 @@ def _es_cliente(user: CurrentUser) -> bool:
 
 def _puede_registrar(user: CurrentUser) -> None:
     if user.role not in _ADMINS and user.role != RoleCode.COLLABORATOR.value:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient permissions")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
 
 
 def _puede_editar(user: CurrentUser, d: ClientSystemDeployment) -> bool:
@@ -205,21 +205,21 @@ def _consulta(db: Session, user: CurrentUser):
 def _visible(db: Session, user: CurrentUser, deployment_id: int) -> ClientSystemDeployment:
     d = db.scalar(_consulta(db, user).where(ClientSystemDeployment.id == deployment_id))
     if d is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Deployment not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Despliegue no encontrado")
     return d
 
 
 def _sistema_visible(db: Session, user: CurrentUser, system_id: int) -> ClientSystem:
     s = db.scalar(_consulta_visible(db, user).where(ClientSystem.id == system_id))
     if s is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "System not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Sistema no encontrado")
     return s
 
 
 def _entorno_del_sistema(db: Session, user: CurrentUser, s: ClientSystem, env_id: int) -> ClientSystemEnvironment:
     e = db.get(ClientSystemEnvironment, env_id)
     if e is None or e.organization_id != user.organization_id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Environment not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Entorno no encontrado")
     if e.system_id != s.id:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Ese entorno es de otro sistema.")
     return e
@@ -231,7 +231,7 @@ def _proyecto(db: Session, user: CurrentUser, s: ClientSystem, project_id: int |
         return s.origin_project_id
     p = db.get(Project, project_id)
     if p is None or p.organization_id != user.organization_id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Proyecto no encontrado")
     if p.client_id != s.client_id:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "El proyecto es de otro cliente.")
     return p.id
@@ -389,7 +389,7 @@ def quitar_despliegue(deployment_id: int, user: CurrentUser = Depends(get_curren
     """Solo para un registro erróneo. Devuelve JSON (no 204): el cliente HTTP del panel espera JSON.
     El avance ya publicado en la bitácora se queda: lo que el cliente vio no se reescribe en silencio."""
     if user.role not in _ADMINS:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient permissions")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
     d = _visible(db, user, deployment_id)
     _auditar(db, user, d, "client_system_deployment.deleted")
     db.delete(d)

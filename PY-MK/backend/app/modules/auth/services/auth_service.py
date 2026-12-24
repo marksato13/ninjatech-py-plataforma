@@ -23,7 +23,7 @@ class AuthService:
     def authenticate(self, email: str, password: str) -> User | None:
         user = self.user_repository.get_by_email(email)
         if not user or not verify_password(password, user.password_hash):
-            raise AppError("Invalid credentials", 401)
+            raise AppError("Correo o contraseña incorrectos", 401)
         user.last_login_at = utcnow()
         self.db.add(user)
         self.db.commit()

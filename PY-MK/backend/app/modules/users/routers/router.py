@@ -107,7 +107,7 @@ def create_user(
     db: Session = Depends(get_db),
 ) -> UserRead:
     if payload.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=403, detail="Organization access denied")
+        raise HTTPException(status_code=403, detail="No tienes acceso a esa organización")
 
     if payload.role_code == RoleCode.PARTNER.value and current_user.role != RoleCode.SUPER_ADMIN.value:
         raise HTTPException(403, "Solo super_admin puede crear cuentas de aliados")
@@ -120,7 +120,7 @@ def create_user(
         RoleCode.ADMIN.value,
     ):
         raise HTTPException(
-            status_code=403, detail="Only super_admin can create admin or super_admin users"
+            status_code=403, detail="Solo un super admin puede crear administradores"
         )
 
     lim = limite(db)
@@ -130,11 +130,11 @@ def create_user(
 
     repository = UserRepository(db)
     if repository.get_by_email(payload.email):
-        raise HTTPException(status_code=400, detail="Email already exists")
+        raise HTTPException(status_code=400, detail="Ese correo ya está registrado")
 
     role = db.scalar(select(Role).where(Role.code == payload.role_code))
     if not role:
-        raise HTTPException(status_code=400, detail="Invalid role")
+        raise HTTPException(status_code=400, detail="Rol no válido")
 
     user = User(
         organization_id=payload.organization_id,
@@ -180,18 +180,18 @@ def update_user(
 ) -> UserRead:
     user = Repository(db).get_by_id(User, user_id)
     if not user or user.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
 
     if (lim := limite(db)) is not None and user.id not in set(db.scalars(lim.personas())):
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
 
     # Admin no puede editar a super_admin ni a otros admin (solo a su propio registro)
     if current_user.role == RoleCode.ADMIN.value:
         target_role = user.role_code.value if user.role_code else None
         if target_role == RoleCode.SUPER_ADMIN.value:
-            raise HTTPException(status_code=403, detail="Admin cannot modify super_admin users")
+            raise HTTPException(status_code=403, detail="Un administrador no puede modificar a un super admin")
         if target_role == RoleCode.ADMIN.value and user.id != current_user.id:
-            raise HTTPException(status_code=403, detail="Admin cannot modify other admin users")
+            raise HTTPException(status_code=403, detail="Un administrador no puede modificar a otro administrador")
 
     data = payload.model_dump(exclude_unset=True)
 
@@ -211,10 +211,10 @@ def update_user(
     ensure_profile = data.get("role_code") == RoleCode.COLLABORATOR.value
     if "role_code" in data and data["role_code"] is not None:
         if current_user.role != RoleCode.SUPER_ADMIN.value:
-            raise HTTPException(status_code=403, detail="Only super_admin can change roles")
+            raise HTTPException(status_code=403, detail="Solo un super admin puede cambiar roles")
         new_role = db.scalar(select(Role).where(Role.code == data["role_code"]))
         if not new_role:
-            raise HTTPException(status_code=400, detail="Invalid role")
+            raise HTTPException(status_code=400, detail="Rol no válido")
         user.role_id = new_role.id
         user.role_code = RoleCode(data.pop("role_code"))
 
@@ -286,7 +286,7 @@ def create_password_link(
     user = db.scalar(select(User).where(
         User.id == user_id, User.organization_id == current_user.organization_id).with_for_update())
     if user is None:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
     if user.role_code == RoleCode.SUPER_ADMIN:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Un super admin cambia su contraseña desde su perfil")
     if not user.is_active or user.status != UserStatus.ACTIVE:
@@ -344,7 +344,7 @@ def delete_user(
 ) -> dict[str, str]:
     user = Repository(db).get_by_id(User, user_id)
     if not user or user.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
     if user.role_code == RoleCode.SUPER_ADMIN:
         _protege_ultimo_super_admin(db, user)
     if user.id == current_user.id:

@@ -166,10 +166,10 @@ class TicketService:
             stmt = stmt.with_for_update(of=SupportTicket).execution_options(populate_existing=True)
         ticket = self.db.scalar(stmt)
         if not ticket:
-            raise HTTPException(status_code=404, detail="Ticket not found")
+            raise HTTPException(status_code=404, detail="Ticket no encontrado")
         if self.current_user.role in (RoleCode.CLIENT.value, RoleCode.COLLABORATOR.value):
             if not ve_cliente(self.db, self.current_user, ticket.client_id):
-                raise HTTPException(status_code=404, detail="Ticket not found")
+                raise HTTPException(status_code=404, detail="Ticket no encontrado")
         return ticket
 
     def _validar_sistema(self, system_id: int | None, client_id: int | None) -> None:
@@ -182,12 +182,12 @@ class TicketService:
             or sistema.organization_id != self.current_user.organization_id
             or sistema.client_id != client_id
         ):
-            raise HTTPException(status_code=404, detail="System not found")
+            raise HTTPException(status_code=404, detail="Sistema no encontrado")
 
     def _validar_cliente(self, client_id: int | None) -> None:
         """El cliente tiene que ser uno de los que puede ver: si no, 404."""
         if not ve_cliente(self.db, self.current_user, client_id):
-            raise HTTPException(status_code=404, detail="Client not found")
+            raise HTTPException(status_code=404, detail="Cliente no encontrado")
 
     def _validar_responsable(self, user_id: int | None) -> None:
         """Solo se asigna a alguien del equipo de esta organización."""
@@ -195,7 +195,7 @@ class TicketService:
             return
         u = self.db.get(User, user_id)
         if u is None or u.organization_id != self.current_user.organization_id or u.role_code == RoleCode.CLIENT:
-            raise HTTPException(status_code=404, detail="User not found")
+            raise HTTPException(status_code=404, detail="Usuario no encontrado")
 
     def _validar_referencias(self, payload: SupportTicketCreate) -> None:
         """Todo lo que el ticket enlaza tiene que ser de esta organización y de este cliente.
@@ -208,22 +208,22 @@ class TicketService:
         if payload.integration_id is not None:
             integ = self.db.get(Integration, payload.integration_id)
             if integ is None or integ.organization_id != org or integ.client_id not in (None, cid):
-                raise HTTPException(status_code=404, detail="Integration not found")
+                raise HTTPException(status_code=404, detail="Consola no encontrada")
         if payload.device_id is not None:
             dev = self.db.get(Device, payload.device_id)
             integ = self.db.get(Integration, dev.integration_id) if dev and dev.integration_id else None
             if integ is None or dev.organization_id != org or integ.organization_id != org or integ.client_id not in (None, cid):
-                raise HTTPException(status_code=404, detail="Device not found")
+                raise HTTPException(status_code=404, detail="Equipo no encontrado")
         if payload.review_id is not None:
             rev = self.db.get(SecurityReview, payload.review_id)
             if rev is None or rev.organization_id != org or rev.client_id != cid:
-                raise HTTPException(status_code=404, detail="Review not found")
+                raise HTTPException(status_code=404, detail="Revisión no encontrada")
         if payload.finding_id is not None:
             hallazgo = self.db.get(ReviewFinding, payload.finding_id)
             rev = self.db.get(SecurityReview, hallazgo.review_id) if hallazgo else None
             if (rev is None or rev.organization_id != org or rev.client_id != cid
                     or (payload.review_id is not None and hallazgo.review_id != payload.review_id)):
-                raise HTTPException(status_code=404, detail="Finding not found")
+                raise HTTPException(status_code=404, detail="Hallazgo no encontrado")
         self._validar_responsable(payload.assigned_to)
         self._validar_sistema(payload.system_id, cid)
 
@@ -261,12 +261,12 @@ class TicketService:
     def create_from_finding(self, finding_id: int, payload: TicketFromFindingCreate) -> SupportTicket:
         finding = Repository(self.db).get_by_id(ReviewFinding, finding_id)
         if not finding:
-            raise HTTPException(status_code=404, detail="Finding not found")
+            raise HTTPException(status_code=404, detail="Hallazgo no encontrado")
 
         review = Repository(self.db).get_by_id(SecurityReview, finding.review_id)
         if (not review or review.organization_id != self.current_user.organization_id
                 or not ve_cliente(self.db, self.current_user, review.client_id)):
-            raise HTTPException(status_code=404, detail="Finding not found")
+            raise HTTPException(status_code=404, detail="Hallazgo no encontrado")
         self._validar_responsable(payload.assigned_to)
 
         ticket = SupportTicket(
@@ -303,7 +303,7 @@ class TicketService:
         new_status = data.get("status") or str(ticket.status)
 
         if new_status == TicketStatus.CLOSED and not (data.get("resolution") or ticket.resolution):
-            raise HTTPException(status_code=422, detail="resolution is required to close a ticket")
+            raise HTTPException(status_code=422, detail="Escribe la resolución antes de cerrar el ticket")
 
         prev_status = str(ticket.status)
         for field, value in data.items():
@@ -440,12 +440,12 @@ class TicketService:
             or responsable.organization_id != org
             or responsable.role_code.value == RoleCode.CLIENT.value
         ):
-            raise HTTPException(status_code=404, detail="User not found")
+            raise HTTPException(status_code=404, detail="Usuario no encontrado")
 
         if payload.project_id is not None:
             proyecto = lock_project(self.db, payload.project_id, org)
             if proyecto is None or proyecto.client_id != ticket.client_id:
-                raise HTTPException(status_code=404, detail="Project not found")
+                raise HTTPException(status_code=404, detail="Proyecto no encontrado")
             nuevo = False
         else:
             proyecto = Project(organization_id=org, client_id=ticket.client_id,

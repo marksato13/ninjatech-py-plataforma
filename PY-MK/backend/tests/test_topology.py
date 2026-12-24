@@ -184,7 +184,7 @@ def test_topology_rejects_client_from_another_organization(db, http_client, admi
         f"{API}/devices/topology?client_id={foreign_client.id}", headers=_auth(admin_token)
     )
     assert response.status_code == 404
-    assert response.json()["detail"] == "Client not found"
+    assert response.json()["detail"] == "Cliente no encontrado"
 
 
 def test_client_topology_hides_ips_and_ports_and_cannot_select_other_client(

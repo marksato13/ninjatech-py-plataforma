@@ -23,7 +23,7 @@ Hijo = TypeVar("Hijo")
 def cliente_de_mi_org(db: Session, client_id: int, org_id: int) -> Client:
     cliente = db.get(Client, client_id)
     if not cliente or cliente.organization_id != org_id:
-        raise HTTPException(status_code=404, detail="Client not found")
+        raise HTTPException(status_code=404, detail="Cliente no encontrado")
     return cliente
 
 

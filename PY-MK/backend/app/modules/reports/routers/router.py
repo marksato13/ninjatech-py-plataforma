@@ -47,7 +47,7 @@ def export_consolidated_xlsx(
     exigir_fuentes_consolidado(db, current_user, con_cliente=True)
     client = db.get(Client, client_id)
     if not client or client.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Client not found")
+        raise HTTPException(status_code=404, detail="Cliente no encontrado")
 
     # --- Cargar datos ---
     rev_stmt = (
@@ -115,7 +115,7 @@ def export_consolidated_pdf(
     exigir_fuentes_consolidado(db, current_user, con_cliente=True)
     client = db.get(Client, client_id)
     if not client or client.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Client not found")
+        raise HTTPException(status_code=404, detail="Cliente no encontrado")
 
     rev_stmt = (
         select(SecurityReview)
@@ -259,7 +259,7 @@ def create_report(
     db: Session = Depends(get_db),
 ) -> ReportRead:
     if payload.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=403, detail="Organization access denied")
+        raise HTTPException(status_code=403, detail="No tienes acceso a esa organización")
     if payload.template_name == AUTO_TEMPLATE:
         raise HTTPException(422, "Plantilla reservada para descargas")
     if payload.client_id is not None and not ve_cliente(db, current_user, payload.client_id):
@@ -285,9 +285,9 @@ def run_report(
 ) -> ReportRunRead:
     report = Repository(db).get_by_id(Report, report_id)
     if not report or report.template_name == AUTO_TEMPLATE:
-        raise HTTPException(status_code=404, detail="Report not found")
+        raise HTTPException(status_code=404, detail="Reporte no encontrado")
     if report.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Report not found")
+        raise HTTPException(status_code=404, detail="Reporte no encontrado")
     run = ReportService(db).generate_report_run(report)
     return ReportRunRead.model_validate(run)
 

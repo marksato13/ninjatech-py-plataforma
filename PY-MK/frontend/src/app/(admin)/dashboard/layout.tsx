@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 
 import { CommercialGuard } from "@/components/commercial/access";
+import { AvisoSinLineas } from "@/components/dashboard/aviso-sin-lineas";
 import { DashboardGuard } from "@/components/dashboard/dashboard-guard";
 import { RutaPermitida } from "@/components/dashboard/ruta-permitida";
 import { Sidebar } from "@/components/dashboard/sidebar";
@@ -53,6 +54,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         <section className="workspace" inert={sidebar.open}>
           <Topbar user={topbarUser} onMenuClick={sidebar.toggle} expanded={sidebar.expanded} />
           <div id="workspace-content" tabIndex={-1} className="workspace-content">
+            <AvisoSinLineas />
             <RutaPermitida>
               <CommercialGuard>{children}</CommercialGuard>
             </RutaPermitida>

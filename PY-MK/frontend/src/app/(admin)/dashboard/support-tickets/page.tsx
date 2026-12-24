@@ -182,6 +182,7 @@ function TicketInbox({ requested }: { requested: number | null }) {
   const { data: users = [] } = useQuery<DashboardUser[]>({
     queryKey: QK.users(),
     queryFn: () => getUsers(),
+    enabled: isAdmin,
   });
 
   // ── From-finding: data sources ────────────────────────────────────────────
@@ -223,7 +224,8 @@ function TicketInbox({ requested }: { requested: number | null }) {
   }
 
   function userName(userId?: number | null) {
-    return users.find((item) => item.id === userId)?.full_name || "-";
+    if (!userId) return "-";
+    return users.find((item) => item.id === userId)?.full_name ?? (userId === currentUser?.id ? "Tú" : "Asignado");
   }
 
   return (

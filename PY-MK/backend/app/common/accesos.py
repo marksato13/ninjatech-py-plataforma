@@ -189,7 +189,7 @@ def require_capacidad(codigo: str):
         current_user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)
     ) -> CurrentUser:
         if not de_persona(db, current_user).puede(codigo):
-            raise HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient permissions")
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
         return current_user
 
     return dependency

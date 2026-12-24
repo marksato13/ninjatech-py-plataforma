@@ -67,7 +67,7 @@ def create_collaborator(
         users = users.where(User.id.in_(restriction.personas()))
     user = db.scalar(users.with_for_update(of=User))
     if user is None:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
     existing = db.scalar(select(CollaboratorProfile).where(CollaboratorProfile.user_id == user.id))
     if existing is not None:
         response.status_code = status.HTTP_200_OK
@@ -91,12 +91,12 @@ def update_collaborator(
 ) -> CollaboratorRead:
     profile = Repository(db).get_by_id(CollaboratorProfile, profile_id)
     if not profile:
-        raise HTTPException(status_code=404, detail="Collaborator profile not found")
+        raise HTTPException(status_code=404, detail="Ficha de colaborador no encontrada")
     user = Repository(db).get_by_id(User, profile.user_id)
     if not user or user.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Collaborator profile not found")
+        raise HTTPException(status_code=404, detail="Ficha de colaborador no encontrada")
     if current_user.role == RoleCode.COLLABORATOR.value and profile.user_id != current_user.id:
-        raise HTTPException(status_code=403, detail="Collaborators can only edit their own profile")
+        raise HTTPException(status_code=403, detail="Solo puedes editar tu propia ficha")
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(profile, field, value)
     db.commit()
@@ -115,12 +115,12 @@ async def upload_collaborator_photo(
 ) -> CollaboratorRead:
     profile = Repository(db).get_by_id(CollaboratorProfile, profile_id)
     if not profile:
-        raise HTTPException(status_code=404, detail="Collaborator profile not found")
+        raise HTTPException(status_code=404, detail="Ficha de colaborador no encontrada")
     user = Repository(db).get_by_id(User, profile.user_id)
     if not user or user.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Collaborator profile not found")
+        raise HTTPException(status_code=404, detail="Ficha de colaborador no encontrada")
     if current_user.role == RoleCode.COLLABORATOR.value and profile.user_id != current_user.id:
-        raise HTTPException(status_code=403, detail="Collaborators can only edit their own profile")
+        raise HTTPException(status_code=403, detail="Solo puedes editar tu propia ficha")
 
     saved = await storage.save(
         file,
@@ -147,12 +147,12 @@ def download_collaborator_photo(
     profile = Repository(db).get_by_id(CollaboratorProfile, profile_id)
     user = Repository(db).get_by_id(User, profile.user_id) if profile else None
     if not profile or not user or user.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Collaborator profile not found")
+        raise HTTPException(status_code=404, detail="Ficha de colaborador no encontrada")
     if not profile.photo_storage_key:
-        raise HTTPException(status_code=404, detail="File not found")
+        raise HTTPException(status_code=404, detail="Archivo no encontrado")
     path = storage.resolve(profile.photo_storage_key)
     if not path.is_file():
-        raise HTTPException(status_code=404, detail="File not found")
+        raise HTTPException(status_code=404, detail="Archivo no encontrado")
     return FileResponse(path)
 
 
@@ -166,10 +166,10 @@ def delete_collaborator(
 ) -> dict[str, str]:
     profile = Repository(db).get_by_id(CollaboratorProfile, profile_id)
     if not profile:
-        raise HTTPException(status_code=404, detail="Collaborator profile not found")
+        raise HTTPException(status_code=404, detail="Ficha de colaborador no encontrada")
     user = Repository(db).get_by_id(User, profile.user_id)
     if not user or user.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Collaborator profile not found")
+        raise HTTPException(status_code=404, detail="Ficha de colaborador no encontrada")
     db.delete(profile)
     db.commit()
     return {"message": "Collaborator deleted"}

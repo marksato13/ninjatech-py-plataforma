@@ -136,7 +136,7 @@ def get_catalog_device(
 ) -> CatalogDeviceDetail:
     device = Repository(db).get_by_id(CatalogDevice, device_id)
     if not device:
-        raise HTTPException(status_code=404, detail="Catalog device not found")
+        raise HTTPException(status_code=404, detail="Modelo no encontrado en el catálogo")
 
     links = db.scalars(
         select(CatalogDeviceLink)
@@ -171,7 +171,7 @@ def add_catalog_device_link(
 ) -> CatalogDeviceLinkRead:
     device = Repository(db).get_by_id(CatalogDevice, device_id)
     if not device:
-        raise HTTPException(status_code=404, detail="Catalog device not found")
+        raise HTTPException(status_code=404, detail="Modelo no encontrado en el catálogo")
 
     # 29-P5: el verificador solo visita http(s). Otro esquema (javascript:,
     # file:, ftp:) no es un enlace al fabricante y en la ficha sería peligroso.
@@ -207,7 +207,7 @@ def check_catalog_device_link(
         )
     )
     if not link:
-        raise HTTPException(status_code=404, detail="Link not found")
+        raise HTTPException(status_code=404, detail="Enlace no encontrado")
     with link_check.nuevo_cliente() as client:
         resultado = link_check.verificar_enlace(db, link, client)
     AuditService(db).record(
@@ -235,7 +235,7 @@ def delete_catalog_device_link(
         )
     )
     if not link:
-        raise HTTPException(status_code=404, detail="Link not found")
+        raise HTTPException(status_code=404, detail="Enlace no encontrado")
 
     db.delete(link)
     db.commit()
@@ -257,7 +257,7 @@ def upsert_catalog_device_summary(
 ) -> CatalogDeviceSummaryRead:
     device = Repository(db).get_by_id(CatalogDevice, device_id)
     if not device:
-        raise HTTPException(status_code=404, detail="Catalog device not found")
+        raise HTTPException(status_code=404, detail="Modelo no encontrado en el catálogo")
 
     summary = db.scalar(
         select(CatalogDeviceSummary).where(
@@ -297,7 +297,7 @@ def create_catalog_device(
 ) -> CatalogDeviceRead:
     existing = db.scalar(select(CatalogDevice).where(CatalogDevice.slug == payload.slug))
     if existing:
-        raise HTTPException(status_code=400, detail="Slug already exists")
+        raise HTTPException(status_code=400, detail="Ya existe un registro con ese identificador")
 
     device = CatalogDevice(**payload.model_dump())
     db.add(device)
@@ -325,7 +325,7 @@ def update_catalog_device(
     # así que nunca puede cambiar en silencio ni a propósito.
     device = Repository(db).get_by_id(CatalogDevice, device_id)
     if not device:
-        raise HTTPException(status_code=404, detail="Catalog device not found")
+        raise HTTPException(status_code=404, detail="Modelo no encontrado en el catálogo")
 
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(device, field, value)

@@ -59,7 +59,7 @@ def test_validation_error_with_model_validator():
     
     assert response.status_code == 422
     assert response.json()["type"] == "validation_error"
-    assert response.json()["message"] == "Payload validation failed"
+    assert response.json()["message"] == "Revisa los datos: falta alguno o no es válido."
     assert len(response.json()["details"]) > 0
     # Verify no "ctx" key in details
     for detail in response.json()["details"]:

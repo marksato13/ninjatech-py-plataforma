@@ -55,7 +55,7 @@ services:
     ports:
       - "8024:8024"
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8024/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8024/health/ready')"]
       interval: 10s
       timeout: 5s
       retries: 10

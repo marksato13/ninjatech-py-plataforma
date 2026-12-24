@@ -61,7 +61,7 @@ def _get_application(
         stmt = stmt.with_for_update().execution_options(populate_existing=True)
     application = db.scalar(stmt)
     if not application:
-        raise HTTPException(status_code=404, detail="Application not found")
+        raise HTTPException(status_code=404, detail="Postulación no encontrada")
     return application
 
 
@@ -79,7 +79,7 @@ def _ensure_application_access(
         )
     )
     if not assignment:
-        raise HTTPException(status_code=404, detail="Application not found")
+        raise HTTPException(status_code=404, detail="Postulación no encontrada")
     return application
 
 
@@ -270,7 +270,7 @@ def update_job_application_status(
     try:
         new_status = JobApplicationStatus(payload.status)
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail="Invalid status") from exc
+        raise HTTPException(status_code=400, detail="Estado no válido") from exc
 
     if new_status in (JobApplicationStatus.OFFER, JobApplicationStatus.HIRED):
         if current_user.role not in (
@@ -279,7 +279,7 @@ def update_job_application_status(
         ):
             raise HTTPException(
                 status_code=403,
-                detail="Insufficient permissions for offer/hired status",
+                detail="No tienes permiso para pasar a oferta o contratado",
             )
 
     old_status = application.status
@@ -353,7 +353,7 @@ def assign_application_reviewer(
     lim = limite(db)
     ajeno = lim is not None and reviewer is not None and reviewer.id not in set(db.scalars(lim.personas()))
     if not reviewer or ajeno or reviewer.role_code == RoleCode.CLIENT:
-        raise HTTPException(status_code=404, detail="Reviewer not found")
+        raise HTTPException(status_code=404, detail="Revisor no encontrado")
 
     existing = db.scalar(
         select(ApplicationAssignment).where(
@@ -441,7 +441,7 @@ def create_application_review(
     try:
         recommendation = ApplicationRecommendation(payload.recommendation)
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail="Invalid recommendation") from exc
+        raise HTTPException(status_code=400, detail="Recomendación no válida") from exc
 
     review = ApplicationReview(
         application_id=application.id,
@@ -654,10 +654,10 @@ def download_application_attachment(
         )
     )
     if not attachment or not attachment.file_key:
-        raise HTTPException(status_code=404, detail="File not found")
+        raise HTTPException(status_code=404, detail="Archivo no encontrado")
     path = storage.resolve(attachment.file_key)
     if not path.is_file():
-        raise HTTPException(status_code=404, detail="File not found")
+        raise HTTPException(status_code=404, detail="Archivo no encontrado")
     return FileResponse(path, media_type=attachment.file_type, filename=attachment.file_name)
 
 

@@ -87,15 +87,15 @@ def _certificacion_accesible(
     """
     certification = db.get(UserCertification, cert_id)
     if not certification:
-        raise HTTPException(status_code=404, detail="Certification not found")
+        raise HTTPException(status_code=404, detail="Certificación no encontrada")
     owner = db.get(User, certification.user_id)
     if not owner or owner.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Certification not found")
+        raise HTTPException(status_code=404, detail="Certificación no encontrada")
     if certification.user_id == current_user.id and current_user.role in _STAFF:
         return certification
     if current_user.role in _ADMINS:
         return certification
-    raise HTTPException(status_code=404, detail="Certification not found")
+    raise HTTPException(status_code=404, detail="Certificación no encontrada")
 
 
 @router.get("/matrix", response_model=list[FilaMatriz])
@@ -168,13 +168,13 @@ def create_user_certification(
     user_id = payload.user_id or current_user.id
     if user_id != current_user.id:
         if current_user.role != RoleCode.SUPER_ADMIN.value:
-            raise HTTPException(status_code=403, detail="Insufficient permissions")
+            raise HTTPException(status_code=403, detail="No tienes permiso para esto")
         target_user = db.scalar(select(User).where(User.id == user_id))
         if (
             not target_user
             or target_user.organization_id != current_user.organization_id
         ):
-            raise HTTPException(status_code=404, detail="User not found")
+            raise HTTPException(status_code=404, detail="Usuario no encontrado")
 
     certification = UserCertification(
         user_id=user_id,
@@ -215,16 +215,16 @@ def update_user_certification(
         select(UserCertification).where(UserCertification.id == cert_id)
     )
     if not certification:
-        raise HTTPException(status_code=404, detail="Certification not found")
+        raise HTTPException(status_code=404, detail="Certificación no encontrada")
     if certification.user_id != current_user.id:
         if current_user.role not in (RoleCode.SUPER_ADMIN.value, RoleCode.ADMIN.value):
-            raise HTTPException(status_code=403, detail="Insufficient permissions")
+            raise HTTPException(status_code=403, detail="No tienes permiso para esto")
         target_user = db.scalar(select(User).where(User.id == certification.user_id))
         if (
             not target_user
             or target_user.organization_id != current_user.organization_id
         ):
-            raise HTTPException(status_code=404, detail="User not found")
+            raise HTTPException(status_code=404, detail="Usuario no encontrado")
 
     data = payload.model_dump(exclude_unset=True)
 
@@ -270,7 +270,7 @@ def verify_user_certification(
     db: Session = Depends(get_db),
 ) -> UserCertificationRead:
     if de_persona(db, current_user).modulos["training"].level != "write":
-        raise HTTPException(status_code=403, detail="Insufficient permissions")
+        raise HTTPException(status_code=403, detail="No tienes permiso para esto")
     certification = db.scalar(
         select(UserCertification)
         .join(User, User.id == UserCertification.user_id)
@@ -279,14 +279,14 @@ def verify_user_certification(
         .execution_options(populate_existing=True)
     )
     if not certification:
-        raise HTTPException(status_code=404, detail="Certification not found")
+        raise HTTPException(status_code=404, detail="Certificación no encontrada")
 
     target_user = db.scalar(select(User).where(User.id == certification.user_id))
     if not target_user or target_user.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
 
     if current_user.role != RoleCode.SUPER_ADMIN.value and target_user.role_code != RoleCode.COLLABORATOR:
-        raise HTTPException(status_code=403, detail="Insufficient permissions")
+        raise HTTPException(status_code=403, detail="No tienes permiso para esto")
 
     if payload.only_if_pending:
         if certification.user_id == current_user.id:
@@ -297,7 +297,7 @@ def verify_user_certification(
     try:
         status_value = CertificationStatus(payload.status)
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail="Invalid status") from exc
+        raise HTTPException(status_code=400, detail="Estado no válido") from exc
 
     certification.status = status_value
     certification.rejection_reason = (
@@ -396,10 +396,10 @@ def download_certificate_file(
 ) -> FileResponse:
     certification = _certificacion_accesible(db, cert_id, current_user)
     if not certification.file_key:
-        raise HTTPException(status_code=404, detail="File not found")
+        raise HTTPException(status_code=404, detail="Archivo no encontrado")
     path = storage.resolve(certification.file_key)
     if not path.is_file():
-        raise HTTPException(status_code=404, detail="File not found")
+        raise HTTPException(status_code=404, detail="Archivo no encontrado")
     return FileResponse(
         path,
         media_type=certification.file_type,
@@ -425,7 +425,7 @@ def project_team_certifications(
     """
     project = db.get(Project, project_id)
     if not project or project.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Project not found")
+        raise HTTPException(status_code=404, detail="Proyecto no encontrado")
     if current_user.role in _ADMINS:
         pass
     elif current_user.role == RoleCode.COLLABORATOR.value:
@@ -436,13 +436,13 @@ def project_team_certifications(
             )
         )
         if not miembro:
-            raise HTTPException(status_code=404, detail="Project not found")
+            raise HTTPException(status_code=404, detail="Proyecto no encontrado")
     else:
         perfil = db.scalar(
             select(ClientProfile).where(ClientProfile.user_id == current_user.id)
         )
         if not perfil or project.client_id is None or perfil.client_id != project.client_id:
-            raise HTTPException(status_code=404, detail="Project not found")
+            raise HTTPException(status_code=404, detail="Proyecto no encontrado")
 
     filas = db.execute(
         select(ProjectMember, User)

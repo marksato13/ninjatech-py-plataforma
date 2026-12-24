@@ -31,7 +31,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=422,
             content={
-                "message": "Payload validation failed",
+                "message": "Revisa los datos: falta alguno o no es válido.",
                 "type": "validation_error",
                 "details": details,
             },

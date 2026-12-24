@@ -33,7 +33,7 @@ from app.modules.client_systems.router import _sin_secretos
 router = APIRouter(prefix="/projects", tags=["projects"])
 
 _ADMINS = {RoleCode.SUPER_ADMIN.value, RoleCode.ADMIN.value}
-_PROHIBIDO = HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient permissions")
+_PROHIBIDO = HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esto")
 _CAMPOS = ("kind", "title", "url", "tool", "requirement_code", "client_visible")
 # Un enlace compartido puede traer su clave en los parámetros: solo se admite el que señala una pantalla.
 _PARAMETROS = {"node-id"}

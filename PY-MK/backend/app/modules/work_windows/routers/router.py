@@ -79,7 +79,7 @@ def _ventana_visible(db: Session, user: CurrentUser, window_id: int, *, bloquear
         stmt = stmt.with_for_update()
     ventana = db.scalar(stmt)
     if not ventana or not _puede_ver_proyecto(db, user, db.get(Project, ventana.project_id)):
-        raise HTTPException(status_code=404, detail="Work window not found")
+        raise HTTPException(status_code=404, detail="Ventana de trabajo no encontrada")
     return ventana
 
 
@@ -133,15 +133,15 @@ def request_work_window(
 ) -> WorkWindowRead:
     project = db.get(Project, payload.project_id)
     if not _puede_ver_proyecto(db, current_user, project):
-        raise HTTPException(status_code=404, detail="Project not found")
+        raise HTTPException(status_code=404, detail="Proyecto no encontrado")
     if payload.ends_at <= payload.starts_at:
-        raise HTTPException(status_code=422, detail="ends_at must be after starts_at")
+        raise HTTPException(status_code=422, detail="El fin debe ser posterior al inicio")
     if payload.is_emergency:
         if current_user.role not in ADMINS:
-            raise HTTPException(status_code=403, detail="Only an admin can request an emergency window")
+            raise HTTPException(status_code=403, detail="Solo un administrador puede pedir una ventana de emergencia")
     elif payload.starts_at < utcnow() + ANTICIPACION:
         raise HTTPException(
-            status_code=422, detail="A work window must be requested at least 72 hours in advance"
+            status_code=422, detail="Una ventana de trabajo se pide con al menos 72 horas de anticipación"
         )
     ventana = WorkWindow(
         organization_id=current_user.organization_id,
@@ -173,7 +173,7 @@ def decide_work_window(
 ) -> WorkWindowRead:
     ventana = _ventana_visible(db, current_user, window_id, bloquear=True)
     if ventana.status != WorkWindowStatus.REQUESTED:
-        raise HTTPException(status_code=409, detail=f"Work window is already {ventana.status}")
+        raise HTTPException(status_code=409, detail=f"La ventana ya está en estado {ventana.status}")
     if not payload.approve and not (payload.comment and payload.comment.strip()):
         raise HTTPException(status_code=422, detail="A rejection needs a comment")
     ventana.status = (WorkWindowStatus.APPROVED if payload.approve else WorkWindowStatus.REJECTED).value
@@ -196,7 +196,7 @@ def change_work_window_status(
     ventana = _ventana_visible(db, current_user, window_id, bloquear=True)
     if payload.status.value not in TRANSICIONES.get(ventana.status, set()):
         raise HTTPException(
-            status_code=409, detail=f"Cannot go from {ventana.status} to {payload.status.value}"
+            status_code=409, detail=f"No se puede pasar de {ventana.status} a {payload.status.value}"
         )
     if payload.status == WorkWindowStatus.ROLLED_BACK and not (payload.note and payload.note.strip()):
         raise HTTPException(status_code=422, detail="A rollback needs a note explaining what happened")

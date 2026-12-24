@@ -77,17 +77,17 @@ def _get_accessible_doc(
         stmt = stmt.with_for_update(of=ProjectDoc).execution_options(populate_existing=True)
     row = db.execute(stmt).one_or_none()
     if not row:
-        raise HTTPException(status_code=404, detail="Document not found")
+        raise HTTPException(status_code=404, detail="Documento no encontrado")
     doc, project = row
     if project.organization_id != current_user.organization_id:
         raise HTTPException(404, "Documento no disponible")
     if current_user.role in (RoleCode.SUPER_ADMIN.value, RoleCode.ADMIN.value):
         if project.organization_id != current_user.organization_id:
-            raise HTTPException(status_code=404, detail="Document not found")
+            raise HTTPException(status_code=404, detail="Documento no encontrado")
     elif current_user.role == RoleCode.COLLABORATOR.value:
         member = _get_project_member(db, project.id, current_user.id)
         if not member or (write and not member.can_publish_docs) or _comercial(db, doc.doc_type_id):
-            raise HTTPException(status_code=404, detail="Document not found")
+            raise HTTPException(status_code=404, detail="Documento no encontrado")
     else:
         profile = _get_client_profile(db, current_user.id)
         if (
@@ -98,7 +98,7 @@ def _get_accessible_doc(
             or doc.visibility != DocVisibility.CLIENT
             or doc.status == DocStatus.DRAFT
         ):
-            raise HTTPException(status_code=404, detail="Document not found")
+            raise HTTPException(status_code=404, detail="Documento no encontrado")
     return doc, project
 
 
@@ -126,7 +126,7 @@ def create_doc_type(
     try:
         scope_value = DocScope(payload.scope)
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail="Invalid scope") from exc
+        raise HTTPException(status_code=400, detail="Alcance no válido") from exc
 
     doc_type = DocType(
         name=payload.name, scope=scope_value, is_active=payload.is_active
@@ -146,7 +146,7 @@ def update_doc_type(
 ) -> DocTypeRead:
     doc_type = db.scalar(select(DocType).where(DocType.id == doc_type_id))
     if not doc_type:
-        raise HTTPException(status_code=404, detail="Doc type not found")
+        raise HTTPException(status_code=404, detail="Tipo de documento no encontrado")
     updates = payload.model_dump(exclude_unset=True)
     # Del nombre depende quién ve estos documentos.
     if doc_type.name in TIPOS_COMERCIALES and updates.get("name", doc_type.name) != doc_type.name:
@@ -155,7 +155,7 @@ def update_doc_type(
         try:
             updates["scope"] = DocScope(updates["scope"])
         except ValueError as exc:
-            raise HTTPException(status_code=400, detail="Invalid scope") from exc
+            raise HTTPException(status_code=400, detail="Alcance no válido") from exc
     for field, value in updates.items():
         setattr(doc_type, field, value)
     db.add(doc_type)
@@ -201,14 +201,14 @@ def list_project_docs(
         try:
             visibility_value = DocVisibility(visibility)
         except ValueError as exc:
-            raise HTTPException(status_code=400, detail="Invalid visibility") from exc
+            raise HTTPException(status_code=400, detail="Visibilidad no válida") from exc
         stmt = stmt.where(ProjectDoc.visibility == visibility_value)
 
     if status_filter:
         try:
             status_value = DocStatus(status_filter)
         except ValueError as exc:
-            raise HTTPException(status_code=400, detail="Invalid status") from exc
+            raise HTTPException(status_code=400, detail="Estado no válido") from exc
         stmt = stmt.where(ProjectDoc.status == status_value)
 
     return [history.present(item, current_user) for item in db.scalars(stmt).all()]
@@ -224,28 +224,28 @@ def create_project_doc(
 ) -> ProjectDocRead:
     project = db.scalar(select(Project).where(Project.id == payload.project_id))
     if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
+        raise HTTPException(status_code=404, detail="Proyecto no encontrado")
 
     if current_user.role in (RoleCode.SUPER_ADMIN.value, RoleCode.ADMIN.value):
         if project.organization_id != current_user.organization_id:
-            raise HTTPException(status_code=404, detail="Project not found")
+            raise HTTPException(status_code=404, detail="Proyecto no encontrado")
     else:
         member = _get_project_member(db, payload.project_id, current_user.id)
         if not member or not member.can_publish_docs:
-            raise HTTPException(status_code=403, detail="Insufficient permissions")
+            raise HTTPException(status_code=403, detail="No tienes permiso para esto")
 
     doc_type = db.scalar(select(DocType).where(DocType.id == payload.doc_type_id))
     if not doc_type:
-        raise HTTPException(status_code=404, detail="Doc type not found")
+        raise HTTPException(status_code=404, detail="Tipo de documento no encontrado")
     if doc_type.name in TIPOS_COMERCIALES and current_user.role == RoleCode.COLLABORATOR.value:
-        raise HTTPException(status_code=403, detail="Insufficient permissions")
+        raise HTTPException(status_code=403, detail="No tienes permiso para esto")
 
     try:
         visibility_value = DocVisibility(payload.visibility)
         status_value = DocStatus(payload.status)
     except ValueError as exc:
         raise HTTPException(
-            status_code=400, detail="Invalid visibility or status"
+            status_code=400, detail="Visibilidad o estado no válido"
         ) from exc
 
     doc = ProjectDoc(
@@ -301,13 +301,13 @@ def create_from_template(
         Project.id == payload.project_id, Project.organization_id == current_user.organization_id
     ).with_for_update())
     if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
+        raise HTTPException(status_code=404, detail="Proyecto no encontrado")
     if current_user.role == RoleCode.COLLABORATOR.value:
         member = _get_project_member(db, project.id, current_user.id)
         if not member:
-            raise HTTPException(status_code=404, detail="Project not found")
+            raise HTTPException(status_code=404, detail="Proyecto no encontrado")
         if not member.can_publish_docs or payload.template in COMERCIALES:
-            raise HTTPException(status_code=403, detail="Insufficient permissions")
+            raise HTTPException(status_code=403, detail="No tienes permiso para esto")
     doc_type = tipo_de_acta(db, TITULOS[payload.template])
     if acta_vigente(db, project.id, doc_type.id) is not None:
         raise HTTPException(
@@ -403,10 +403,10 @@ def download_project_doc_file(
 ) -> FileResponse:
     doc, project = _get_accessible_doc(db, doc_id, current_user)
     if not doc.file_url or not doc.file_key:
-        raise HTTPException(status_code=404, detail="File not found")
+        raise HTTPException(status_code=404, detail="Archivo no encontrado")
     path = storage.resolve(doc.file_key)
     if not path.is_file():
-        raise HTTPException(status_code=404, detail="File not found")
+        raise HTTPException(status_code=404, detail="Archivo no encontrado")
     return FileResponse(path, media_type=doc.file_type, filename=doc.file_name)
 
 
@@ -428,12 +428,12 @@ def update_project_doc(
         try:
             updates["visibility"] = DocVisibility(updates["visibility"])
         except ValueError as exc:
-            raise HTTPException(status_code=400, detail="Invalid visibility") from exc
+            raise HTTPException(status_code=400, detail="Visibilidad no válida") from exc
     if "status" in updates:
         try:
             updates["status"] = DocStatus(updates["status"])
         except ValueError as exc:
-            raise HTTPException(status_code=400, detail="Invalid status") from exc
+            raise HTTPException(status_code=400, detail="Estado no válido") from exc
 
     for field, value in updates.items():
         setattr(doc, field, value)
@@ -467,7 +467,7 @@ def verify_project_doc(
         try:
             doc.status = DocStatus(payload.status)
         except ValueError as exc:
-            raise HTTPException(status_code=400, detail="Invalid status") from exc
+            raise HTTPException(status_code=400, detail="Estado no válido") from exc
     if payload.enabled is not None:
         doc.enabled = payload.enabled
 
@@ -505,18 +505,18 @@ def toggle_project_doc(
 ) -> ProjectDocRead:
     doc = db.scalar(select(ProjectDoc).where(ProjectDoc.id == doc_id))
     if not doc:
-        raise HTTPException(status_code=404, detail="Document not found")
+        raise HTTPException(status_code=404, detail="Documento no encontrado")
 
     if current_user.role in (RoleCode.SUPER_ADMIN.value, RoleCode.ADMIN.value):
         project = db.scalar(select(Project).where(Project.id == doc.project_id))
         if not project or project.organization_id != current_user.organization_id:
-            raise HTTPException(status_code=404, detail="Document not found")
+            raise HTTPException(status_code=404, detail="Documento no encontrado")
     else:
         member = _get_project_member(db, doc.project_id, current_user.id)
         if not member or not member.can_publish_docs:
-            raise HTTPException(status_code=403, detail="Insufficient permissions")
+            raise HTTPException(status_code=403, detail="No tienes permiso para esto")
         if _comercial(db, doc.doc_type_id):
-            raise HTTPException(status_code=404, detail="Document not found")
+            raise HTTPException(status_code=404, detail="Documento no encontrado")
 
     doc.enabled = payload.enabled
     doc.updated_by = current_user.id

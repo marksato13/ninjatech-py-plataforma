@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { PortalGuard, usePortalUser } from "@/components/dashboard/portal-guard";
 import { PortalHeader } from "@/components/dashboard/portal-header";
 import { PortalSidebar } from "@/components/dashboard/portal-sidebar";
+import { RequiereEmpresa } from "@/components/portal/requiere-empresa";
 import { KuroHelper } from "@/components/ui/kuro-helper";
 
 export default function PortalLayout({ children }: { children: ReactNode }) {
@@ -27,7 +28,9 @@ function PortalWorkspace({ children }: { children: ReactNode }) {
       <div className={`sidebar-overlay ${sidebar.open ? "sidebar-overlay--visible" : ""}`} onClick={sidebar.close} />
       <section className="workspace portal-workspace" inert={sidebar.open}>
         <PortalHeader onToggleSidebar={sidebar.toggle} expanded={sidebar.expanded} />
-        <div id="workspace-content" tabIndex={-1} className="workspace-content">{children}</div>
+        <div id="workspace-content" tabIndex={-1} className="workspace-content">
+          <RequiereEmpresa>{children}</RequiereEmpresa>
+        </div>
       </section>
       {user.role === "client" && <KuroHelper />}
     </main>

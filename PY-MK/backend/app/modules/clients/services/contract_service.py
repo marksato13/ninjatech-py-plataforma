@@ -52,7 +52,7 @@ class ClientContractService:
         cliente_de_mi_org(self.db, payload.client_id, self.user.organization_id)
         servicio = self.db.get(Service, payload.service_id)
         if not servicio or servicio.organization_id != self.user.organization_id:
-            raise HTTPException(status_code=404, detail="Service not found")
+            raise HTTPException(status_code=404, detail="Servicio no encontrado")
         _fechas_en_orden(payload.starts_at, payload.ends_at)
 
         existente = self.db.scalar(
@@ -62,7 +62,7 @@ class ClientContractService:
             )
         )
         if existente:
-            raise HTTPException(status_code=409, detail="Service already linked to this client")
+            raise HTTPException(status_code=409, detail="El cliente ya tiene ese servicio")
 
         contrato = Contract(**payload.model_dump())
         self.db.add(contrato)

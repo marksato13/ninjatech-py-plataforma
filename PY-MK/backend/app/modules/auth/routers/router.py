@@ -156,7 +156,7 @@ def update_profile(
 ) -> dict[str, str]:
     user = db.get(User, current_user.id)
     if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
     if payload.full_name is not None:
         user.full_name = payload.full_name
     if payload.job_title is not None:
@@ -210,7 +210,7 @@ async def subir_avatar(
     """Sube una imagen de perfil."""
     user = db.get(User, current_user.id)
     if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
     if archivo.content_type not in IMAGE_TYPES:
         raise HTTPException(
             status_code=400,
@@ -229,7 +229,7 @@ def elegir_avatar_dibujado(
     """Elige una de las caras dibujadas a partir del nombre."""
     user = db.get(User, current_user.id)
     if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
     return _cambiar_avatar(db, current_user, user, f"gen:{payload.variante}")
 
 
@@ -241,7 +241,7 @@ def quitar_avatar(
     """Vuelve al avatar por defecto, el que sale del nombre."""
     user = db.get(User, current_user.id)
     if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
     return _cambiar_avatar(db, current_user, user, None)
 
 
@@ -253,7 +253,7 @@ def change_password(
 ) -> dict[str, str]:
     user = recovery.active_user(db, id=current_user.id, organization_id=current_user.organization_id)
     if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
     if not verify_password(payload.current_password, user.password_hash):
         raise HTTPException(status_code=400, detail="Contraseña actual incorrecta")
     if payload.new_password == payload.current_password:

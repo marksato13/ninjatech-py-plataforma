@@ -26,7 +26,7 @@ def get_current_user(
     """Sin `request` (el WebSocket de alertas) no hay ruta que comprobar."""
     credentials_error = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
+        detail="No se pudo validar tu sesión. Vuelve a entrar.",
         headers={"WWW-Authenticate": "Bearer"},
     )
 
@@ -38,7 +38,7 @@ def get_current_user(
     except ExpiredSignatureError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token has expired",
+            detail="Tu sesión caducó. Vuelve a entrar.",
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
     except InvalidTokenError as exc:
@@ -63,7 +63,7 @@ def get_current_user(
     if not user.is_active or user.status != UserStatus.ACTIVE:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="User account is inactive",
+            detail="La cuenta está desactivada",
         )
 
     if user.must_change_password and (request is None or request.scope["path"] not in _CON_CLAVE_TEMPORAL):
@@ -129,7 +129,7 @@ def require_roles(*allowed_roles: str):
     ) -> CurrentUser:
         if current_user.role not in allowed_roles:
             raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions"
+                status_code=status.HTTP_403_FORBIDDEN, detail="No tienes permiso para esto"
             )
         return current_user
 
