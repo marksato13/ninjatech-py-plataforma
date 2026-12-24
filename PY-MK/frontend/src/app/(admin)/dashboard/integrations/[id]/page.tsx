@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Activity, AlertTriangle, Clock, Server } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { AccesoConsola } from "@/components/consolas/acceso-consola";
 import { AvisoSimulado } from "@/components/ui/aviso-simulado";
 import { rutaDisponible } from "@/lib/capsulas";
 
@@ -220,6 +221,10 @@ export default function IntegrationDetailPage() {
           <button className="button button-primary" type="button" onClick={save} disabled={saving}>{saving ? "Guardando…" : "Guardar cambios"}</button>
         </div>
       </article>
+      ) : null}
+
+      {isAdmin ? (
+        <AccesoConsola consola={guardada} onChange={(consola) => queryClient.setQueryData(QK.integration(integrationId), consola)} />
       ) : null}
 
       {/* Devices table */}

@@ -13,6 +13,8 @@ export type IntegrationItem = {
   license_expires_at?: string | null;
   responsible_user_id?: number | null;
   is_license_expired?: boolean;
+  /** Cuándo se guardó la credencial (UTC); null si no hay. */
+  credentials_updated_at?: string | null;
   effective_status?: string;
 };
 
@@ -51,6 +53,17 @@ export async function updateIntegration(
   payload: Partial<Pick<IntegrationItem, "name" | "base_url" | "status" | "environment" | "license_type" | "license_expires_at" | "responsible_user_id" | "config_json">>,
 ): Promise<IntegrationItem> {
   return request<IntegrationItem>(`/integrations/${integrationId}`, { method: "PATCH", body: JSON.stringify(payload) });
+}
+
+export async function saveIntegrationCredentials(
+  integrationId: number,
+  payload: { username: string | null; secret: string },
+): Promise<IntegrationItem> {
+  return request<IntegrationItem>(`/integrations/${integrationId}/credentials`, { method: "PUT", body: JSON.stringify(payload) });
+}
+
+export async function removeIntegrationCredentials(integrationId: number): Promise<IntegrationItem> {
+  return request<IntegrationItem>(`/integrations/${integrationId}/credentials`, { method: "DELETE" });
 }
 
 export async function deleteIntegration(integrationId: number): Promise<{ message: string }> {
