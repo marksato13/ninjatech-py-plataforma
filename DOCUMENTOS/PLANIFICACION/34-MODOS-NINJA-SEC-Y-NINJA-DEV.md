@@ -48,9 +48,9 @@ se muestra la guía; solo se convierte en módulo lo que ahorra trabajo real.
 |---|---|---|---|
 | **Guía Ninja Dev** | Flujo de trabajo, reuniones con el cliente, documentos, stack recomendado, despliegues, uso de IA con referencias | Guía (como la Guía SGSI) | S |
 | **Estimador de costos** | Horas por tarea × tarifa + infraestructura + licencias + soporte; exporta a la plantilla de cotización | **Módulo**: calcula y se guarda en el proyecto | M |
-| **Planes de servicio** | Básico, Profesional, A medida y mantenimiento mensual, sin precios en la plataforma | Guía; los precios siguen en `ninjasec-empresa` | S |
+| **Planes de servicio** | Básico, Profesional, A medida y mantenimiento mensual, sin precios en la plataforma | Guía; los precios siguen en `ninjatech-empresa` | S |
 | **Registro de despliegues** | Qué versión se desplegó, dónde, quién y cómo se vuelve atrás | **Módulo**, colgado del proyecto | M |
-| **Documentos desde plantilla** | Propuesta, alcance, acta de kickoff y de conformidad, rellenados con los datos del proyecto | **Módulo**: reutiliza `PLANTILLAS` de `ninjasec-empresa` | L |
+| **Documentos desde plantilla** | Propuesta, alcance, acta de kickoff y de conformidad, rellenados con los datos del proyecto | **Módulo**: reutiliza `PLANTILLAS` de `ninjatech-empresa` | L |
 | **Catálogo de stack** | Stack recomendado por tipo de proyecto | Guía | S |
 
 ## Orden original de trabajo

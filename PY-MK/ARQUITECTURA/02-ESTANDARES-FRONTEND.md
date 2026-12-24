@@ -1,7 +1,7 @@
-# Estándares Frontend — Ninja Tech Next.js 15
+# Estándares Frontend — Ninja Tech Next.js 16
 
 > Toda nueva página y componente debe seguir estos estándares.  
-> Estos estándares son verificables — existe un checklist en `04-CHECKLIST-VERIFICACION.md`.
+> Se comprueban con las pruebas y los controles de cada PR.
 
 ---
 

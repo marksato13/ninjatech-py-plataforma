@@ -1,6 +1,6 @@
 # Estructura de planes de Ninja Dev
 
-Estos planes son **marcos de alcance**, no ofertas vigentes ni cotizaciones. RC adapta entregables, límites y SLA en cada SOW. Los **precios reales viven en el repositorio privado `ninjasec-empresa`**; no se publican aquí ni se infieren.
+Estos planes son **marcos de alcance**, no ofertas vigentes ni cotizaciones. RC adapta entregables, límites y SLA en cada SOW. Los **precios reales viven en el repositorio privado `ninjatech-empresa`**; no se publican aquí ni se infieren.
 
 | Plan | Incluye como base | Límites que el SOW debe completar | Entrega | Respuesta a defectos durante garantía, ejemplo |
 | --- | --- | --- | --- | --- |

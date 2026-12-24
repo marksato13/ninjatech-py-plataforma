@@ -1,6 +1,6 @@
 # Estimación y costos
 
-El LP estima **alcance y esfuerzo** con LT y DEV antes de prometer fecha. RC aplica después las tarifas reales del repositorio privado `ninjasec-empresa`. Separar inversión inicial de gasto recurrente; nunca usar esta guía como cotización oficial.
+El LP estima **alcance y esfuerzo** con LT y DEV antes de prometer fecha. RC aplica después las tarifas reales del repositorio privado `ninjatech-empresa`. Separar inversión inicial de gasto recurrente; nunca usar esta guía como cotización oficial.
 
 ## Pasos para estimar
 

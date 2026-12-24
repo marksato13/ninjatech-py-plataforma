@@ -37,7 +37,7 @@ Verificadas contra el código, no supuestas:
 
 ```bash
 # 1. En el servidor, clonar el repo y entrar a infra/
-git clone <repo> && cd ninjasec-platform/PY-MK/infra
+git clone <repo> && cd ninjatech-py-plataforma/PY-MK/infra
 
 # 2. Copiar y completar el .env real (nunca commitear este archivo)
 cp ../.env.example .env
