@@ -127,6 +127,7 @@
 }
 
 .estado {
+  color: color-mix(in srgb, var(--estado) 45%, var(--text));
   font-size: 0.75rem;
 }
 

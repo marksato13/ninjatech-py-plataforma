@@ -58,6 +58,7 @@ const topbarTitles: Record<string, { title: string }> = {
   "/dashboard/catalog-devices":    { title: "Catálogo de equipos" },
   "/dashboard/hardening":          { title: "Hardening" },
   "/dashboard/soc-report":         { title: "Informe SOC" },
+  "/dashboard/oficina":            { title: "Oficina" },
   "/dashboard/formacion":          { title: "Formación" },
   "/dashboard/settings":           { title: "Configuración" },
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, useMemo, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -132,7 +132,7 @@ export default function PaginaOficina() {
                       {p.full_name}
                       {p.user_id === yo && <span className={s.tuyo}>tú</span>}
                     </span>
-                    <span className={s.estado} style={{ color: COLOR_ESTADO[p.status] }}>
+                    <span className={s.estado} style={{ "--estado": COLOR_ESTADO[p.status] } as CSSProperties}>
                       {NOMBRE_ESTADO[p.status]}
                     </span>
                     <span className={s.equipo}>
