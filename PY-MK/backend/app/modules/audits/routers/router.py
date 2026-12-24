@@ -5,6 +5,7 @@ from fastapi.responses import StreamingResponse
 
 from app.common.deps.auth import CurrentUser, require_roles
 from app.common.deps.database import get_db
+from app.common.nombre_archivo import nombre_archivo
 from app.db.models.client import Client
 from app.db.models.enums import RoleCode
 from app.db.models.user import User
@@ -79,7 +80,7 @@ def export_audit_plan_pdf(
     return StreamingResponse(
         io.BytesIO(pdf_bytes),
         media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="plan_{audit.code}.pdf"'},
+        headers={"Content-Disposition": f'attachment; filename="plan_{nombre_archivo(audit.code)}.pdf"'},
     )
 
 

@@ -1,6 +1,7 @@
 import io
 from datetime import date, datetime, time, timedelta
 from typing import Literal
+from xml.sax.saxutils import escape
 
 import openpyxl
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -135,7 +136,7 @@ def _build_pdf(rows: list[tuple[str, str, str, str]]) -> io.BytesIO:
     body_style.fontSize = 8
     body_style.leading = 10
     table_data = [list(EXPORT_COLUMNS)] + [
-        [Paragraph(str(value), body_style) for value in row] for row in rows
+        [Paragraph(escape(str(value)), body_style) for value in row] for row in rows
     ]
     table = Table(table_data, colWidths=(38 * mm, 55 * mm, 70 * mm, 90 * mm), repeatRows=1)
     table.setStyle(TableStyle([

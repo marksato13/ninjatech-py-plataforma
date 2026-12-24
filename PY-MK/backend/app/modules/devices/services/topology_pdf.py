@@ -9,6 +9,7 @@ en Python porque el PDF se genera en el backend.
 from __future__ import annotations
 
 import io
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
@@ -102,7 +103,7 @@ def generate_topology_pdf(topology: TopologyResponse) -> bytes:
     section_style = ParagraphStyle("topo_section", parent=base["Normal"], fontSize=11, fontName="Helvetica-Bold", textColor=colors.HexColor("#0f172a"), spaceBefore=12, spaceAfter=6)
 
     story: list = [
-        Paragraph(f"Topología de red — {topology.client_name or ''}", title_style),
+        Paragraph(f"Topología de red — {escape(topology.client_name or '')}", title_style),
         Paragraph(f"{len(topology.nodes)} dispositivos · {len(topology.edges)} conexiones", subtitle_style),
         Spacer(1, 12),
         Paragraph("Diagrama", section_style),

@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.common.deps.auth import CurrentUser, require_roles
 from app.common.deps.database import get_db
+from app.common.nombre_archivo import nombre_archivo
 from app.db.models.client import Client
 from app.db.models.client_profile import ClientProfile
 from app.db.models.device import Device
@@ -94,7 +95,7 @@ def export_consolidated_xlsx(
     wb.save(buffer)
     buffer.seek(0)
 
-    filename = f"informe_consolidado_{client.company_name.replace(' ', '_')}_{utcnow().strftime('%Y%m%d')}.xlsx"
+    filename = f"informe_consolidado_{nombre_archivo(client.company_name)}_{utcnow().strftime('%Y%m%d')}.xlsx"
     record_export(db, current_user, "report.consolidated_export", client_id, f"client:{client_id}")
     return StreamingResponse(
         buffer,
@@ -156,7 +157,7 @@ def export_consolidated_pdf(
     period_label = _period_label(date_from, date_to)
     pdf_bytes = generate_consolidated_pdf(client, period_label, reviews, tickets, devices)
 
-    filename = f"informe_consolidado_{client.company_name.replace(' ', '_')}_{utcnow().strftime('%Y%m%d')}.pdf"
+    filename = f"informe_consolidado_{nombre_archivo(client.company_name)}_{utcnow().strftime('%Y%m%d')}.pdf"
     record_export(db, current_user, "report.consolidated_pdf_export", client_id, f"client:{client_id}")
     return StreamingResponse(
         io.BytesIO(pdf_bytes),
