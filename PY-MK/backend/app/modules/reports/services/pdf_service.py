@@ -1,4 +1,5 @@
 import io
+from xml.sax.saxutils import escape
 
 from app.core.time_utils import utcnow
 
@@ -204,9 +205,9 @@ def generate_consolidated_pdf(
     )
 
     info_data = [
-        [Paragraph("Empresa",    st["kv_label"]), Paragraph(client.company_name, st["kv_value"])],
-        [Paragraph("Sector",     st["kv_label"]), Paragraph(client.sector or "—", st["kv_value"])],
-        [Paragraph("Tamaño",     st["kv_label"]), Paragraph(client.size or "—", st["kv_value"])],
+        [Paragraph("Empresa",    st["kv_label"]), Paragraph(escape(client.company_name), st["kv_value"])],
+        [Paragraph("Sector",     st["kv_label"]), Paragraph(escape(client.sector or "—"), st["kv_value"])],
+        [Paragraph("Tamaño",     st["kv_label"]), Paragraph(escape(client.size or "—"), st["kv_value"])],
         [Paragraph("Período",    st["kv_label"]), Paragraph(period_label, st["kv_value"])],
         [Paragraph("Generado",   st["kv_label"]), Paragraph(utcnow().strftime("%Y-%m-%d %H:%M UTC"), st["kv_value"])],
     ]
@@ -439,9 +440,9 @@ def generate_security_review_pdf(
     story.append(Paragraph(veredict, veredict_para))
     story.append(Spacer(1, 2 * mm))
     summary_text = (
-        f"Esta revisión evaluó la integración <b>{integration.name if integration else '—'}</b> "
-        f"({integration.connector_type if integration else '—'}) "
-        f"del cliente <b>{client.company_name if client else '—'}</b>. "
+        f"Esta revisión evaluó la integración <b>{escape(integration.name) if integration else '—'}</b> "
+        f"({escape(integration.connector_type) if integration else '—'}) "
+        f"del cliente <b>{escape(client.company_name) if client else '—'}</b>. "
         f"Se registraron <b>{total_findings}</b> hallazgo(s) en total "
         f"({by_sev.get('critical', 0)} crítico, {by_sev.get('high', 0)} alto, "
         f"{by_sev.get('medium', 0)} medio, {by_sev.get('low', 0)} bajo, {by_sev.get('info', 0)} info) "
@@ -453,14 +454,14 @@ def generate_security_review_pdf(
     # ── Datos de la revisión ───────────────────────────────────────────────
     story += _section_header("DATOS DE LA REVISIÓN", st)
     info_rows = [
-        [Paragraph("Cliente",       st["kv_label"]), Paragraph(client.company_name if client else "—", st["kv_value"])],
-        [Paragraph("Sector",        st["kv_label"]), Paragraph((client.sector if client else None) or "—", st["kv_value"])],
-        [Paragraph("Consola",       st["kv_label"]), Paragraph(integration.name if integration else "—", st["kv_value"])],
-        [Paragraph("Tipo conector", st["kv_label"]), Paragraph(integration.connector_type if integration else "—", st["kv_value"])],
+        [Paragraph("Cliente",       st["kv_label"]), Paragraph(escape(client.company_name) if client else "—", st["kv_value"])],
+        [Paragraph("Sector",        st["kv_label"]), Paragraph(escape((client.sector if client else None) or "—"), st["kv_value"])],
+        [Paragraph("Consola",       st["kv_label"]), Paragraph(escape(integration.name) if integration else "—", st["kv_value"])],
+        [Paragraph("Tipo conector", st["kv_label"]), Paragraph(escape(integration.connector_type) if integration else "—", st["kv_value"])],
         [Paragraph("Programada",    st["kv_label"]), Paragraph(review.scheduled_at.strftime("%Y-%m-%d") if review.scheduled_at else "—", st["kv_value"])],
         [Paragraph("Ejecutada",     st["kv_label"]), Paragraph(review.executed_at.strftime("%Y-%m-%d")  if review.executed_at  else "—", st["kv_value"])],
         [Paragraph("Estado",        st["kv_label"]), Paragraph(str(review.status), st["kv_value"])],
-        [Paragraph("Revisor",       st["kv_label"]), Paragraph(reviewer_name or "—", st["kv_value"])],
+        [Paragraph("Revisor",       st["kv_label"]), Paragraph(escape(reviewer_name or "—"), st["kv_value"])],
     ]
     story.append(Table(info_rows, colWidths=[usable_w * 0.28, usable_w * 0.72], style=_header_style(2)))
 
@@ -537,7 +538,7 @@ def generate_security_review_pdf(
     # ── Notas internas ─────────────────────────────────────────────────────
     if review.notes:
         story += _section_header("NOTAS DE LA REVISIÓN", st)
-        story.append(Paragraph(review.notes, st["body"]))
+        story.append(Paragraph(escape(review.notes), st["body"]))
 
     # ── Footer ─────────────────────────────────────────────────────────────
     story.append(Spacer(1, 6 * mm))
