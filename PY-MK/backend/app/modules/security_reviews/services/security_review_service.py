@@ -554,18 +554,12 @@ def add_finding(
     if requires_follow_up and not (has_recommendation or has_ticket):
         raise HTTPException(
             status_code=422,
-            detail={
-                "message": "Critical/high findings require a ticket or recommendation",
-                "action_required": True,
-            },
+            detail="Un hallazgo crítico o alto necesita una recomendación o un ticket",
         )
     if has_ticket and not payload.ticket_priority:
         raise HTTPException(
             status_code=422,
-            detail={
-                "message": "ticket_priority is required when create_ticket is true",
-                "action_required": True,
-            },
+            detail="Falta la prioridad del ticket",
         )
     _validar_enlaces(
         db, review,

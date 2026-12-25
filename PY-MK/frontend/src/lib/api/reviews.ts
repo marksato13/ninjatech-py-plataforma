@@ -54,7 +54,8 @@ export async function createChecklistItem(reviewId: number, payload: { criteria:
   return request<ReviewChecklistItem>(`/security-reviews/${reviewId}/checklist`, { method: "POST", body: JSON.stringify(payload) });
 }
 
-export async function createReviewFinding(reviewId: number, payload: { severity: string; title: string; description?: string | null; evidence_url?: string | null }): Promise<ReviewFindingItem> {
+/** Un hallazgo crítico o alto necesita `recommendation`, `create_ticket` o ambos. */
+export async function createReviewFinding(reviewId: number, payload: { severity: string; title: string; description?: string | null; evidence_url?: string | null; recommendation?: string; create_ticket?: boolean; ticket_priority?: string; ticket_category?: string }): Promise<ReviewFindingItem> {
   return request<ReviewFindingItem>(`/security-reviews/${reviewId}/findings`, { method: "POST", body: JSON.stringify(payload) });
 }
 
