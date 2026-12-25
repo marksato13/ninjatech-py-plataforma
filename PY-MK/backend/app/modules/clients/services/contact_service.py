@@ -45,7 +45,7 @@ class ClientContactService:
         return contact
 
     def update(self, contact_id: int, payload: ClientContactUpdate) -> ClientContact:
-        contact = hijo_de_mi_org(self.db, ClientContact, contact_id, self.user.organization_id, "Contact not found")
+        contact = hijo_de_mi_org(self.db, ClientContact, contact_id, self.user.organization_id, "Contacto no encontrado")
         cambios = payload.model_dump(exclude_unset=True)
         exigir_texto(cambios, "name")
         if cambios.get("is_primary", False) is None:
@@ -62,7 +62,7 @@ class ClientContactService:
         return contact
 
     def delete(self, contact_id: int) -> None:
-        contact = hijo_de_mi_org(self.db, ClientContact, contact_id, self.user.organization_id, "Contact not found")
+        contact = hijo_de_mi_org(self.db, ClientContact, contact_id, self.user.organization_id, "Contacto no encontrado")
         self.db.delete(contact)
         self.db.commit()
         self._registrar("client_contact.deleted", contact_id)

@@ -54,6 +54,7 @@ function render({ role = "admin", sin = [], vista, datos = {}, falla } = {}) {
     projects: [proyecto, { ...proyecto, id: 9, client_id: 8 }], ...datos,
   };
   const query = {
+    useQueryClient: () => ({}),
     useQuery({ queryKey: [clave], enabled = true, select }) {
       if (enabled) pedidas.push(clave);
       const isError = clave === falla;
@@ -78,14 +79,19 @@ function render({ role = "admin", sin = [], vista, datos = {}, falla } = {}) {
       pending: { label: "Pendiente", cls: "" }, invoiced: { label: "Facturado", cls: "" }, paid: { label: "Pagado", cls: "" } } },
     "../../work-requests/queue": queue, "./cifras": cifras,
   });
+  const compartidas = {
+    ...comunes, "./cifras": cifras, "@/lib/labels": labels, "@/lib/alerts": {}, "@/lib/consolas": { consolaConectada: () => false },
+    "@/lib/role-utils": { getStatusBadgeClass: () => "", formatClientStatus: (s) => s }, "@/components/ui/aviso-simulado": {},
+  };
   const Page = load(ficha + "page.tsx", {
-    ...comunes,
+    ...compartidas,
+    "./resumen": load(ficha + "resumen.tsx", compartidas), "./soporte": load(ficha + "soporte.tsx", compartidas),
+    "./tabla-editable": load(ficha + "tabla-editable.tsx", compartidas),
+    "./use-editable-rows": load(ficha + "use-editable-rows.ts", comunes),
     "next/navigation": { useParams: () => ({ id: "7" }), useSearchParams: () => new URLSearchParams(vista ? { vista } : {}) },
     "@/components/commercial/access": { useCommercialAccess: () => ({
       viewer: { role }, canRead, canWrite: (c) => role !== "collaborator" && canRead(c), has: () => true }) },
-    "./cifras": cifras, "./panel-comercial": panel, "@/lib/labels": labels,
-    "@/lib/capsulas": { capsulaActiva: () => false }, "@/lib/consolas": { consolaConectada: () => false }, "@/lib/alerts": {},
-    "@/components/ui/aviso-simulado": {}, "@/lib/role-utils": { getStatusBadgeClass: () => "", formatClientStatus: (s) => s },
+    "./panel-comercial": panel, "@/lib/capsulas": { capsulaActiva: () => false },
     "@/components/dashboard/acceso-cliente": { AccesoCliente: () => "Acceso" },
     "@/components/dashboard/client-projects": { ClientProjects: () => "Lista de proyectos" },
     "@/components/ninja-dev/sistemas-lista": { SistemasLista: () => "Lista de sistemas" },
@@ -171,4 +177,51 @@ test("Una cotización enviada que venció ayer ya no espera respuesta, y las mon
   assert.deepEqual(cifras.resumenDeCotizaciones([{ ...cotizacion, valid_until: "2026-12-23" }], hoy), { enEspera: 0, vence: null, borradores: 0 });
   const dos = { ...pagos, totals: [...pagos.totals, { currency: "USD", total: "200.00", paid: "0.00", pending: "200.00" }] };
   assert.match(texto(render({ datos: { clientPayments: dos } }).html), /S\/ 1,500\.00 USD 200\.00|S\/ 1,500\.00 \$ ?200\.00|S\/ 1,500\.00 US\$ ?200\.00/);
+});
+
+test("Sedes, contactos y servicios se editan solo con permiso", () => {
+  const datos = {
+    clientSites: [{ id: 1, client_id: 7, name: "Central", address: null, city: "Lima", status: "active" }],
+    clientContacts: [{ id: 1, client_id: 7, name: "Recepción", is_primary: false }],
+    clientServices: [{ id: 1, client_id: 7, service_id: 5, starts_at: "2026-01-01", ends_at: null }],
+    services: [{ id: 5, title: "Soporte" }, { id: 6, title: "Copias" }],
+  };
+  for (const [vista, valor] of [["sites", "Central"], ["contacts", "Recepción"]]) {
+    assert.match(render({ vista, datos }).html, new RegExp(`value="${valor}"[\\s\\S]*Guardar[\\s\\S]*Eliminar`));
+    const lectura = render({ vista, datos, role: "collaborator" }).html;
+    assert.match(lectura, new RegExp(`readOnly=""[^>]*value="${valor}"`));
+    assert.doesNotMatch(lectura, /Guardar|Eliminar|Nuev[ao] /);
+  }
+  const { html } = render({ vista: "services", datos });
+  assert.match(html, /Soporte[\s\S]*type="date"[^>]*value="2026-01-01"/);
+  assert.match(html, /Agregar Copias/);
+  assert.doesNotMatch(html, /Agregar Soporte/);
+});
+
+test("Lo guardado queda en la caché común y lo escrito a medias solo en la pantalla", async () => {
+  const { QueryClient } = require("@tanstack/react-query");
+  const cliente = new QueryClient();
+  const clave = ["clients", 7, "sites"];
+  let borrador = {};
+  const { useEditableRows: abrirFilas } = load(ficha + "use-editable-rows.ts", {
+    react: { useState: () => [borrador, (cambio) => { borrador = cambio(borrador); }] },
+    "@tanstack/react-query": { useQueryClient: () => cliente },
+  });
+  const filas = () => abrirFilas(clave, cliente.getQueryData(clave) ?? []);
+  const nombres = () => filas().rows.map((r) => r.name);
+  cliente.setQueryData(clave, [{ id: 1, name: "Central" }, { id: 2, name: "Norte" }]);
+
+  filas().edit(1, { name: "A medias" });
+  filas().edit(2, { name: "Sur" });
+  assert.deepEqual(nombres(), ["A medias", "Sur"]);
+  assert.equal(cliente.getQueryData(clave)[1].name, "Norte", "sin guardar no cambia la caché");
+
+  await filas().updated({ id: 2, name: "Sur" });
+  await filas().added({ id: 3, name: "Nueva" });
+  assert.deepEqual(nombres(), ["A medias", "Sur", "Nueva"], "guardar una fila no pierde lo escrito en otra");
+  borrador = {}; // Se sale de la ficha y se vuelve.
+  assert.deepEqual(nombres(), ["Central", "Sur", "Nueva"]);
+  await filas().removed(1);
+  assert.deepEqual(nombres(), ["Sur", "Nueva"]);
+  cliente.clear();
 });
