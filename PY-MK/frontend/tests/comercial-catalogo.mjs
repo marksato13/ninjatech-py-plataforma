@@ -24,6 +24,7 @@ const fixtures = {
   "@/components/ui/modal": { Modal: ({ isOpen, children }) => isOpen ? children : null },
   "@/components/ui/skeleton": { Skeleton: ({ label }) => label },
   "@/components/ui/empty-state": { EmptyState: ({ title }) => title },
+  "@/components/ui/query-state": { ErrorState: ({ children }) => children },
   "@/components/ui/icon-container": { IconContainer: () => null },
   "@/components/ui/service-card": {
     ServiceCard: ({ service, children, onDelete }) => element("article", null, service.title, children, onDelete && "Eliminar"),
@@ -83,8 +84,19 @@ let scope;
 fixtures["@/components/commercial/access"] = { useCommercialAccess: () => scope };
 const dialogs = load("components/soluciones/dialogos.tsx");
 fixtures["@/components/soluciones/dialogos"] = dialogs;
+const PIEZAS = ["datos.ts", "areas.tsx", "nuevo-servicio.tsx", "convertir.tsx", "solicitudes.tsx", "catalogo.tsx"];
+/** Carga la pantalla con sus piezas reales; `propio` da a cada archivo sus sustitutos. */
+function serviceScreen(propio = () => ({})) {
+  const piezas = {};
+  for (const file of PIEZAS) {
+    const pieza = load(`components/servicios/${file}`, { ...piezas, ...propio(file) });
+    piezas[`@/components/servicios/${file.split(".")[0]}`] = pieza;
+    piezas[`./${file.split(".")[0]}`] = pieza;
+  }
+  return load("app/(admin)/dashboard/services/page.tsx", { ...piezas, ...propio("page") }).default;
+}
 const pages = {
-  services: load("app/(admin)/dashboard/services/page.tsx").default,
+  services: serviceScreen(),
   solutions: load("app/(admin)/dashboard/soluciones/page.tsx").default,
   link: dialogs.DialogoElegir,
 };
@@ -167,13 +179,13 @@ test("Relacionar proyectos no pide ni muestra clientes bloqueados aunque estén 
 
 // Conserva los estados y captura los controles reales del formulario entre renders
 // de servidor. Las solicitudes y la caché del catálogo se simulan en memoria.
-function areaForm(query = "", conflict = "") {
+function areaForm(query = "", conflict = "", { services: own = data.services } = {}) {
   const requests = [];
-  const services = [...data.services];
+  const services = [...own];
   const invalidations = [];
   const errors = [];
-  const state = [];
-  let index = 0;
+  const state = new Map();
+  const index = new Map();
   const controls = new Map();
   const runtime = require("react/jsx-runtime");
   const wrap = (render) => (type, props, key) => {
@@ -181,7 +193,7 @@ function areaForm(query = "", conflict = "") {
       const text = React.Children.toArray(props.children).filter((child) => typeof child === "string").join("").trim();
       controls.set(props["aria-label"] ?? text, props.onClick);
     }
-    if (props.onChange && (type === "select" && props.required !== undefined || props.maxLength === 120)) {
+    if (props.onChange && (type === "select" && props.required !== undefined || props.maxLength === 120 || props.maxLength === 160)) {
       controls.set(type, (value) => props.onChange({ target: { value } }));
     }
     return render(type, props, key);
@@ -197,11 +209,13 @@ function areaForm(query = "", conflict = "") {
   };
   const api = load("lib/api/services.ts", { "./client": { request } });
   const queries = fixtures["@tanstack/react-query"];
-  const Page = load("app/(admin)/dashboard/services/page.tsx", {
+  const Page = serviceScreen((file) => ({
     react: { ...React, useState(initial) {
-      const key = index++;
-      if (!(key in state)) state[key] = initial;
-      return [state[key], (v) => { state[key] = typeof v === "function" ? v(state[key]) : v; }];
+      const n = index.get(file) ?? 0;
+      index.set(file, n + 1);
+      const key = `${file}:${n}`;
+      if (!state.has(key)) state.set(key, initial);
+      return [state.get(key), (v) => { state.set(key, typeof v === "function" ? v(state.get(key)) : v); }];
     } },
     "react/jsx-runtime": { ...runtime, jsx: wrap(runtime.jsx), jsxs: wrap(runtime.jsxs) },
     "@/lib/api": api,
@@ -220,10 +234,10 @@ function areaForm(query = "", conflict = "") {
         invalidateQueries({ queryKey }) { invalidations.push(queryKey[0]); },
       }),
     },
-  }).default;
+  }));
   render("services", { services: "write", clients: "read", projects: "write" }, query);
   function draw() {
-    index = 0;
+    index.clear();
     controls.clear();
     return renderToStaticMarkup(element(Page));
   }
@@ -294,4 +308,58 @@ test("Un conflicto de línea conserva el formulario y muestra el motivo para cor
   await controls.get("Guardar área")();
   assert.deepEqual(errors, [["No se pudo asignar el área", message]]);
   assert.match(draw(), /Guardar área/);
+});
+
+test("Cerrar el alta conserva lo escrito y un nombre repetido explica el motivo", async () => {
+  const message = "Ya existe un servicio con ese nombre. Usa otro.";
+  const { draw, controls, errors, requests } = areaForm("", message);
+  controls.get("Nuevo servicio")();
+  draw();
+  controls.get("input")("Portal");
+  draw();
+  controls.get("Cancelar")();
+  assert.doesNotMatch(draw(), /Crear servicio/);
+  controls.get("Nuevo servicio")();
+  assert.match(draw(), /value="Portal"/);
+  await controls.get("Crear servicio")();
+  assert.equal(requests.length, 1);
+  assert.deepEqual(errors, [["No se pudo crear el servicio", message]]);
+  assert.match(draw(), /value="Portal"/);
+});
+
+test("Un nombre sin letras ni números no se envía y lo dice junto al campo", async () => {
+  const { draw, controls, requests } = areaForm();
+  controls.get("Nuevo servicio")();
+  draw();
+  controls.get("input")("¡¡¡!!!");
+  assert.match(draw(), /al menos dos letras o números/);
+  await controls.get("Crear servicio")();
+  assert.equal(requests.length, 0);
+});
+
+test("Solo se reabre una solicitud cerrada que no llegó a ser proyecto", () => {
+  const all = { services: "write", projects: "write", clients: "read" };
+  assert.doesNotMatch(render("services", all, "status=CLOSED"), /Reabrir/);
+  const row = data.serviceRequests[1];
+  data.serviceRequests[1] = { ...row, status: "CLOSED" };
+  try {
+    const html = render("services", all, "status=CLOSED");
+    assert.match(html, /Persona B/);
+    assert.match(html, /Reabrir/);
+    assert.doesNotMatch(render("services", { services: "read" }, "status=CLOSED"), /Reabrir/);
+  } finally { data.serviceRequests[1] = row; }
+});
+
+test("Un corte al actualizar conserva las solicitudes y lo avisa", () => {
+  const html = render("services", { services: "read" }, "status=all", "admin", "serviceRequests");
+  assert.match(html, /Persona A/);
+  assert.match(html, /No se pudo actualizar/);
+});
+
+test("El formulario de conversión nombra sus campos y pide el cliente si llegó del sitio público", () => {
+  const { draw, controls } = areaForm("request=11");
+  controls.get("Convertir en proyecto")();
+  const html = draw();
+  for (const label of ["Tipo de proyecto \\*", "Cliente \\*", "Nombre del proyecto"]) assert.match(html, new RegExp(`<label[^>]*>${label}`));
+  assert.match(html, /Cliente privado/);
 });

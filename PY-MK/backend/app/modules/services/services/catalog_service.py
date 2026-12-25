@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 from fastapi import HTTPException
 from sqlalchemy import delete, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -97,7 +99,11 @@ def create_service(db: Session, current_user: CurrentUser, payload: ServiceCreat
         service.is_public = False
     db.add(service)
     # flush y no commit: record() confirma el alta y su auditoria juntas.
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Ya existe un servicio con ese nombre. Usa otro.") from None
     if por_aprobar:
         revisiones.nueva(db, service, current_user.id, "submitted", por_aprobar)
     AuditService(db).record(
@@ -181,6 +187,9 @@ def create_service_request(
     current_user: CurrentUser | None,
     payload: ServiceRequestCreate,
 ) -> ServiceRequestRead:
+    # Solo se pide lo que esa persona ve en el catálogo.
+    if payload.service_id not in {s.id for s in list_services(db, current_user) if s.active}:
+        raise HTTPException(404, "Ese servicio no está disponible. Actualiza la página y elige otro.")
     data = payload.model_dump()
     # El client_id nunca lo decide quien envia el formulario: un cliente con
     # sesion queda enlazado a su empresa y a su correo; un anonimo, a ninguna.
@@ -201,17 +210,23 @@ def update_service_request(
     request_id: int,
     payload: ServiceRequestUpdate,
 ) -> ServiceRequestRead:
-    req = Repository(db).get_by_id(ServiceRequest, request_id)
+    req = db.scalar(select(ServiceRequest).where(ServiceRequest.id == request_id).with_for_update())
     service = db.get(Service, req.service_id) if req else None
     # A4: la solicitud de otra organizacion no existe para este admin.
     if not req or not service or service.organization_id != current_user.organization_id:
         raise HTTPException(status_code=404, detail="Solicitud no encontrada")
     try:
-        req.status = ServiceRequestStatus(payload.status)
+        nuevo = ServiceRequestStatus(payload.status)
     except ValueError:
         raise HTTPException(status_code=422, detail=f"Estado no válido: {payload.status}")
-    db.commit()
-    db.refresh(req)
+    if req.project_id is not None and nuevo != ServiceRequestStatus.CLOSED:
+        raise HTTPException(409, "La solicitud ya es un proyecto y no se puede reabrir")
+    if nuevo != req.status:
+        cambio = json.dumps({"before": req.status.value, "after": nuevo.value})
+        req.status = nuevo
+        AuditService(db).record(current_user.organization_id, "service_request.status_changed", "service_requests",
+                                str(req.id), current_user.id, metadata_json=cambio)
+        db.refresh(req)
     return _para_equipo(req)
 
 
@@ -229,8 +244,10 @@ def convert_service_request(
         raise HTTPException(status_code=404, detail="Solicitud no encontrada")
     if req.project_id is not None:
         raise HTTPException(status_code=409, detail="La solicitud ya se convirtió en proyecto")
+    if req.status == ServiceRequestStatus.CLOSED:
+        raise HTTPException(409, "La solicitud está cerrada. Vuelve a abrirla antes de convertirla.")
     if not service.area_id:
-        raise HTTPException(status_code=400, detail="The service has no area (Ninja Sec / Ninja Dev)")
+        raise HTTPException(status_code=400, detail="Asigna un área al servicio antes de convertir la solicitud")
 
     client_id = req.client_id or payload.client_id
     if client_id is None:
@@ -244,6 +261,8 @@ def convert_service_request(
     # Los tipos de proyecto son globales (sin organizacion) o de una organizacion.
     if not project_type or project_type.organization_id not in (None, current_user.organization_id):
         raise HTTPException(status_code=404, detail="Tipo de proyecto no encontrado")
+    if not project_type.is_active:
+        raise HTTPException(409, "Ese tipo de proyecto está desactivado. Elige otro.")
 
     project = Project(
         organization_id=current_user.organization_id,
@@ -260,8 +279,8 @@ def convert_service_request(
     req.project_id = project.id
     req.client_id = client.id
     req.status = ServiceRequestStatus.CLOSED
-    db.commit()
-    db.refresh(req)
+    # record() confirma el proyecto, el enlace y su auditoría juntos.
+    db.flush()
     AuditService(db).record(
         current_user.organization_id,
         "service_request.converted",
@@ -269,4 +288,5 @@ def convert_service_request(
         str(req.id),
         current_user.id,
     )
+    db.refresh(req)
     return _para_equipo(req)
