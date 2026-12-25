@@ -176,10 +176,12 @@ class WorkOrderService:
 
     # --------------------------------------------------------- solicitudes
 
-    def list_requests(self, estado: str | None) -> list[sc.WorkRequestOut]:
+    def list_requests(self, estado: str | None, client_id: int | None = None) -> list[sc.WorkRequestOut]:
         stmt = select(WorkRequest).where(WorkRequest.organization_id == self.user.organization_id)
         if not self.admin:
             stmt = stmt.where(WorkRequest.client_id == self.client_id)
+        if client_id is not None:
+            stmt = stmt.where(WorkRequest.client_id == client_id)
         if estado:
             stmt = stmt.where(WorkRequest.status == estado)
         return [sc.WorkRequestOut(**self._campos(r, sc.WorkRequestOut))
@@ -225,7 +227,8 @@ class WorkOrderService:
             Quote.request_id == request_id, Quote.status.in_(("draft", "sent")),
         ).execution_options(populate_existing=True))
 
-    def list_quotes(self, estado: str | None, request_id: int | None) -> list[sc.QuoteOut]:
+    def list_quotes(self, estado: str | None, request_id: int | None,
+                    client_id: int | None = None) -> list[sc.QuoteOut]:
         # Una sola lectura para toda la bandeja, incluso con 500 cotizaciones.
         stmt = select(Quote, WorkOrder.id).join(WorkRequest, WorkRequest.id == Quote.request_id).outerjoin(
             WorkOrder, (WorkOrder.quote_id == Quote.id) & (WorkOrder.organization_id == Quote.organization_id)
@@ -236,6 +239,8 @@ class WorkOrderService:
             stmt = stmt.where(WorkRequest.client_id == self.client_id, Quote.status != "draft")
         if request_id is not None:
             stmt = stmt.where(Quote.request_id == request_id)
+        if client_id is not None:
+            stmt = stmt.where(WorkRequest.client_id == client_id)
         filas = [self._quote_out(q, order_id) for q, order_id in self.db.execute(stmt.order_by(Quote.id.desc()).limit(500))]
         return [f for f in filas if not estado or f.status == estado]
 

@@ -4,11 +4,11 @@
 
 <!-- avance:inicio -->
 
-**Falta el 15,3 %** · 43 de 281 compromisos abiertos. Hay 238 cerrados (84,7 %).
+**Falta el 15,2 %** · 43 de 282 compromisos abiertos. Hay 239 cerrados (84,8 %).
 
 | Bloque | Total | Cerrados | Abiertos | Falta |
 | --- | ---: | ---: | ---: | ---: |
-| 01–22 · Operación y portal | 191 | 186 | 5 | 2,6 % |
+| 01–22 · Operación y portal | 192 | 187 | 5 | 2,6 % |
 | 23–32 · Módulos por fases | 46 | 19 | 27 | 58,7 % |
 | 33 · Entrega y automatización | 11 | 5 | 6 | 54,5 % |
 | 34–37 · Líneas de negocio, órdenes y permisos | 33 | 28 | 5 | 15,2 % |
@@ -21,7 +21,7 @@ El nombre abre el checklist y la última columna abre los requisitos. La columna
 | --- | ---: | ---: | --- | --- |
 | [01 · Roles y Accesos](01-ROLES-Y-ACCESOS.md) | 20/20 | 0,0 % | — | [Plan 01](../PLANIFICACION/01-ROLES-Y-ACCESOS.md) |
 | [02 · Inicio de Ninja Tech](02-MODULO-DASHBOARD.md) | 9/9 | 0,0 % | — | [Plan 02](../PLANIFICACION/02-MODULO-DASHBOARD.md) |
-| [03 · Clientes](03-MODULO-CLIENTES.md) | 10/10 | 0,0 % | — | [Plan 03](../PLANIFICACION/03-MODULO-CLIENTES.md) |
+| [03 · Clientes](03-MODULO-CLIENTES.md) | 11/11 | 0,0 % | — | [Plan 03](../PLANIFICACION/03-MODULO-CLIENTES.md) |
 | [04 · Integraciones](04-MODULO-INTEGRACIONES.md) | 3/3 | 0,0 % | — | [Plan 04](../PLANIFICACION/04-MODULO-INTEGRACIONES.md) |
 | [05 · Dispositivos](05-MODULO-DISPOSITIVOS.md) | 5/5 | 0,0 % | — | [Plan 05](../PLANIFICACION/05-MODULO-DISPOSITIVOS.md) |
 | [06 · Revisiones de Seguridad](06-MODULO-REVISIONES.md) | 5/5 | 0,0 % | — | [Plan 06](../PLANIFICACION/06-MODULO-REVISIONES.md) |

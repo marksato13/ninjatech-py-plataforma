@@ -36,7 +36,7 @@ def _active(http_client, headers, client=None):
 @pytest.fixture(autouse=True)
 def _fixed_time(monkeypatch):
     from importlib import import_module
-    monkeypatch.setattr(import_module("app.modules.alerts.routers.router"), "utcnow", lambda: NOW)
+    monkeypatch.setattr(import_module("app.modules.alerts.services.active_alerts_service"), "utcnow", lambda: NOW)
 
 
 def test_certificaciones_vigentes_no_renovadas_y_sin_duplicados(db, http_client):

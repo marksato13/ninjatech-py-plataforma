@@ -29,8 +29,9 @@ def _srv(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_
 
 
 @work_requests_router.get("", response_model=list[sc.WorkRequestOut], dependencies=[Depends(_comercial)])
-def list_work_requests(status: str | None = None, srv: WorkOrderService = Depends(_srv)):
-    return srv.list_requests(status)
+def list_work_requests(status: str | None = None, client_id: int | None = None,
+                       srv: WorkOrderService = Depends(_srv)):
+    return srv.list_requests(status, client_id)
 
 
 @work_requests_router.post("", response_model=sc.WorkRequestDetailOut, status_code=status.HTTP_201_CREATED,
@@ -57,8 +58,9 @@ def create_quote(request_id: int, payload: sc.QuoteIn, srv: WorkOrderService = D
 
 
 @quotes_router.get("", response_model=list[sc.QuoteOut], dependencies=[Depends(_comercial)])
-def list_quotes(status: str | None = None, request_id: int | None = None, srv: WorkOrderService = Depends(_srv)):
-    return srv.list_quotes(status, request_id)
+def list_quotes(status: str | None = None, request_id: int | None = None, client_id: int | None = None,
+                srv: WorkOrderService = Depends(_srv)):
+    return srv.list_quotes(status, request_id, client_id)
 
 
 @quotes_router.get("/review-policy", response_model=sc.QuotePolicy, dependencies=[Depends(_admin)])

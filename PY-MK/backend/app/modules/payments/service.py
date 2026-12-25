@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from datetime import date
 from decimal import Decimal
 
@@ -10,14 +11,24 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.common.modulos_persona import exigir_destino
 from app.core.time_utils import utcnow
+from app.db.models.client import Client
 from app.db.models.client_profile import ClientProfile
 from app.db.models.enums import RoleCode
 from app.db.models.payment_milestone import PaymentMilestone
 from app.db.models.project import Project
 from app.modules.audit.services.audit_service import AuditService
 from app.modules.auth.schemas import CurrentUser
-from app.modules.payments.schemas import HitoIn, HitoUpdate, HitoOut, TotalOut, HitosOut
+from app.modules.payments.schemas import (
+    HitoClienteOut,
+    HitoIn,
+    HitoOut,
+    HitosOut,
+    HitoUpdate,
+    PagosClienteOut,
+    TotalOut,
+)
 
 _ADMINS = {RoleCode.SUPER_ADMIN.value, RoleCode.ADMIN.value}
 
@@ -67,13 +78,8 @@ def _out(h: PaymentMilestone, hoy: date) -> HitoOut:
     )
 
 
-def _vista(db: Session, p: Project, puede: bool) -> HitosOut:
-    hitos = db.scalars(
-        select(PaymentMilestone)
-        .where(PaymentMilestone.project_id == p.id)
-        .order_by(PaymentMilestone.due_date.is_(None), PaymentMilestone.due_date, PaymentMilestone.id)
-    ).all()
-    hoy = utcnow().date()
+def _totales(hitos: Iterable[PaymentMilestone]) -> list[TotalOut]:
+    """Pagado y por cobrar, separados por moneda: soles y dólares no se suman."""
     totales: dict[str, TotalOut] = {}
     for h in hitos:
         t = totales.setdefault(h.currency, TotalOut(currency=h.currency, total=Decimal("0"),
@@ -83,8 +89,18 @@ def _vista(db: Session, p: Project, puede: bool) -> HitosOut:
             t.paid += h.amount
         else:
             t.pending += h.amount
+    return sorted(totales.values(), key=lambda t: t.currency)
+
+
+def _vista(db: Session, p: Project, puede: bool) -> HitosOut:
+    hitos = db.scalars(
+        select(PaymentMilestone)
+        .where(PaymentMilestone.project_id == p.id)
+        .order_by(PaymentMilestone.due_date.is_(None), PaymentMilestone.due_date, PaymentMilestone.id)
+    ).all()
+    hoy = utcnow().date()
     return HitosOut(project_id=p.id, can_manage=puede, milestones=[_out(h, hoy) for h in hitos],
-                    totals=sorted(totales.values(), key=lambda t: t.currency))
+                    totals=_totales(hitos))
 
 
 def _auditar(db: Session, user: CurrentUser, h: PaymentMilestone, accion: str, extra: dict | None = None) -> None:
@@ -112,6 +128,33 @@ def _fijar_estado(h: PaymentMilestone, nuevo: str) -> None:
 def ver_hitos(db: Session, user: CurrentUser, project_id: int) -> HitosOut:
     p, puede = _proyecto(db, user, project_id)
     return _vista(db, p, puede)
+
+
+def ver_pagos_del_cliente(db: Session, user: CurrentUser, client_id: int) -> PagosClienteOut:
+    """Los hitos de todos los proyectos del cliente, en una sola consulta.
+
+    Exige Clientes y Proyectos. Un admin limitado a unas líneas recibe solo los
+    de sus proyectos: el filtro por línea se aplica en la sesión.
+    """
+    exigir_destino(db, user, "clients")
+    exigir_destino(db, user, "projects")
+    propio = db.scalar(select(Client.id).where(
+        Client.id == client_id, Client.organization_id == user.organization_id))
+    if propio is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Cliente no encontrado")
+    filas = db.execute(
+        select(PaymentMilestone, Project.name)
+        .join(Project, Project.id == PaymentMilestone.project_id)
+        .where(Project.client_id == client_id, Project.organization_id == user.organization_id,
+               PaymentMilestone.organization_id == user.organization_id)
+        .order_by(PaymentMilestone.due_date.is_(None), PaymentMilestone.due_date, PaymentMilestone.id)
+    ).all()
+    hoy = utcnow().date()
+    return PagosClienteOut(
+        client_id=client_id,
+        milestones=[HitoClienteOut(**_out(h, hoy).model_dump(), project_name=nombre) for h, nombre in filas],
+        totals=_totales(h for h, _ in filas),
+    )
 
 
 def crear_hito(db: Session, user: CurrentUser, project_id: int, payload: HitoIn) -> HitosOut:

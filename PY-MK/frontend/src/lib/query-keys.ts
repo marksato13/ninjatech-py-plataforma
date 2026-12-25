@@ -134,6 +134,7 @@ export const QK = {
   projectEvidence: (id: number)                => ["project-evidence", id, getStoredUser()?.id ?? null] as const,
   projectPlan:     (id: number)                => ["project-plan", id]           as const,
   paymentMilestones: (id: number)              => ["payment-milestones", id]     as const,
+  clientPayments:  (clientId?: number)         => ["payment-milestones", "client", ...(clientId ? [clientId] : [])] as const,
 
   // Ventanas de trabajo
   workWindows:     (f?: object)               => ["work-windows", f]            as const,
@@ -201,6 +202,8 @@ export const QK = {
 
   // Órdenes de trabajo (plan 36)
   workRequests:    ()                          => ["work-requests"]               as const,
+  clientWorkRequests: (clientId: number)       => ["work-requests", "client", clientId] as const,
+  clientQuotes:    (clientId: number)          => ["quotes", "client", clientId]  as const,
   quotes:          ()                          => ["quotes"]                      as const,
   quote:           (id: number)                => ["quotes", id]                  as const,
   workOrders:      ()                          => ["work-orders"]                 as const,

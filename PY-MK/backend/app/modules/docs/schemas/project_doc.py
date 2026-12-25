@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.common.schemas.base import ORMModel
 
@@ -100,3 +100,10 @@ class ProjectDocVerify(ORMModel):
 
 class ProjectDocToggle(ORMModel):
     enabled: bool
+
+
+class DesdePlantillaIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    project_id: int
+    template: Literal["propuesta", "alcance", "acta_inicio", "cotizacion"]
