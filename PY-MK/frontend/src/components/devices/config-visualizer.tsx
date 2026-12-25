@@ -152,7 +152,7 @@ export function ConfigVisualizer({ devices, clientId }: Props) {
   return (
     <div className="page-stack">
       <article className="panel filters-panel">
-        <p className="eyebrow">Config Visualizer</p>
+        <p className="eyebrow">Leer configuración</p>
         <p style={{ color: "var(--muted)", fontSize: "0.85rem", marginBottom: 12 }}>
           Sube un <code>running-config</code> de Cisco IOS. El parseo ocurre en tu navegador —
           el archivo no se envía al servidor salvo que decidas guardarlo abajo.

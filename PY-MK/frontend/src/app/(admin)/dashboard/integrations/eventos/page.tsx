@@ -70,7 +70,7 @@ function Evento({ evento }: { evento: SecurityEventItem }) {
         <span className="min-[901px]:hidden">Origen: </span>{evento.source_ip ?? "Sin IP"}
         <span className="muted-small block">
           {evento.device_id
-            ? <Link className="underline" href={`/dashboard/devices/${evento.device_id}`}>{evento.device_hostname}</Link>
+            ? <Link className="underline" href={`/dashboard/devices?buscar=${encodeURIComponent(evento.device_hostname ?? "")}`}>{evento.device_hostname}</Link>
             : "Sin equipo relacionado"}
         </span>
       </div>

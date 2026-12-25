@@ -24,6 +24,7 @@ export type DeviceItem = {
 };
 
 type DeviceFilters = { client_id?: number; integration_id?: number; site_id?: number; device_status?: string };
+type ExportFilters = DeviceFilters & { device_type?: string; criticality?: string };
 
 export async function getDevices(filters?: DeviceFilters): Promise<DeviceItem[]> {
   return request<DeviceItem[]>(`/devices/${buildQuery({ ...filters })}`);
@@ -33,7 +34,7 @@ export async function createDevice(payload: Omit<DeviceItem, "id">): Promise<Dev
   return request<DeviceItem>("/devices/", { method: "POST", body: JSON.stringify(payload) });
 }
 
-export async function updateDevice(deviceId: number, payload: Partial<Omit<DeviceItem, "id" | "integration_id">>): Promise<DeviceItem> {
+export async function updateDevice(deviceId: number, payload: Partial<Omit<DeviceItem, "id">>): Promise<DeviceItem> {
   return request<DeviceItem>(`/devices/${deviceId}`, { method: "PATCH", body: JSON.stringify(payload) });
 }
 
@@ -41,7 +42,7 @@ export async function retireDevice(deviceId: number): Promise<DeviceItem> {
   return request<DeviceItem>(`/devices/${deviceId}`, { method: "DELETE" });
 }
 
-export async function exportDevicesXlsx(filters?: DeviceFilters): Promise<void> {
+export async function exportDevicesXlsx(filters?: ExportFilters): Promise<void> {
   return downloadFile(`/devices/export-xlsx${buildQuery({ ...filters })}`, "inventario.xlsx");
 }
 
