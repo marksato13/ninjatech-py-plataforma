@@ -19,3 +19,4 @@ class ApplicationAttachmentRead(ORMModel):
     file_size: int | None = None
     uploaded_by_user_id: int
     created_at: datetime | None = None
+    uploaded_by_name: str | None = None

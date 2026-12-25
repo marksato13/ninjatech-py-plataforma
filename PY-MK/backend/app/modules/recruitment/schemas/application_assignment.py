@@ -17,3 +17,4 @@ class ApplicationAssignmentRead(ORMModel):
     assigned_by_user_id: int
     role: str | None = None
     assigned_at: datetime | None = None
+    reviewer_name: str | None = None

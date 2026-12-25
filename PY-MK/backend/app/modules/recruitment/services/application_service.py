@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from datetime import date, datetime, time
+from urllib.parse import urlsplit
 
 from fastapi import HTTPException, UploadFile
 from fastapi.responses import FileResponse
@@ -23,6 +25,7 @@ from app.db.models.enums import (
     ApplicationRecommendation,
     JobApplicationStatus,
     RoleCode,
+    UserStatus,
 )
 from app.db.models.job_application import JobApplication
 from app.db.models.organization import Organization
@@ -48,8 +51,34 @@ from app.modules.recruitment.schemas import (
 from app.modules.recruitment.services.hiring_service import HiringService
 
 
-def _get_application(
-    db: Session, application_id: int, current_user: CurrentUser, *, lock: bool = False
+# Los decide administración, y solo ella los deshace.
+_RESERVADOS = (JobApplicationStatus.OFFER, JobApplicationStatus.HIRED)
+
+
+def _enlace(valor: str | None) -> str | None:
+    """Un enlace que el navegador puede abrir; vacío cuenta como sin enlace."""
+    if not valor:
+        return None
+    try:
+        partes = urlsplit(valor)
+        valido = partes.scheme in ("http", "https") and bool(partes.hostname) and not any(c.isspace() for c in valor)
+    except ValueError:
+        valido = False
+    if not valido:
+        raise HTTPException(status_code=422, detail="El enlace debe empezar por https:// o http:// y no llevar espacios")
+    return valor
+
+
+def _nombres(db: Session, current_user: CurrentUser, ids: Iterable[object]) -> dict[int, str]:
+    """Quien ve la postulación ve quién intervino, aunque no pueda abrir la lista de usuarios."""
+    buscados = {i for i in ids if isinstance(i, int)}
+    if not buscados:
+        return {}
+    return dict(db.execute(select(User.id, User.full_name).where(
+        User.id.in_(buscados), User.organization_id == current_user.organization_id)).all())
+
+
+def _get_application(    db: Session, application_id: int, current_user: CurrentUser, *, lock: bool = False
 ) -> JobApplication:
     stmt = select(JobApplication).where(
         JobApplication.id == application_id,
@@ -145,7 +174,7 @@ def list_job_applications(
     if status_filter is not None:
         stmt = stmt.where(JobApplication.status == status_filter)
     if desired_role:
-        stmt = stmt.where(JobApplication.desired_role == desired_role)
+        stmt = stmt.where(JobApplication.desired_role.icontains(desired_role.strip(), autoescape=True))
     if date_from is not None:
         stmt = stmt.where(
             JobApplication.created_at >= datetime.combine(date_from, time.min)
@@ -190,6 +219,8 @@ def create_job_application(db: Session, payload: JobApplicationCreate) -> JobApp
     application = JobApplication(
         **{
             **payload.model_dump(),
+            "cv_url": _enlace(payload.cv_url),
+            "portfolio_url": _enlace(payload.portfolio_url),
             "status": JobApplicationStatus.NEW,
             "organization_id": org_id,
         }
@@ -233,14 +264,14 @@ def update_job_application_status(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail="Estado no válido") from exc
 
-    if new_status in (JobApplicationStatus.OFFER, JobApplicationStatus.HIRED):
+    if new_status in _RESERVADOS or application.status in _RESERVADOS:
         if current_user.role not in (
             RoleCode.SUPER_ADMIN.value,
             RoleCode.ADMIN.value,
         ):
             raise HTTPException(
                 status_code=403,
-                detail="No tienes permiso para pasar a oferta o contratado",
+                detail="Solo administración cambia una oferta o una contratación",
             )
 
     old_status = application.status
@@ -308,6 +339,8 @@ def assign_application_reviewer(
     ajeno = lim is not None and reviewer is not None and reviewer.id not in set(db.scalars(lim.personas()))
     if not reviewer or ajeno or reviewer.role_code == RoleCode.CLIENT:
         raise HTTPException(status_code=404, detail="Revisor no encontrado")
+    if not reviewer.is_active or reviewer.status != UserStatus.ACTIVE:
+        raise HTTPException(status_code=422, detail="La cuenta de esa persona está inactiva")
 
     existing = db.scalar(
         select(ApplicationAssignment).where(
@@ -316,8 +349,18 @@ def assign_application_reviewer(
         )
     )
     if existing:
+        rol = payload.role or existing.role
+        if rol != existing.role:
+            anterior, existing.role = existing.role, rol
+            _record_application_event(db, application.id, "assignment", {
+                "actor_id": current_user.id, "reviewer_user_id": existing.reviewer_user_id, "role": rol,
+            })
+            db.commit()
+            _record_audit_log(db, current_user, "application_assignment_updated", application.id, {
+                "reviewer_user_id": payload.reviewer_user_id, "from": anterior, "to": rol,
+            })
+            db.refresh(existing)
         return ApplicationAssignmentRead.model_validate(existing)
-
     assignment = ApplicationAssignment(
         application_id=application.id,
         reviewer_user_id=payload.reviewer_user_id,
@@ -359,9 +402,11 @@ def list_application_assignments(
         .where(ApplicationAssignment.application_id == application_id)
         .order_by(ApplicationAssignment.assigned_at.desc())
     )
+    filas = db.scalars(stmt).all()
+    nombres = _nombres(db, current_user, (x.reviewer_user_id for x in filas))
     return [
-        ApplicationAssignmentRead.model_validate(item)
-        for item in db.scalars(stmt).all()
+        ApplicationAssignmentRead.model_validate(x).model_copy(update={"reviewer_name": nombres.get(x.reviewer_user_id)})
+        for x in filas
     ]
 
 
@@ -418,8 +463,11 @@ def list_application_reviews(
         .where(ApplicationReview.application_id == application_id)
         .order_by(ApplicationReview.created_at.desc())
     )
+    filas = db.scalars(stmt).all()
+    nombres = _nombres(db, current_user, (x.reviewer_user_id for x in filas))
     return [
-        ApplicationReviewRead.model_validate(item) for item in db.scalars(stmt).all()
+        ApplicationReviewRead.model_validate(x).model_copy(update={"reviewer_name": nombres.get(x.reviewer_user_id)})
+        for x in filas
     ]
 
 
@@ -466,7 +514,12 @@ def list_application_notes(
         .where(ApplicationNote.application_id == application_id)
         .order_by(ApplicationNote.created_at.desc())
     )
-    return [ApplicationNoteRead.model_validate(item) for item in db.scalars(stmt).all()]
+    filas = db.scalars(stmt).all()
+    nombres = _nombres(db, current_user, (x.author_user_id for x in filas))
+    return [
+        ApplicationNoteRead.model_validate(x).model_copy(update={"author_name": nombres.get(x.author_user_id)})
+        for x in filas
+    ]
 
 
 def create_application_attachment(
@@ -478,7 +531,7 @@ def create_application_attachment(
     application = _ensure_application_access(db, application_id, current_user)
     attachment = ApplicationAttachment(
         application_id=application.id,
-        file_url=payload.file_url,
+        file_url=_enlace(payload.file_url),
         file_type=payload.file_type,
         uploaded_by_user_id=current_user.id,
     )
@@ -562,9 +615,12 @@ def list_application_attachments(
         .where(ApplicationAttachment.application_id == application_id)
         .order_by(ApplicationAttachment.created_at.desc())
     )
+    filas = db.scalars(stmt).all()
+    nombres = _nombres(db, current_user, (x.uploaded_by_user_id for x in filas))
     return [
-        ApplicationAttachmentRead.model_validate(item)
-        for item in db.scalars(stmt).all()
+        ApplicationAttachmentRead.model_validate(x).model_copy(
+            update={"uploaded_by_name": nombres.get(x.uploaded_by_user_id)})
+        for x in filas
     ]
 
 
@@ -579,6 +635,12 @@ def list_application_timeline(
         .where(ApplicationEvent.application_id == application_id)
         .order_by(ApplicationEvent.created_at)
     )
+    filas = [(x, json.loads(x.payload_json or "{}")) for x in db.scalars(stmt).all()]
+    nombres = _nombres(db, current_user, (d.get(k) for _, d in filas for k in ("actor_id", "reviewer_user_id")))
     return [
-        ApplicationEventRead.model_validate(item) for item in db.scalars(stmt).all()
+        ApplicationEventRead.model_validate(x).model_copy(update={
+            "actor_name": nombres.get(datos.get("actor_id")),
+            "reviewer_name": nombres.get(datos.get("reviewer_user_id")),
+        })
+        for x, datos in filas
     ]

@@ -17,3 +17,4 @@ class ApplicationNoteRead(ORMModel):
     note: str
     visibility: str
     created_at: datetime | None = None
+    author_name: str | None = None
