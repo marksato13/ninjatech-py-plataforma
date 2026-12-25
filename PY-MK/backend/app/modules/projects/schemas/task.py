@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 from app.common.schemas.base import ORMModel
 
@@ -55,3 +55,7 @@ class ProjectTaskUpdate(EvidenceFields):
     description: str | None = None
     status: str | None = None
     assigned_user_id: int | None = None
+
+
+class TaskStatusIn(BaseModel):
+    status: str
