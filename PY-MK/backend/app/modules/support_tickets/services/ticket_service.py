@@ -227,6 +227,17 @@ class TicketService:
         self._validar_responsable(payload.assigned_to)
         self._validar_sistema(payload.system_id, cid)
 
+    def create_requested(self, payload: SupportTicketCreate) -> SupportTicket:
+        """Alta desde la API: la persona cliente crea siempre en su empresa; el equipo indica cuál."""
+        if self.current_user.role == RoleCode.CLIENT.value:
+            profile = self.db.scalar(select(ClientProfile).where(ClientProfile.user_id == self.current_user.id))
+            if not profile:
+                raise HTTPException(status_code=403, detail="Tu cuenta todavía no está vinculada a una empresa")
+            payload = payload.model_copy(update={"client_id": profile.client_id})
+        elif payload.client_id is None:
+            raise HTTPException(status_code=422, detail="Falta indicar el cliente")
+        return self.create(payload)
+
     def create(self, payload: SupportTicketCreate) -> SupportTicket:
         self._validar_referencias(payload)
         ticket = SupportTicket(
