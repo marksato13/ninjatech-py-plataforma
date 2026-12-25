@@ -2,7 +2,7 @@
 
 <!-- Generado por PY-MK/backend/scripts/matriz_de_acceso.py. No editar a mano. -->
 
-**485 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
+**487 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
 
 ## Cómo leerla
 
@@ -233,6 +233,8 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | POST | `/api/v1/alliances/projects/{project_id}/profit/agreements` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | POST | `/api/v1/alliances/projects/{project_id}/profit/{agreement_id}/confirm` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | POST | `/api/v1/alliances/projects/{project_id}/settlements` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
+| GET | `/api/v1/payment-milestones` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
+| GET | `/api/v1/payment-milestones/clients/{client_id}` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | GET | `/api/v1/payment-milestones/projects/{project_id}` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | POST | `/api/v1/payment-milestones/projects/{project_id}` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | DELETE | `/api/v1/payment-milestones/{milestone_id}` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |

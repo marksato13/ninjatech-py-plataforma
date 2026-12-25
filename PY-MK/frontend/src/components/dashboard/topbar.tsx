@@ -37,6 +37,7 @@ const topbarTitles: Record<string, { title: string }> = {
   "/dashboard/ideas":              { title: "Ideas de proyecto" },
   "/dashboard/work-windows":       { title: "Agenda de trabajo" },
   "/dashboard/work-requests":      { title: "Solicitudes y cotizaciones" },
+  "/dashboard/cobros":            { title: "Cobros" },
   "/dashboard/quotes":             { title: "Cotización" },
   "/dashboard/work-orders":        { title: "Órdenes de trabajo" },
   "/dashboard/mis-ordenes":        { title: "Mis órdenes" },

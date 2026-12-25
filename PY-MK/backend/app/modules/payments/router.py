@@ -1,5 +1,6 @@
 """Hitos de pago de un proyecto (C3): cuanto se cobra, cuando y en que estado esta.
 
+    GET    /payment-milestones                 los de todos los proyectos (admin)
     GET    /payment-milestones/projects/{id}   los hitos y el resumen   (admin o el cliente dueno)
     GET    /payment-milestones/clients/{id}    los de todos sus proyectos (admin)
     POST   /payment-milestones/projects/{id}   crear un hito            (admin)
@@ -25,9 +26,14 @@ from sqlalchemy.orm import Session
 from app.common.deps.auth import CurrentUser, get_current_user
 from app.common.deps.database import get_db
 from app.modules.payments import service
-from app.modules.payments.schemas import HitoIn, HitoUpdate, HitosOut, PagosClienteOut
+from app.modules.payments.schemas import CobrosOut, HitoIn, HitoUpdate, HitosOut, PagosClienteOut
 
 router = APIRouter(prefix="/payment-milestones", tags=["payment-milestones"])
+
+
+@router.get("", response_model=CobrosOut)
+def ver_cobros(user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
+    return service.ver_cobros(db, user)
 
 
 @router.get("/projects/{project_id}", response_model=HitosOut)

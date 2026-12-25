@@ -38,7 +38,7 @@ MODULOS: tuple[Modulo, ...] = (
     _m("ideas", "Ideas de proyecto", "ideas", "project-ideas"),
     _m("services", "Servicios", "services", "services"),
     _m("quotes", "Solicitudes y cotizaciones", "work-requests", "work-requests quotes"),
-    _m("projects", "Proyectos", "projects",
+    _m("projects", "Proyectos", "projects cobros",
        "projects project-teams project-members project-requirements project-recommendations project-docs tracking alliances requirements "
        "acceptance-cases payment-milestones workflow-templates"),
     _m("tasks", "Mis tareas", "mis-tareas", "project-tasks"),
