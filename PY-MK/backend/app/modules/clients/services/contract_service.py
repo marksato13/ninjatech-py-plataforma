@@ -95,7 +95,7 @@ class ClientContractService:
         self._registrar("client_service.deleted", contract_id)
 
     def _de_mi_org(self, contract_id: int) -> Contract:
-        return hijo_de_mi_org(self.db, Contract, contract_id, self.user.organization_id, "Client service not found")
+        return hijo_de_mi_org(self.db, Contract, contract_id, self.user.organization_id, "El cliente no tiene ese servicio")
 
     def _registrar(self, accion: str, item_id: int) -> None:
         self._audit.record(self.user.organization_id, accion, "client_services", str(item_id), self.user.id)
