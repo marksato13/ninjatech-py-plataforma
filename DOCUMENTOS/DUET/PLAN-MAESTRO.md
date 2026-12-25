@@ -1,6 +1,6 @@
 # Plan maestro para Claude Duet
 
-**Corte: 25 de diciembre de 2026.** Son 24 tareas para mejorar NinjaTech Plataforma, la herramienta con la que NinjaTech lleva clientes, cotizaciones, proyectos, trabajo y equipo.
+**Corte: 25 de diciembre de 2026.** Son 34 tareas para mejorar NinjaTech Plataforma, la herramienta con la que NinjaTech lleva clientes, cotizaciones, proyectos, trabajo y equipo.
 
 Duet coordina. El código lo escriben sesiones de Claude Code sobre este repositorio, una por tarea. Cada sesión entrega un PR a `develop`. Claude, en la sesión principal de la plataforma, revisa y fusiona.
 
@@ -13,32 +13,33 @@ Duet coordina. El código lo escriben sesiones de Claude Code sobre este reposit
 | 3 | Las fechas son correctas | Toda hora se muestra en `America/Lima`, aunque el equipo use otra zona | D-01, D-13, D-17, D-21, D-23 |
 | 4 | Todos pueden usar los formularios | Cada campo tiene una etiqueta visible o un nombre accesible | D-11, D-13, D-14 |
 | 5 | El código se mantiene con facilidad | Las pantallas grandes quedan en piezas, sin estilos en línea fijos | D-02, D-07, D-11, D-12, D-15 a D-20, D-22 |
+| 6 | La plataforma hace más cosas | Mark, el equipo y el cliente resuelven sin salir de ella lo que hoy no pueden | D-25 a D-33 |
 
-## Reglas de cada sesión
+## Las cinco reglas
 
-1. Lee `AGENTS.md`, `PY-MK/CLAUDE.md` y la ficha de tu tarea antes de editar.
-2. Comprueba que nadie la tenga: `gh pr list --state all --search "D-NN in:title"`. Si ya hay un PR, elige otra.
-3. Crea la rama desde `origin/develop`: `fix/d-NN-slug`, `refactor/d-NN-slug` o `feature/d-NN-slug`.
-4. **Edita solo los archivos de tu ficha**, más las piezas nuevas junto a ellos y sus pruebas. Si necesitas otro archivo, detente y explícalo en el PR.
-5. Confirma primero que el fallo existe. Si ya está corregido, no inventes un cambio: informa «ya no aplica».
-6. Una corrección lleva una prueba que falla sin ella. Una separación en piezas conserva textos, permisos, direcciones y llamadas a la API.
-7. Abre el PR en borrador al empezar, con el título `tipo(ámbito): descripción (D-NN)`. Márcalo listo al terminar. **No lo fusiones.**
-8. Informa cada comprobación como **pasó**, **falló** o **no se ejecutó (motivo)**, con la salida real.
+1. **Nada de producción, pagos ni fusiones.** Se entrega un PR a `develop`. La sesión principal lo revisa y lo fusiona.
+2. **Nada de secretos ni datos reales.** No se abren `.env`, claves ni datos de clientes. Se prueba con datos inventados.
+3. **El acceso no se cambia.** Se usan los controles existentes de sesión, rol y organización. Si una tarea exige cambiarlos, o crear una migración, se deja propuesto en el PR.
+4. **Una tarea, un PR.** El título lleva su código, por ejemplo `fix(portal): ... (D-03)`. Antes de empezar se comprueba que nadie la tenga: `gh pr list --state all --search "D-03 in:title"`.
+5. **Se dice la verdad sobre las pruebas:** pasó, falló o no se ejecutó, con el motivo.
 
-### Zonas que no se tocan
+## Lo demás lo decide la sesión
 
-- Autenticación, sesiones, contraseñas, permisos, `organization_id`, migraciones, secretos, `.env*`, CI y `PY-MK/backend/app/core/`.
-- `dashboard/services` y `dashboard/settings`: las lleva la sesión principal.
-- Cobros y pagos, `sidebar.tsx`, `topbar.tsx`, `components/commercial/access.tsx`, `tracking/hitos-de-pago.tsx`, `lib/query-keys.ts`: las lleva otra sesión.
-- `globals.css`, `package.json`, el lockfile y `components/ui/`: son comunes. Úsalos sin modificarlos.
-- Producción, despliegues, servicios de pago y datos reales. Usa solo datos inventados.
+- Puede programar interfaz y servidor, crear componentes, rutas y pruebas, y rediseñar la pantalla de su tarea.
+- Los archivos de cada ficha son el punto de partida. Puede tocar los que necesite, también los comunes, si explica por qué en el PR.
+- Las cifras de líneas son una guía, no un límite.
+- Puede corregir otros fallos que encuentre en la misma pantalla.
+- Si la ficha está equivocada o hay una solución mejor, aplica la mejor y lo explica.
+- Las dudas pequeñas las resuelve sin preguntar. Solo se detiene por las cinco reglas.
 
-### Diseño
+**Ocupado por otras sesiones, por ahora:** `dashboard/services`, `dashboard/settings`, Cobros y pagos, y el menú (`sidebar.tsx`, `topbar.tsx`).
 
-- Reutiliza `components/ui/`: `ErrorState` y `LoadingState` (`query-state.tsx`), `EmptyState`, `Button`, `Modal` y `DateLabel`.
-- Los estilos propios van en un `.module.css` junto a la pieza, con las variables de color existentes. Un estilo en línea solo se queda si su valor se calcula al dibujar.
-- Prueba 390 px y escritorio, tema claro y oscuro, y uso con teclado. Nada se desborda ni pierde el foco.
-- Textos en español, cortos y sin tecnicismos. No uses `alert()` ni `window.confirm`.
+### Consejos
+
+- Lee `AGENTS.md` y `PY-MK/CLAUDE.md`. Crea la rama desde `origin/develop` con `feature/`, `fix/` o `refactor/`.
+- Aprovecha `components/ui/`: `ErrorState`, `LoadingState`, `EmptyState`, `Button`, `Modal` y `DateLabel`.
+- Mira el resultado a 390 px y en escritorio, en claro y oscuro, y recórrelo con teclado.
+- Textos en español, cortos y claros.
 
 ### Comprobaciones
 
@@ -52,17 +53,16 @@ npm test
 NEXT_PUBLIC_API_URL=/api/v1 npm run build
 ```
 
-Si el cambio es de backend, desde `PY-MK/backend`: `PYTHONPATH=. pytest -q` con las pruebas del módulo. El CI ejecuta la batería completa.
+Para el servidor, desde `PY-MK/backend`: `PYTHONPATH=. pytest -q` con las pruebas del módulo. El CI ejecuta la batería completa.
 
 ## Ritmo
 
-1. **Prueba:** solo D-01. No se abre otra tarea hasta que su PR tenga el CI en verde y Mark dé el visto bueno.
-2. **Después:** hasta tres sesiones a la vez, en el orden de las tablas y respetando «Espera a».
-3. **Tope:** seis PR abiertos. Al llegar, no se empieza otra tarea: se corrigen los que fallan.
-4. Si una sesión falla dos veces por lo mismo, se detiene e informa la causa.
+1. **Prueba:** D-01. Con su PR en verde y el visto bueno de Mark, empieza todo lo demás.
+2. **Después:** hasta cuatro sesiones a la vez. Conviene alternar una función nueva (D-25 a D-33) con una mejora (D-02 a D-23).
+3. Con ocho PR abiertos se terminan esos antes de empezar otros, porque se fusionan de uno en uno.
+4. Al acabar la lista, D-24 y D-34 generan la siguiente.
 
-Un PR abierto indica que la tarea está en curso. Uno fusionado indica que terminó. Este archivo no se edita para marcar avance, porque provocaría conflictos.
-
+Un PR abierto indica que la tarea está en curso. Uno fusionado, que terminó. Este archivo no se edita para marcar avance.
 ## Tareas
 
 Las rutas parten de `PY-MK/frontend/src/`, salvo que se indique otra. «Líneas» y «estilos» son los del corte.
@@ -221,6 +221,70 @@ Las rutas parten de `PY-MK/frontend/src/`, salvo que se indique otra. «Líneas�
 - **Hacer:** hora de Lima para los instantes y el mismo día para las fechas sin hora.
 - **Aceptación:** prueba en Lima, UTC y Madrid. Los filtros de Auditoría conservan sus resultados.
 
+### Funciones nuevas
+
+#### D-25 · Editor de arquitectura empresarial
+
+- **Punto de partida:** `app/(admin)/dashboard/architecture/`, `lib/api/architecture.ts`.
+- **Falta:** el servidor ya crea, edita y borra modelos, elementos y relaciones. La pantalla solo consulta y sincroniza.
+- **Hacer:** crear, editar y borrar desde la pantalla, con un mapa y una lista equivalente.
+- **Aceptación:** se crea un modelo con dos elementos y su relación, se edita y se borra sin salir de la pantalla. Borrar pide confirmación y explica qué se pierde.
+
+#### D-26 · Quitar a un revisor de una postulación
+
+- **Punto de partida:** `app/(admin)/dashboard/applications/[applicationId]/`, `PY-MK/backend/app/modules/recruitment/`.
+- **Falta:** se asigna y se cambia el rol, pero no se puede quitar.
+- **Hacer:** la ruta en el servidor con las mismas reglas de acceso que asignar, y la acción en la ficha.
+- **Aceptación:** sus notas y evaluaciones se conservan, y la retirada queda en el historial y en la auditoría. Quien no administra no puede hacerlo. Hay pruebas de permiso y de otra organización.
+
+#### D-27 · Sedes y contactos del cliente con formulario
+
+- **Punto de partida:** `app/(admin)/dashboard/clients/[id]/`.
+- **Falta:** «Nuevo contacto» y «Nueva sede» crean el registro al instante con un nombre provisional. El cargo y el contacto principal no se ven en la ficha.
+- **Hacer:** un formulario que guarde solo al confirmar, y mostrar cargo, correo, teléfono y contacto principal.
+- **Aceptación:** cancelar no crea nada. Queda claro quién es el contacto principal.
+
+#### D-28 · Buscar y filtrar en el portal
+
+- **Espera a:** D-04 y D-06. **Punto de partida:** tickets, proyectos y órdenes de `app/(portal)/portal/`.
+- **Falta:** solo Documentos tiene buscador.
+- **Hacer:** búsqueda y filtro por estado, guardados en la dirección para volver atrás o compartirla.
+- **Aceptación:** funciona con teclado y en móvil. «Sin resultados» ofrece quitar los filtros.
+
+#### D-29 · Conversación en los tickets del portal
+
+- **Espera a:** D-04. **Punto de partida:** `app/(portal)/portal/tickets/`, `PY-MK/backend/app/modules/support_tickets/`.
+- **Hacer:** comprobar qué puede leer y escribir hoy el cliente en `/{ticket_id}/events`. Con eso, mostrar los mensajes en orden y permitir responder.
+- **Aceptación:** el cliente nunca ve notas internas, y hay una prueba de ello. Si falla el envío, lo escrito se conserva.
+
+#### D-30 · Descargas para el cliente
+
+- **Espera a:** D-05. **Punto de partida:** inventario del portal y `PY-MK/backend/app/modules/devices/`.
+- **Hacer:** descargar en Excel el inventario propio, con los filtros elegidos y encabezados en castellano.
+- **Aceptación:** el servidor decide la empresa a partir de la sesión, no de un dato enviado por la web. Hay prueba de que no salen equipos de otra empresa.
+
+#### D-31 · Inicio del cliente útil
+
+- **Punto de partida:** `components/dashboard/inicio/personal-portal.tsx`.
+- **Hacer:** poner primero lo que espera su respuesta: cotizaciones, documentos, pruebas, órdenes y ventanas de trabajo. Cada aviso lleva directo a su acción. Usar solo datos que ya entrega la API.
+- **Aceptación:** al responder, el aviso desaparece. Sin pendientes, se muestra el avance de sus proyectos. Un fallo parcial no se muestra como cero.
+
+#### D-32 · Mi día para el colaborador
+
+- **Espera a:** D-07. **Punto de partida:** `components/dashboard/inicio/personal-dashboard.tsx`.
+- **Hacer:** reunir tareas, órdenes, tickets y revisiones asignadas, ordenadas por vencimiento, con acceso directo a cada una.
+- **Aceptación:** vencido, para hoy y próximo se calculan con el día de Lima. No aparece trabajo de otras personas.
+
+#### D-33 · Prueba completa del recorrido del negocio
+
+- **Punto de partida:** las pruebas de Playwright que ya ejecuta el CI.
+- **Hacer:** automatizar solicitud, cotización, aprobación del cliente, orden, ejecución y conformidad, con los roles de administrador, colaborador y cliente.
+- **Aceptación:** crea sus propios datos, pasa tres veces seguidas y no usa esperas fijas.
+
+#### D-34 · Mejora continua
+
+- **Espera a:** D-24. **Hacer:** con los hallazgos de D-24, elegir los cinco de más valor y convertir cada uno en un PR propio: D-34a, D-34b y siguientes.
+- **Aceptación:** cada PR explica qué problema resuelve y para quién. Los hallazgos grandes se proponen a Mark con una recomendación.
 ### Cierre
 
 #### D-24 · Recorrido por rol y siguiente lista
