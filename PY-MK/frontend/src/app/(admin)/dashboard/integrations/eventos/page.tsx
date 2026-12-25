@@ -16,6 +16,7 @@ import { getClients, getSecurityEvents, getSecurityEventSummary, type SecurityEv
 import { rutaDisponible } from "@/lib/capsulas";
 import { getSeverityLabel } from "@/lib/labels";
 import { QK } from "@/lib/query-keys";
+import { LoadingState } from "@/components/ui/query-state";
 
 const PAGE_SIZE = 25;
 const COLUMNAS = "!grid-cols-[96px_minmax(0,2.2fr)_minmax(0,1.2fr)_minmax(0,1.4fr)_128px]";
@@ -181,7 +182,7 @@ export default function SecurityEventsPage() {
       {resumenError && !isError ? <p className="state-panel state-error" role="alert">No se pudo cargar el resumen. La lista de abajo sigue disponible.</p> : null}
       {resumen && resumen.total > 0 && !isError ? <Resumen resumen={resumen} dias={delResumen.days} /> : null}
 
-      {isLoading ? <div className="empty-state" role="status">Cargando eventos…</div> : null}
+      {isLoading ? <LoadingState>Cargando eventos…</LoadingState> : null}
       {isError ? (
         <div className="state-panel state-error flex flex-wrap items-center justify-between gap-3" role="alert">
           <span>No se pudieron cargar los eventos. Esto no significa que no haya ninguno.</span>

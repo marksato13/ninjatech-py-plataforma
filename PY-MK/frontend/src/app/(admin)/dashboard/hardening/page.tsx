@@ -12,6 +12,7 @@ import { rutaDisponible } from "@/lib/capsulas";
 import { notifyError } from "@/lib/alerts";
 import { RuleEvaluation, downloadHardeningPdf, evaluateHardening, getClients, getHardeningSummary } from "@/lib/api";
 import { QK } from "@/lib/query-keys";
+import { LoadingState } from "@/components/ui/query-state";
 
 const RESULTADO: Record<RuleEvaluation["result"], { label: string; badge: string }> = {
   pass: { label: "Cumple", badge: "badge-active" },
@@ -97,7 +98,7 @@ export default function HardeningPage() {
           ? <EmptyState icon={Building2} title="Todavía no hay clientes" description="Registra un cliente para ver esta pantalla." />
           : <EmptyState icon={ListChecks} title="Elige un cliente" description="Verás qué reglas cumple, cuáles no y cuáles hay que revisar a mano." />
       )}
-      {isLoading && <div className="empty-state" role="status">Evaluando reglas…</div>}
+      {isLoading && <LoadingState>Evaluando reglas…</LoadingState>}
       {isError && <p className="state-panel state-error" role="alert">No se pudieron evaluar las reglas. Esto no significa que el cliente cumpla: recarga la página.</p>}
       {summaryError && !isError && <p className="state-panel state-error" role="alert">No se pudo cargar el resumen. El detalle por regla sí está disponible.</p>}
 

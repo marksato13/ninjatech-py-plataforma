@@ -31,6 +31,7 @@ import { confirmDelete, notifyError, notifySuccess } from "@/lib/alerts";
 import { getStoredUser } from "@/lib/auth";
 import { QK } from "@/lib/query-keys";
 import { Modal } from "@/components/ui/modal";
+import { ErrorState, LoadingState } from "@/components/ui/query-state";
 
 const LINK_TYPES: LinkType[] = ["ethernet", "wifi", "wan", "vpn", "mpls", "trunk", "cloud_peering"];
 const EDITOR_ROLES = new Set(["super_admin", "admin", "collaborator"]);
@@ -143,7 +144,7 @@ export function NetworkTopology({ clientId }: { clientId?: number }) {
   const isClient = role === "client";
   const canEdit = EDITOR_ROLES.has(role);
   const queryClient = useQueryClient();
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: clientId ? QK.topology(clientId) : ["topology", "none"],
     queryFn: () => getTopology(clientId!),
     enabled: Boolean(clientId),
@@ -203,8 +204,8 @@ export function NetworkTopology({ clientId }: { clientId?: number }) {
   }
 
   if (!clientId) return <div className="empty-state">Selecciona un cliente para visualizar su topología.</div>;
-  if (isLoading) return <div className="state-panel">Cargando topología…</div>;
-  if (isError) return <div className="empty-state">No se pudo cargar la topología del cliente.</div>;
+  if (isLoading) return <LoadingState>Cargando topología…</LoadingState>;
+  if (isError) return <ErrorState onRetry={() => void refetch()} retrying={isFetching}>No se pudo cargar la topología del cliente.</ErrorState>;
   if (!data?.nodes.length) return <div className="empty-state"><strong>Topología aún no declarada.</strong><br />Este cliente necesita al menos dos activos registrados.</div>;
   if (!data.edges.length && !canEdit) return <div className="empty-state"><strong>Topología aún no declarada.</strong><br />Este cliente todavía no tiene conexiones registradas.</div>;
 

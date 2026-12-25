@@ -13,12 +13,14 @@ import { WorkOrderProjects } from "@/components/ordenes/work-order-projects";
 import { fechaCorta, mensajeError } from "@/components/ninja-dev/etiquetas";
 import { Modal } from "@/components/ui/modal";
 import s from "@/components/ordenes/ordenes.module.css";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState, LoadingState } from "@/components/ui/query-state";
 
 type Destino = "in_progress" | "on_hold" | "completed";
 
 function Detalle({ id }: { id: number }) {
   const { data: o, isLoading, error } = useQuery({ queryKey: QK.workOrder(id), queryFn: () => getWorkOrder(id) });
-  if (isLoading) return <div className="empty-state">Cargando orden…</div>;
+  if (isLoading) return <LoadingState>Cargando orden…</LoadingState>;
   if (error || !o) return <p className="form-error" role="alert">No se pudo cargar la orden: {mensajeError(error)}</p>;
   return (
     <div style={{ display: "grid", gap: 14 }}>
@@ -32,7 +34,7 @@ function Detalle({ id }: { id: number }) {
 export default function MisOrdenesPage() {
   const qc = useQueryClient();
   const [abierta, setAbierta] = useState<Orden | null>(null);
-  const { data: ordenes = [], isLoading, error } = useQuery({ queryKey: QK.workOrders(), queryFn: getWorkOrders });
+  const { data: ordenes = [], isLoading, isFetching, error, refetch } = useQuery({ queryKey: QK.workOrders(), queryFn: getWorkOrders });
   const mover = useMutation({
     mutationFn: (v: { id: number; a: Destino; note?: string }) => moveWorkOrder(v.id, v.a, v.note),
     onSuccess: () => notifySuccess("Orden actualizada"),
@@ -49,10 +51,10 @@ export default function MisOrdenesPage() {
     <section className="page-stack">
       <div className="section-heading"><div><h2>Mis órdenes</h2></div></div>
       <article className="panel">
-        {isLoading ? <div className="empty-state">Cargando órdenes…</div>
-          : error ? <p className="form-error" role="alert">No se pudieron cargar tus órdenes: {mensajeError(error)}</p>
+        {isLoading ? <LoadingState>Cargando órdenes…</LoadingState>
+          : error ? <ErrorState onRetry={() => void refetch()} retrying={isFetching}>No se pudieron cargar tus órdenes: {mensajeError(error)}</ErrorState>
           : ordenes.length === 0 ? (
-            <div className="empty-state"><ClipboardList size={24} aria-hidden="true" /> No tienes órdenes asignadas.</div>
+            <EmptyState icon={ClipboardList} title="No tienes órdenes asignadas." />
           ) : (
             <div className={s.tarjetas}>
               {ordenes.map((o) => (

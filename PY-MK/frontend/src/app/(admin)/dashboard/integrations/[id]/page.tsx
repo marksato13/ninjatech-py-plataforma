@@ -29,6 +29,7 @@ import { getStoredUser, isAdminRole } from "@/lib/auth";
 import { diasHasta, estadoConsola, fechaCorta, textoHace, textoLicencia } from "@/lib/consolas";
 import { getDeviceStatusLabel, getReviewStatusLabel } from "@/lib/labels";
 import { QK } from "@/lib/query-keys";
+import { LoadingState } from "@/components/ui/query-state";
 
 const environments = [{ value: "prod", label: "Producción" }, { value: "dev", label: "Desarrollo" }, { value: "lab", label: "Laboratorio" }];
 const COLUMNAS = "!grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]";
@@ -234,7 +235,7 @@ export default function IntegrationDetailPage() {
           <span style={{ color: "var(--muted)", fontSize: "0.8rem" }}>{devicesError ? "" : `${devices.length} ${devices.length === 1 ? "equipo" : "equipos"}`}</span>
         </div>
         {devicesLoading ? (
-          <div className="empty-state" role="status">Cargando equipos…</div>
+          <LoadingState>Cargando equipos…</LoadingState>
         ) : devicesError ? (
           <p className="state-error" role="alert">No se pudieron cargar los equipos.</p>
         ) : devices.length === 0 ? (
@@ -262,7 +263,7 @@ export default function IntegrationDetailPage() {
           <span style={{ color: "var(--muted)", fontSize: "0.8rem" }}>{reviewsError ? "" : `${reviews.length} ${reviews.length === 1 ? "revisión" : "revisiones"}`}</span>
         </div>
         {reviewsLoading ? (
-          <div className="empty-state" role="status">Cargando revisiones…</div>
+          <LoadingState>Cargando revisiones…</LoadingState>
         ) : reviewsError ? (
           <p className="state-error" role="alert">No se pudieron cargar las revisiones.</p>
         ) : reviews.length === 0 ? (

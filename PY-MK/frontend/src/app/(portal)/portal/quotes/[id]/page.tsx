@@ -11,6 +11,7 @@ import { COTIZACION, dinero } from "@/components/ordenes/etiquetas";
 import { Historial, Insignia, ItemsDeCotizacion } from "@/components/ordenes/piezas";
 import { fechaCorta, mensajeError } from "@/components/ninja-dev/etiquetas";
 import s from "@/components/ordenes/ordenes.module.css";
+import { LoadingState } from "@/components/ui/query-state";
 
 export default function CotizacionPortalPage() {
   const id = Number(useParams<{ id: string }>().id);
@@ -32,7 +33,7 @@ export default function CotizacionPortalPage() {
     },
   });
 
-  if (isLoading) return <div className="empty-state">Cargando cotización…</div>;
+  if (isLoading) return <LoadingState>Cargando cotización…</LoadingState>;
   if (error || !q) return <p className="form-error" role="alert">No se pudo cargar la cotización: {mensajeError(error) ?? "no existe"}</p>;
 
   async function aprobar(total: string) {

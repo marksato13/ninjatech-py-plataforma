@@ -30,6 +30,7 @@ import { getDocScopeLabel } from "@/lib/role-utils";
 import { QK } from "@/lib/query-keys";
 import { AlertThresholdSettings } from "./alert-threshold-settings";
 import { ProductSettings } from "./product-settings";
+import { ErrorState, LoadingState } from "@/components/ui/query-state";
 
 type CatalogTab = "project-types" | "areas";
 type ToggleTab = CatalogTab | "products";
@@ -222,7 +223,7 @@ export default function DashboardSettingsPage() {
   if (!isAdmin) {
     return (
       <section className="page-stack">
-        <div className="empty-state">No tienes permisos para acceder a esta sección.</div>
+        <ErrorState>No tienes permisos para acceder a esta sección.</ErrorState>
       </section>
     );
   }
@@ -332,7 +333,7 @@ export default function DashboardSettingsPage() {
         ) : tab === "thresholds" ? (
           <AlertThresholdSettings key={user.id} userId={user.id} />
         ) : isLoading ? (
-          <div className="empty-state">Cargando…</div>
+          <LoadingState>Cargando…</LoadingState>
         ) : error ? (
           <p className="form-error" role="alert">No se pudo cargar el catálogo: {error.message}</p>
         ) : (

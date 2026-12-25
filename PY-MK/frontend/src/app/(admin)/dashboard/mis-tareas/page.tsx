@@ -15,6 +15,8 @@ import { useMiAcceso } from "@/lib/hooks/use-mi-acceso";
 import { assigneeLabel } from "@/lib/task-assignees";
 import { QK } from "@/lib/query-keys";
 import { groupGitHubTasksByProject, ISSUE_STATUS_HELP, issueRepository, issueRows, type IssueLinkFilter } from "@/lib/github-task-families";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState, LoadingState } from "@/components/ui/query-state";
 
 const SIN_HITO = "Sin hito asignado";
 
@@ -64,7 +66,7 @@ function TaskList() {
       notifyError("No se pudo cambiar el estado", e instanceof Error ? e.message : undefined),
   });
 
-  const { data: assignments = [], isLoading, error } = useQuery({
+  const { data: assignments = [], isLoading, isFetching, error, refetch } = useQuery({
     queryKey: QK.myTasks(),
     queryFn:  () => getProjectTasks(),
     enabled: canReadTasks,
@@ -226,16 +228,16 @@ function TaskList() {
           </div>
         </div>
 
-        {error && <p className="form-error">Error al cargar tareas</p>}
+        {error && <ErrorState onRetry={() => void refetch()} retrying={isFetching}>No se pudieron cargar las tareas.</ErrorState>}
 
         {isLoading ? (
-          <div className="empty-state">Cargando tareas…</div>
+          <LoadingState>Cargando tareas…</LoadingState>
         ) : error || (selectedId && !selected) ? null : filtered.length === 0 ? (
-          <div className="empty-state">
-            <ListChecks size={28} style={{ opacity: 0.35, margin: "0 auto 8px", display: "block" }} />
-            No tienes tareas{statusFilter ? " con ese estado" : ""}
-            {tareaProyecto !== null ? ` en ${proyectosDeTareas.get(tareaProyecto) ?? "ese proyecto"}` : ""} todavía.
-          </div>
+          <EmptyState
+            icon={ListChecks}
+            title={`No tienes tareas${statusFilter ? " con ese estado" : ""}${
+              tareaProyecto !== null ? ` en ${proyectosDeTareas.get(tareaProyecto) ?? "ese proyecto"}` : ""} todavía.`}
+          />
         ) : (
           <div className="table-like">
             <div className="table-row table-head !grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(0,1fr)_160px_minmax(0,2fr)] max-[900px]:!hidden">

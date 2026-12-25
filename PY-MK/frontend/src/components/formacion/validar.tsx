@@ -22,6 +22,7 @@ import { Credencial } from "./credencial";
 import s from "./formacion.module.css";
 import { Nivel } from "./mis-skills";
 import { BATCH_LIMIT, useBatchApproval, type Approval } from "./use-batch-approval";
+import { LoadingState } from "@/components/ui/query-state";
 
 function focusSummary(node: HTMLDivElement | null) {
   if (node && document.activeElement === document.body) node.focus();
@@ -249,7 +250,7 @@ export function Validar({ puedeValidar, puedeValidarCertificaciones, batchViewer
               if (skills.error) void skills.refetch();
             }}>Reintentar consulta</button>
         </div>
-      ) : <div className="empty-state" role="status">Cargando pendientes…</div>)}
+      ) : <LoadingState>Cargando pendientes…</LoadingState>)}
 
       {canBatch && (
         <section className={`panel ${s.batch}`} aria-label="Aprobación en lote">
