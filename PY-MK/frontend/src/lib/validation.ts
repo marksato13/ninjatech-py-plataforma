@@ -69,12 +69,12 @@ export type LoginFormValues = z.infer<typeof loginSchema>;
 
 export const userFormSchema = z
   .object({
-    fullName: z.string().min(2, "Ingresa el nombre completo"),
-    email: z.string().email("Correo invalido"),
+    fullName: z.string().trim().min(2, "Ingresa el nombre completo").max(150, "Usa como máximo 150 caracteres en el nombre"),
+    email: z.string().trim().email("Correo inválido").max(180, "Usa como máximo 180 caracteres en el correo"),
     password: z.string().min(8, "Mínimo 8 caracteres").max(128, "Máximo 128 caracteres"),
     role: z.enum(["admin", "collaborator", "client", "partner"]),
     jobTitle: z.string().optional(),
-    customJobTitle: z.string().optional(),
+    customJobTitle: z.string().trim().max(120, "Usa como máximo 120 caracteres en el cargo").optional(),
     clientId: z.string().optional(),
   })
   .refine((data) => data.role !== "client" || !!data.clientId, {
@@ -87,20 +87,6 @@ export const userFormSchema = z
   });
 
 export type UserFormValues = z.infer<typeof userFormSchema>;
-
-export const userEditFormSchema = z
-  .object({
-    fullName: z.string().min(2, "Ingresa el nombre completo"),
-    jobTitle: z.string().optional(),
-    customJobTitle: z.string().optional(),
-    isActive: z.boolean(),
-  })
-  .refine((data) => data.jobTitle !== "Otro" || !!data.customJobTitle, {
-    path: ["customJobTitle"],
-    message: "Especifica el cargo",
-  });
-
-export type UserEditFormValues = z.infer<typeof userEditFormSchema>;
 
 export const clientFormSchema = z.object({
   companyName: z.string().min(2, "Ingresa el nombre de la empresa"),

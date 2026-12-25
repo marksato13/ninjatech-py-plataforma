@@ -5,6 +5,7 @@
 | Entender el sistema, los portales y los entornos | [Mapa de arquitectura](ARQUITECTURA/MAPA-SISTEMA.md) |
 | Saber qué falta y qué porcentaje representa | [Tablero de avance](IMPLEMENTACION/00-BACKLOG-GLOBAL.md) |
 | Elegir la siguiente tarea | [Prioridades y condiciones de cierre](ROADMAP.md) |
+| Repartir tareas a Claude Duet | [Plan maestro para Duet](DUET/PLAN-MAESTRO.md) |
 | Entender qué debe hacer una pantalla o API | [Planes por módulo](PLANIFICACION/README.md) |
 | Comprobar una entrega o revisar pruebas | [Checklists y evidencias](IMPLEMENTACION/) |
 | Seguir un proceso que cruza varios módulos | [Flujos](FLUJOS/) |
