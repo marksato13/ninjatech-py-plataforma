@@ -17,7 +17,7 @@ import {
 import { confirmDelete, notifyError, notifySuccess } from "@/lib/alerts";
 import { QK } from "@/lib/query-keys";
 
-const ESTADO: Record<EstadoPago, { label: string; cls: string }> = {
+export const ESTADO_PAGO: Record<EstadoPago, { label: string; cls: string }> = {
   pending: { label: "Pendiente", cls: "badge-pending" },
   invoiced: { label: "Facturado", cls: "badge-draft" },
   paid: { label: "Pagado", cls: "badge-active" },
@@ -59,7 +59,11 @@ export function HitosDePago({ projectId }: { projectId: number }) {
   const { milestones, totals, can_manage } = consulta.data;
   if (!can_manage && milestones.length === 0) return null;
 
-  const fijar = (vista: HitosPago) => qc.setQueryData(clave, vista);
+  const fijar = (vista: HitosPago) => {
+    qc.setQueryData(clave, vista);
+    // La ficha del cliente suma los pagos de todos sus proyectos.
+    void qc.invalidateQueries({ queryKey: QK.clientPayments() });
+  };
   const fila = can_manage ? "table-row-5" : "table-row-wide";
 
   async function crear(e: FormEvent) {
@@ -144,10 +148,10 @@ export function HitosDePago({ projectId }: { projectId: number }) {
                 {can_manage ? (
                   <select className="input input--xs" value={h.status} aria-label={`Estado de ${h.title}`}
                     onChange={(e) => cambiarEstado(h, e.target.value as EstadoPago)} style={{ marginTop: 0, width: "auto" }}>
-                    {(Object.keys(ESTADO) as EstadoPago[]).map((k) => <option key={k} value={k}>{ESTADO[k].label}</option>)}
+                    {(Object.keys(ESTADO_PAGO) as EstadoPago[]).map((k) => <option key={k} value={k}>{ESTADO_PAGO[k].label}</option>)}
                   </select>
                 ) : (
-                  <span className={`badge ${ESTADO[h.status].cls}`}>{ESTADO[h.status].label}</span>
+                  <span className={`badge ${ESTADO_PAGO[h.status].cls}`}>{ESTADO_PAGO[h.status].label}</span>
                 )}
                 {h.paid_at && <div className="muted-small">el {fecha(h.paid_at)}</div>}
               </div>

@@ -1,6 +1,7 @@
 """Hitos de pago de un proyecto (C3): cuanto se cobra, cuando y en que estado esta.
 
     GET    /payment-milestones/projects/{id}   los hitos y el resumen   (admin o el cliente dueno)
+    GET    /payment-milestones/clients/{id}    los de todos sus proyectos (admin)
     POST   /payment-milestones/projects/{id}   crear un hito            (admin)
     PUT    /payment-milestones/{id}            editar o cambiar estado  (admin)
     DELETE /payment-milestones/{id}            quitar uno no pagado     (admin)
@@ -24,7 +25,7 @@ from sqlalchemy.orm import Session
 from app.common.deps.auth import CurrentUser, get_current_user
 from app.common.deps.database import get_db
 from app.modules.payments import service
-from app.modules.payments.schemas import HitoIn, HitoUpdate, HitosOut
+from app.modules.payments.schemas import HitoIn, HitoUpdate, HitosOut, PagosClienteOut
 
 router = APIRouter(prefix="/payment-milestones", tags=["payment-milestones"])
 
@@ -32,6 +33,12 @@ router = APIRouter(prefix="/payment-milestones", tags=["payment-milestones"])
 @router.get("/projects/{project_id}", response_model=HitosOut)
 def ver_hitos(project_id: int, user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
     return service.ver_hitos(db, user, project_id)
+
+
+@router.get("/clients/{client_id}", response_model=PagosClienteOut)
+def ver_pagos_del_cliente(client_id: int, user: CurrentUser = Depends(get_current_user),
+                          db: Session = Depends(get_db)):
+    return service.ver_pagos_del_cliente(db, user, client_id)
 
 
 @router.post("/projects/{project_id}", response_model=HitosOut, status_code=status.HTTP_201_CREATED)
