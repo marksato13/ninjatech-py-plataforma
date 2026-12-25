@@ -77,7 +77,7 @@ export function VistaSec({ sec, mode }: { sec: NonNullable<Management["sec"]>; m
       <Figure source={sec.reviews} label="Revisiones abiertas" href="/dashboard/security-reviews"
         detail={(rows) => rows.some((r) => r.critical_findings_count == null) ? "Sin recuento de hallazgos"
           : `${rows.reduce((n, r) => n + (r.critical_findings_count ?? 0), 0)} hallazgos críticos`} />
-      <Figure source={sec.risks} label="Riesgos altos o críticos abiertos" href="/dashboard/risks" />
+      <Figure source={sec.risks} label="Riesgos altos o críticos abiertos" href="/dashboard/risks?ver=altos" />
       <Figure source={sec.windows} label="Ventanas por aprobar" href="/dashboard/work-windows" />
       {sec.inventory ? (
         <Link className={styles.figure} href="/dashboard/vulnerabilities">

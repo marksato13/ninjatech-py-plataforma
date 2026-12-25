@@ -61,7 +61,7 @@ export function priorities(board: Management, mode: Modo, today: number) {
     items.push({
       id: `risk-${risk.id}`, icon: ShieldAlert, rank: critical ? 0 : 1,
       title: risk.title, detail: `Riesgo ${critical ? "crítico" : "alto"} · ${score(risk)}`,
-      when: risk.created_at, href: "/dashboard/risks",
+      when: risk.created_at, href: `/dashboard/risks?riesgo=${risk.id}`,
     });
   }
   for (const alert of board.alerts?.data ?? []) {
