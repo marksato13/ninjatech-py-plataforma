@@ -52,9 +52,8 @@ def _compute_recommendations(
     requirements = db.scalars(
         select(ProjectRequirement).where(ProjectRequirement.project_id == project.id)
     ).all()
-    if not requirements:
-        return []
 
+    # Sin requisitos también se borran: si no, quedarían las de una habilidad ya quitada.
     # Sin commit aquí: el borrado y las nuevas van juntas en el commit final.
     db.execute(
         delete(ProjectRecommendation).where(
@@ -112,29 +111,55 @@ def create_project_requirement(
     current_user: CurrentUser,
     payload: ProjectRequirementCreate,
 ) -> ProjectRequirementRead:
-    project = db.scalar(
-        select(Project).where(
-            Project.id == payload.project_id,
-            Project.organization_id == current_user.organization_id,
-        )
-    )
+    # El bloqueo evita que dos altas a la vez repitan la habilidad.
+    project = lock_project(db, payload.project_id, current_user.organization_id)
     if not project:
         raise HTTPException(status_code=404, detail="Proyecto no encontrado")
+
+    level = (payload.level or "").strip() or None
+    if level and len(level) > 50:
+        raise HTTPException(status_code=422, detail="El nivel admite hasta 50 caracteres")
 
     skill = db.scalar(select(Skill).where(Skill.id == payload.skill_id))
     if not skill:
         raise HTTPException(status_code=404, detail="Habilidad no encontrada")
 
+    if db.scalar(select(ProjectRequirement.id).where(
+        ProjectRequirement.project_id == project.id, ProjectRequirement.skill_id == skill.id).limit(1)):
+        raise HTTPException(status_code=409, detail="El proyecto ya pide esa habilidad")
+
     requirement = ProjectRequirement(
         project_id=payload.project_id,
         skill_id=payload.skill_id,
-        level=payload.level,
+        level=level,
         is_required=payload.is_required,
     )
     db.add(requirement)
-    db.commit()
-    db.refresh(requirement)
-    return ProjectRequirementRead.model_validate(requirement)
+    db.flush()
+    AuditService(db).record(
+        current_user.organization_id, "project.skill_added", "projects", str(project.id), current_user.id,
+        metadata_json=json.dumps({"skill_id": skill.id}),
+    )
+    creada = ProjectRequirementRead.model_validate(requirement)
+    creada.skill_name = skill.name
+    return creada
+
+
+def delete_project_requirement(db: Session, current_user: CurrentUser, requirement_id: int) -> None:
+    requirement = db.scalar(
+        select(ProjectRequirement)
+        .join(Project, Project.id == ProjectRequirement.project_id)
+        .where(ProjectRequirement.id == requirement_id, Project.organization_id == current_user.organization_id)
+    )
+    if not requirement:
+        raise HTTPException(status_code=404, detail="Habilidad no encontrada en el proyecto")
+    project_id, skill_id = requirement.project_id, requirement.skill_id
+    db.delete(requirement)
+    db.flush()
+    AuditService(db).record(
+        current_user.organization_id, "project.skill_removed", "projects", str(project_id), current_user.id,
+        metadata_json=json.dumps({"skill_id": skill_id}),
+    )
 
 
 def list_project_recommendations(

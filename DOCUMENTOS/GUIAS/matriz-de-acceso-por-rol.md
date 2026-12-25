@@ -2,7 +2,7 @@
 
 <!-- Generado por PY-MK/backend/scripts/matriz_de_acceso.py. No editar a mano. -->
 
-**487 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
+**488 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
 
 ## Cómo leerla
 
@@ -256,6 +256,7 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | GET | `/api/v1/project-recommendations` | ✅ | ✅ | — | — | — |
 | GET | `/api/v1/project-requirements` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/project-requirements` | ✅ | ✅ | — | — | — |
+| DELETE | `/api/v1/project-requirements/{requirement_id}` | ✅ | ✅ | — | — | — |
 | GET | `/api/v1/project-teams` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/project-teams` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/projects/` | ✅ | ✅ | — | — | — |

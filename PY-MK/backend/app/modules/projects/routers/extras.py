@@ -31,6 +31,17 @@ def create_project_requirement(
     return service.create_project_requirement(db, current_user, payload)
 
 
+@router.delete("/project-requirements/{requirement_id}", status_code=204)
+def delete_project_requirement(
+    requirement_id: int,
+    current_user: CurrentUser = Depends(
+        require_roles(RoleCode.SUPER_ADMIN.value, RoleCode.ADMIN.value)
+    ),
+    db: Session = Depends(get_db),
+) -> None:
+    return service.delete_project_requirement(db, current_user, requirement_id)
+
+
 @router.get("/project-recommendations", response_model=list[ProjectRecommendationRead])
 def list_project_recommendations(
     project_id: int = Query(...),
