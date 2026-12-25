@@ -1,0 +1,46 @@
+.vistas { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; }
+.vistas button { min-width: 0; padding: 16px; }
+.vistas strong { display: grid; gap: 2px; font-size: 1.25rem; overflow-wrap: anywhere; }
+.vistas button[aria-pressed="true"] { background: var(--primary-soft); box-shadow: inset 0 -3px var(--primary); }
+.titulo { color: var(--muted); font-size: .875rem; }
+.vistas button[aria-pressed="true"] .titulo { color: var(--text); }
+.vistas strong[data-alerta], .vence [data-alerta] { color: color-mix(in srgb, var(--danger) 85%, var(--text)); }
+
+.filtros { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.filtros label { display: grid; gap: 4px; flex: 0 1 260px; min-width: 0; color: var(--muted); font-size: .875rem; }
+.filtros select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  color: var(--text);
+  background: var(--panel-strong);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-control);
+}
+.vistas button:focus-visible, .filtros :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+.fila.fila { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.5fr) minmax(0, .9fr) minmax(0, 1fr) minmax(0, .9fr); align-items: start; }
+.fila > * { min-width: 0; overflow-wrap: anywhere; }
+.pago, .vence, .estado { display: grid; gap: 4px; justify-items: start; }
+.monto { font-weight: 600; font-variant-numeric: tabular-nums; }
+.vence [data-alerta] { font-weight: 600; }
+.vence > span:not([data-alerta]) { color: var(--muted); font-size: .875rem; }
+
+/* En pantallas estrechas: quién y qué a la izquierda; cuánto, cuándo y estado a la derecha. */
+@media (max-width: 900px) {
+  .fila.cabecera { display: none; }
+  .fila.fila { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+  .cliente { font-weight: 600; }
+  .monto, .vence, .estado { grid-column: 2; justify-items: end; text-align: right; }
+  .cliente, .monto { grid-row: 1; }
+  .pago { grid-row: 2 / span 2; }
+  .vence { grid-row: 2; }
+  .estado { grid-row: 3; }
+}
+@media (max-width: 490px) {
+  .vistas { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .vistas button { padding: 12px; gap: 6px; }
+  .vistas button:first-child { grid-column: 1 / -1; }
+  .vistas button:not(:first-child) strong { font-size: 1rem; }
+  .filtros label { flex: 1 1 140px; }
+}

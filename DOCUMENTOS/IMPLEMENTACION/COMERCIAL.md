@@ -38,3 +38,21 @@ Perfil: aliado OK escritorio y móvil
 - ⏭️ No se ejecutaron localmente npm ci ni la batería completa con PostgreSQL, Semgrep, Trivy, auditoría de paquetes o comparación OpenAPI. Corresponden al CI del PR. No se ejecutó despliegue por indicación de Mark.
 - ✅ Pasó la repetición con las 19 suites de backend seleccionadas en SQLite. Salida `243 passed, 9 warnings in 138.05s (0:02:18)`. Las advertencias se refieren a funciones obsoletas en HTTP 422, OpenTelemetry y el cliente HTTP de pruebas.
 - ✅ Pasaron `git diff --cached --check` (sin salida, código 0) y `gitleaks protect --staged --no-banner --redact` con `no leaks found`.
+
+## Cobros · 25 de diciembre de 2026
+
+`/dashboard/cobros` reúne los pagos de todos los proyectos: por cobrar, vencido, vence en 30 días, sin fecha y pagado. Cada cifra filtra la lista, junto con cliente y estado, y los filtros se conservan en la dirección. Soles y dólares no se suman. Los pagos se siguen registrando en la ficha del proyecto.
+
+- `GET /payment-milestones` los lee en una sola consulta. Exige super admin o admin con Proyectos, y un admin limitado por línea recibe solo los de sus proyectos. Colaborador y cliente reciben 403.
+- En Menús por rol tiene su propia casilla. Su permiso es el de Proyectos: si ese módulo se apaga, Cobros desaparece.
+- El vencimiento se cuenta con el día de Lima. Antes seguía el de UTC, y un pago que vencía hoy salía vencido desde las 19:00. También lo corrige en el proyecto, la ficha del cliente y el portal.
+- Sin migraciones.
+
+| Puerta | Resultado y evidencia |
+|---|---|
+| Backend relacionado, SQLite descartable | ✅ Pasó. `132 passed` y `74 passed`. `test_cobros.py` aporta 5 casos. |
+| Pruebas del panel | ✅ Pasó. `tests 482, pass 482, fail 0`. `cobros.mjs` aporta 7. |
+| `tsc --noEmit` y `eslint . --max-warnings 0` | ✅ Pasó, código 0. |
+| `next build` | ✅ Pasó, 75/75 páginas. |
+| Chrome con PostgreSQL 16 desechable | ✅ Pasó. Super admin, admin y colaborador; 1440, 1024, 390 y 360 px; claro, oscuro y alto contraste. Sin errores ni desbordes. axe repite dos avisos anteriores del armazón. |
+| Suite completa, Semgrep, Trivy y contrato OpenAPI | ⏭️ No se ejecutaron en local. Los corre el CI del PR. |

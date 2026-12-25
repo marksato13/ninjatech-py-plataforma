@@ -61,7 +61,8 @@ export function HitosDePago({ projectId }: { projectId: number }) {
 
   const fijar = (vista: HitosPago) => {
     qc.setQueryData(clave, vista);
-    // La ficha del cliente suma los pagos de todos sus proyectos.
+    // La ficha del cliente y Cobros reúnen los pagos de varios proyectos.
+    void qc.invalidateQueries({ queryKey: QK.cobros() });
     void qc.invalidateQueries({ queryKey: QK.clientPayments() });
   };
   const fila = can_manage ? "table-row-5" : "table-row-wide";
