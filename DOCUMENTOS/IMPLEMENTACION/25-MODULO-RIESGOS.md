@@ -18,8 +18,8 @@
 | 6 | `GET/POST/PUT /risks` con guard por organización | ✅ | Incluye detalle y DELETE; acceso ajeno responde 404 |
 | 7 | Validación: residual ≤ inherente | ✅ | Servicio + constraint DB; `tests/test_risks.py` prueba create y update con respuesta 422 |
 | 8 | Umbral de aceptación configurable por cliente | ✅ | Entero de 1 a 25, opcional para clientes existentes. El panel distingue los valores que superan el límite, los que quedan dentro y los datos pendientes. |
-| 9 | Página `/dashboard/risks` con tabla filtrable | ✅ | Filtro por cliente; agregado junto con P2 (ver evidencia abajo) — el mapa de calor cumple el rol de "tabla filtrable" visual |
-| 10 | Formulario de alta con selección de activo | ✅ | Formulario de alta de activo y de riesgo (con selección de activo por cliente) en la misma página |
+| 9 | Página `/dashboard/risks` con tabla filtrable | ✅ | Filtro por cliente; agregado junto con P2 (ver evidencia abajo) — ~~el mapa de calor cumple el rol de "tabla filtrable" visual~~. Desde el 25/12/2026 la pantalla abre con la tabla: filtros por nivel, tratamiento, revisión y cierre ([evidencia](#la-lista-primero--25-de-diciembre-de-2026)) |
+| 10 | Alta con selección de activo; edición y borrado de activos | ✅ | Diálogos en `dashboard/risks/` desde el 24/12/2026 (#526). La lista va primero y borrar un activo avisa de cuántos riesgos se van con él |
 
 ### Evidencia del umbral por cliente
 
@@ -65,7 +65,7 @@
 
 **Reglas de negocio que se aplican ahora.** Regla 1 (aceptar es de dirección), regla 3 (inconsistencia), regla 4 (alerta de revisión) y regla 6 (cerrar exige un control implementado; tampoco se puede quitar el único control implementado de un riesgo cerrado). Además, según la tabla de roles, asignar tratamiento o responsable es de administración: el colaborador recibe 403. El responsable de un riesgo, un activo o un control tiene que ser de la organización; antes no se comprobaba.
 
-**Pantalla.** En `/dashboard/risks`, al elegir un cliente aparece «Registro y tratamiento»: cada riesgo con su tratamiento, estado y avisos, y al abrirlo, el plan de controles del SGSI aplicables a ese cliente y la acción «Aceptar riesgo» con su justificación.
+**Pantalla** (hasta el 25/12/2026; ahora la lista abre sin elegir cliente, ver [La lista primero](#la-lista-primero--25-de-diciembre-de-2026)). En `/dashboard/risks`, al elegir un cliente aparece «Registro y tratamiento»: cada riesgo con su tratamiento, estado y avisos, y al abrirlo, el plan de controles del SGSI aplicables a ese cliente y la acción «Aceptar riesgo» con su justificación.
 
 ### Verificación local de 25-P3 · 19 de diciembre de 2026
 
@@ -78,6 +78,24 @@
 | TypeScript y ESLint de la pantalla con `--max-warnings 0` | ✅ Pasó. `npx tsc --noEmit` y ESLint con código 0. |
 | Compilación con `npm run build` | ✅ Pasó. `✓ Compiled successfully in 6.0s`, `Finished TypeScript in 23.1s`, `✓ Generating static pages using 3 workers (70/70)`. |
 | Navegador conectado a un backend real | ⏭️ No se ejecutó en local. Lo cubre el E2E del CI solo en las rutas que ya recorre. |
+
+### La lista primero · 25 de diciembre de 2026
+
+La pantalla abría con el mapa de calor, y para tratar un riesgo había que elegir antes un cliente. Ahora `/dashboard/risks` abre con el registro de todos los clientes, el puntaje vigente más alto primero (residual si existe).
+
+- Cinco cifras filtran la lista: abiertos, altos y críticos, sin tratamiento, revisión vencida y cerrados. Un riesgo aceptado cuenta como abierto, igual que en Inicio.
+- Cada riesgo se abre debajo de su fila, con valoración, tratamiento, controles y aceptación. Los permisos no cambian.
+- Mapa, Activos y Catálogos son vistas de la misma pantalla. Vista, cliente, filtro y riesgo abierto van en la dirección, y los avisos de Inicio llevan a su riesgo.
+- Corregido: la fecha de revisión y la de los controles salían un día antes, por leer una fecha sin hora como medianoche UTC.
+- El mapa se arma con la misma consulta que la lista. `GET /risks/heatmap` sigue disponible, sin uso en el panel. Sin cambios en el servidor ni migraciones.
+
+| Puerta | Resultado y evidencia |
+|---|---|
+| Pruebas del panel | ✅ Pasó. `tests 488, pass 488, fail 0`. |
+| `tsc --noEmit` y `eslint . --max-warnings 0` | ✅ Pasó, código 0. |
+| `next build` | ✅ Pasó, 75/75 páginas. |
+| Chrome con servidor real y SQLite desechable | ✅ Pasó. Super admin y colaborador; 1440, 1024, 390 y 360 px; claro, oscuro y alto contraste. Sin errores HTTP ni desbordes. |
+| Backend, Semgrep, Trivy y contrato OpenAPI | ⏭️ No se ejecutaron en local: no hay cambios en el servidor. Los corre el CI del PR. |
 
 ## ⏳ P4 — Generación automática
 

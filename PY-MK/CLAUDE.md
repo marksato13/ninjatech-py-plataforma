@@ -121,7 +121,7 @@ src/
 ├── lib/
 │   ├── api/         # cliente HTTP modular (un archivo por dominio)
 │   ├── alerts.ts    # SweetAlert2 wrappers (confirmDelete, confirmDeleteStrict, etc.)
-│   ├── auth.ts      # localStorage helpers + isTokenExpired
+│   ├── auth.ts      # Usuario y caducidad de la sesión (el token va en cookie)
 │   ├── query-keys.ts # QK.* — clave estable por endpoint
 │   └── validation.ts # Zod schemas
 ```
@@ -288,7 +288,7 @@ done
 
 ## Documentación vigente
 
-Desde la raíz del repositorio, abre [DOCUMENTOS](../DOCUMENTOS/README.md). En `PLANIFICACION` se definen requisitos y en `IMPLEMENTACION` se conservan pruebas y cierres. Cada ficha numerada tiene su par del mismo nombre. El histórico sirve como contexto y no prevalece sobre las fuentes activas.
+Desde la raíz del repositorio, abre [DOCUMENTOS](../DOCUMENTOS/README.md). En `PLANIFICACION` se definen requisitos y en `IMPLEMENTACION` se conservan pruebas y cierres. Cada ficha numerada tiene su par del mismo nombre. Los planes antiguos se retiraron y solo quedan en el historial de Git.
 
 ## 🎓 Convenciones de lenguaje
 

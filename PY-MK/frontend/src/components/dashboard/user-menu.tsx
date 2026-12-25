@@ -4,7 +4,7 @@ import { ChevronDown, KeyRound, LogOut, Settings, User } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { clearSession } from "@/lib/auth";
+import { cerrarSesion } from "@/lib/api/auth-api";
 import { formatDashboardRoleLabel } from "@/lib/role-utils";
 import { Avatar } from "@/components/ui/avatar";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
@@ -21,7 +21,7 @@ export function UserMenu({ name, role, profile, settings, photo }: UserMenuProps
   const router = useRouter();
   const [showCodes, setShowCodes] = useState(false);
   function handleLogout() {
-    clearSession();
+    cerrarSesion();
     router.push("/login");
     router.refresh();
   }

@@ -18,6 +18,7 @@ import { NivelesEquipo } from "@/components/formacion/niveles-equipo";
 import { RutasEstudio } from "@/components/formacion/rutas-estudio";
 import { Tecnologias } from "@/components/formacion/tecnologias";
 import { Validar } from "@/components/formacion/validar";
+import { LoadingState } from "@/components/ui/query-state";
 
 type Pestania = "certificaciones" | "skills" | "tecnologias" | "rutas" | "nivel" | "niveles" | "validar" | "equipo";
 
@@ -78,7 +79,6 @@ function Formacion() {
     <section className="page-stack">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Equipo</p>
           <h2>Formación</h2>
         </div>
       </div>
@@ -144,7 +144,7 @@ function Formacion() {
 
 export default function FormacionPage() {
   return (
-    <Suspense fallback={<div className="empty-state">Cargando…</div>}>
+    <Suspense fallback={<LoadingState>Cargando…</LoadingState>}>
       <Formacion />
     </Suspense>
   );

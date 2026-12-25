@@ -317,10 +317,12 @@ def test_menu_publico_sin_solucion_con_telemetria_activa(http_client, org, monke
     assert "/solucion" not in respuesta.json()["visibles"]
 
 
-def test_una_capsula_apagada_manda_sobre_la_configuracion(http_client, collab_tok, monkeypatch):
+def test_una_capsula_apagada_manda_sobre_la_configuracion(http_client, super_token, collab_tok, monkeypatch):
     from app.core.config import settings
 
     # En las pruebas todas las capsulas estan encendidas.
+    assert _put(http_client, super_token,
+                _cambio("staff", "/dashboard/integrations", "collaborator", True)).status_code == 200
     assert "/dashboard/integrations" in http_client.get(f"{API}/me", headers=_auth(collab_tok)).json()["staff"]
 
     monkeypatch.setattr(settings, "capsulas_activas", "")
@@ -336,3 +338,32 @@ def test_cada_opcion_de_telemetria_declara_su_capsula():
     asociadas = {o.clave for o in OPCIONES if o.capsula == "telemetria"}
     registro = {ruta for c in CAPSULAS.values() for ruta in getattr(c, "rutas_ui", ())}
     assert registro <= asociadas, f"Faltan en navegacion.py: {registro - asociadas}"
+
+
+# ---------------------------------------------------------------------------
+# Herramientas tecnicas: fuera del menu hasta que el super admin las muestre
+# ---------------------------------------------------------------------------
+
+_TECNICAS = {
+    "/dashboard/integrations", "/dashboard/hardening", "/dashboard/soc-report", "/dashboard/netdoctor",
+    "/dashboard/vulnerabilities", "/dashboard/catalog-devices", "/dashboard/architecture",
+}
+
+
+def test_las_herramientas_tecnicas_nacen_ocultas(db, http_client, super_token):
+    assert {o.clave for o in OPCIONES if o.oculta} == _TECNICAS
+    visibles = http_client.get(f"{API}/me", headers=_auth(super_token)).json()["staff"]
+    assert not _TECNICAS & set(visibles)
+    assert {"/dashboard/security-reviews", "/dashboard/risks", "/dashboard/devices"} <= set(visibles)
+
+
+def test_mostrar_una_oculta_se_guarda_y_volver_a_ocultarla_borra_la_excepcion(db, http_client, super_token, admin_tok):
+    ruta = "/dashboard/netdoctor"
+    r = _put(http_client, super_token, _cambio("staff", ruta, "admin", True))
+    assert r.status_code == 200, r.text
+    fila = next(o for o in r.json()["superficies"]["staff"]["opciones"] if o["clave"] == ruta)
+    assert fila["visible"] == {"super_admin": False, "admin": True, "collaborator": False}
+    assert ruta in http_client.get(f"{API}/me", headers=_auth(admin_tok)).json()["staff"]
+    assert ruta not in http_client.get(f"{API}/me", headers=_auth(super_token)).json()["staff"]
+    assert _put(http_client, super_token, _cambio("staff", ruta, "admin", False)).status_code == 200
+    assert db.scalar(select(func.count()).select_from(NavVisibility)) == 0

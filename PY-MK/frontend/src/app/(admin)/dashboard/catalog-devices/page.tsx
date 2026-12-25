@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
-import { Columns2, X } from "lucide-react";
+import { Columns2, Server, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ConMarca } from "@/components/ui/marca-icono";
@@ -14,6 +14,8 @@ import { QK } from "@/lib/query-keys";
 import { CATEGORY_LABEL, LIFECYCLE_LABEL, MAX_MODELS, toggleModel } from "./comparison";
 import { ComparisonDialog } from "./comparison-dialog";
 import styles from "./comparison.module.css";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState, LoadingState } from "@/components/ui/query-state";
 
 const CATEGORIES = ["router", "switch", "firewall", "access_point", "modem", "server", "nas", "ups"];
 const LIFECYCLE_OPTIONS = ["active", "eos", "eol"];
@@ -32,7 +34,7 @@ export default function CatalogDevicesPage() {
   const [comparing, setComparing] = useState(false);
   const activeFilters: CatalogDeviceFilters = { ...filters, q: search || undefined };
 
-  const { data: devices = [], isLoading, isError } = useQuery<CatalogDeviceItem[]>({
+  const { data: devices = [], isLoading, isFetching, isError, refetch } = useQuery<CatalogDeviceItem[]>({
     queryKey: QK.catalogDevices(activeFilters),
     queryFn: () => getCatalogDevices(activeFilters),
   });
@@ -57,7 +59,6 @@ export default function CatalogDevicesPage() {
     <section className="page-stack">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Catálogo</p>
           <h2>Equipos de red</h2>
         </div>
         <span className="muted-small">{devices.length} modelo{devices.length !== 1 ? "s" : ""}</span>
@@ -130,11 +131,11 @@ export default function CatalogDevicesPage() {
       )}
 
       {isLoading ? (
-        <div className="empty-state" role="status">Cargando catálogo…</div>
+        <LoadingState>Cargando catálogo…</LoadingState>
       ) : isError ? (
-        <p className="state-panel state-error" role="alert">No se pudo cargar el catálogo. Recarga la página.</p>
+        <ErrorState onRetry={() => void refetch()} retrying={isFetching}>No se pudo cargar el catálogo.</ErrorState>
       ) : devices.length === 0 ? (
-        <div className="empty-state" role="status">Sin modelos que coincidan con los filtros.</div>
+        <EmptyState icon={Server} title="Sin modelos que coincidan con los filtros." />
       ) : (
         <div className="card-grid">
           {devices.map((device) => (

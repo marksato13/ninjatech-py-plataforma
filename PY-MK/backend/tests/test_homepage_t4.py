@@ -116,8 +116,8 @@ def test_portada_conserva_destacado_no_elegible_y_rechaza_edicion_obsoleta(http_
 def test_mensajes_de_portada_preservan_sus_caracteres():
     from ast import Constant, parse, walk
 
-    router = Path(__file__).resolve().parents[1] / "app/modules/services/routers/homepage.py"
-    literals = [node.value for node in walk(parse(router.read_text(encoding="utf-8"))) if isinstance(node, Constant)]
+    reglas = Path(__file__).resolve().parents[1] / "app/modules/services/services/homepage_service.py"
+    literals = [node.value for node in walk(parse(reglas.read_text(encoding="utf-8"))) if isinstance(node, Constant)]
     assert literals.count("Organización no encontrada") == 1
     assert literals.count("Selecciona únicamente servicios activos y públicos") == 1
     assert literals.count("Variante no válida") == 2

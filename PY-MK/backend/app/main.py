@@ -2,15 +2,17 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.router import api_router
 from app.core.config import settings
 from app.core.error_handlers import register_exception_handlers
 from app.db.seed import seed_initial_data
-from app.db.session import SessionLocal
+from app.db.session import SessionLocal, engine
 
 
 @asynccontextmanager
@@ -110,3 +112,15 @@ def root() -> dict[str, object]:
 @app.get("/health", tags=["health"])
 def healthcheck() -> dict[str, str]:
     return {"status": "ok", "app": settings.app_name}
+
+
+@app.get("/health/ready", tags=["health"])
+def readiness() -> dict[str, str]:
+    """`/health` dice que el proceso vive; esto, que además llega a la base."""
+    try:
+        with engine.connect() as conexion:
+            conexion.execute(text("SELECT 1"))
+    except SQLAlchemyError:
+        # Sin detalles: la respuesta es pública y el error nombra el servidor.
+        raise HTTPException(503, "La base de datos no responde.") from None
+    return {"status": "ok"}

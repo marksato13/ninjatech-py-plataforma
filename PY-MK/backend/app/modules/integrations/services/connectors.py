@@ -31,6 +31,23 @@ def _ecs_event(
     }
 
 
+def severidad_wazuh(nivel: int) -> str:
+    """Nivel de regla de Wazuh 4.x (0-16) a nuestra escala.
+
+    Equivalencia de la guía oficial de migración a 5.x:
+    https://github.com/wazuh/wazuh/blob/main/docs/guide/migration/rules-4x-to-5x.md
+    """
+    for desde, severidad in ((14, "critical"), (10, "high"), (7, "medium"), (4, "low")):
+        if nivel >= desde:
+            return severidad
+    return "info"
+
+
+def _evento_wazuh(category: str, nivel: int, description: str, source_ip: str, **extra: object) -> dict[str, object]:
+    return _ecs_event(category, severidad_wazuh(nivel), description, source_ip=source_ip,
+                      extra={**extra, "rule_level": nivel})
+
+
 def simulate_connector_test(connector_type: str, base_url: str) -> dict[str, object]:
     connector = connector_type.lower()
     if connector == "pfsense":
@@ -39,6 +56,7 @@ def simulate_connector_test(connector_type: str, base_url: str) -> dict[str, obj
             _ecs_event("network_traffic", "low", "Sesiones VPN activas", extra={"active_vpn_sessions": 12, "traffic_total_gb": 128}),
         ]
         return {
+            "simulated": True,
             "reachable": True,
             "message": f"pfSense endpoint reachable at {base_url}",
             "devices": [
@@ -64,6 +82,7 @@ def simulate_connector_test(connector_type: str, base_url: str) -> dict[str, obj
             _ecs_event("network_traffic", "medium", "Estado del enlace WAN degradado", extra={"uptime_status": "degraded"}),
         ]
         return {
+            "simulated": True,
             "reachable": True,
             "message": f"FortiGate endpoint reachable at {base_url}",
             "devices": [
@@ -85,11 +104,12 @@ def simulate_connector_test(connector_type: str, base_url: str) -> dict[str, obj
 
     if connector == "wazuh":
         events = [
-            _ecs_event("authentication", "critical", "Fuerza bruta SSH detectada (múltiples intentos fallidos)", source_ip="198.51.100.23", extra={"rule_id": "5712", "attempts": 14}),
-            _ecs_event("malware", "high", "Firma de malware detectada por syscheck", source_ip="10.0.20.5", extra={"rule_id": "554", "agent": "wazuh-agent-05"}),
-            _ecs_event("intrusion_detection", "medium", "Escaneo de puertos detectado", source_ip="192.0.2.77", extra={"rule_id": "40101"}),
+            _evento_wazuh("authentication", 10, "Fuerza bruta SSH detectada (múltiples intentos fallidos)", "198.51.100.23", rule_id="5712", attempts=14),
+            _evento_wazuh("malware", 14, "Firma de malware detectada por syscheck", "10.0.20.5", rule_id="554", agent="wazuh-agent-05"),
+            _evento_wazuh("intrusion_detection", 8, "Escaneo de puertos detectado", "192.0.2.77", rule_id="40101"),
         ]
         return {
+            "simulated": True,
             "reachable": True,
             "message": f"Wazuh Manager API reachable at {base_url}",
             "devices": [
@@ -110,6 +130,7 @@ def simulate_connector_test(connector_type: str, base_url: str) -> dict[str, obj
         }
 
     return {
+        "simulated": True,
         "reachable": False,
         "message": f"Connector {connector_type} is not supported yet",
         "devices": [],

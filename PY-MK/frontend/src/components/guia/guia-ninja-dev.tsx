@@ -86,9 +86,9 @@ export function GuiaNinjaDev() {
       </nav>
 
       <article className={styles.texto} aria-labelledby="guia-titulo">
-        <h1 id="guia-titulo" ref={heading} tabIndex={-1}>
+        <h2 id="guia-titulo" className={styles.titulo} ref={heading} tabIndex={-1}>
           {exploring ? "Explorador de desarrollo" : seccion.titulo}
-        </h1>
+        </h2>
         {exploring ? <WorkflowExplorer /> : (
           <>
             <MarkdownSeguro markdown={seccion.markdown} resolver={resolverEnlace} omitirPrimerTitulo />

@@ -6,9 +6,7 @@ export default function PaginaGuiaSgsi() {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <header>
-        <h1 style={{ margin: 0, fontSize: 22, color: "var(--text)" }}>
-          Guía del SGSI
-        </h1>
+        <h2 className="m-0">Guía del SGSI</h2>
         <p style={{ margin: "6px 0 0", fontSize: 13.5, color: "var(--muted)", maxWidth: 760 }}>
           Cómo se construye la documentación de un sistema de gestión de seguridad de la
           información, qué herramienta cubre cada paso y dónde están las plantillas.

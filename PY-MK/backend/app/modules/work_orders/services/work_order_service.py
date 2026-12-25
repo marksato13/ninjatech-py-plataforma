@@ -55,8 +55,8 @@ _TIPO = {WorkRequest: "work_request", Quote: "quote", WorkOrder: "work_order"}
 _COLUMNA = {WorkRequest: "request_id", Quote: "quote_id", WorkOrder: "work_order_id"}
 
 
-def _no(que: str) -> HTTPException:
-    return HTTPException(status.HTTP_404_NOT_FOUND, f"{que} not found")
+def _no(motivo: str) -> HTTPException:
+    return HTTPException(status.HTTP_404_NOT_FOUND, motivo)
 
 
 def _conflicto(texto: str) -> HTTPException:
@@ -130,21 +130,21 @@ class WorkOrderService:
             stmt = stmt.with_for_update().execution_options(populate_existing=True)
         obj = self.db.scalar(stmt)
         if obj is None:
-            raise _no("Work request")
+            raise _no("Solicitud no encontrada")
         return obj
 
     def _quote(self, quote_id: int, bloquear: bool = False) -> tuple[Quote, WorkRequest]:
         request_id = self.db.scalar(select(Quote.request_id).where(
             Quote.id == quote_id, Quote.organization_id == self.user.organization_id))
         if request_id is None:
-            raise _no("Quote")
+            raise _no("Cotización no encontrada")
         try:
             req = self._request(request_id, bloquear)
         except HTTPException:
-            raise _no("Quote") from None
+            raise _no("Cotización no encontrada") from None
         q = self.db.scalar(select(Quote).where(Quote.id == quote_id).execution_options(populate_existing=True))
         if q is None or (not self.admin and q.status == "draft"):
-            raise _no("Quote")
+            raise _no("Cotización no encontrada")
         return q, req
 
     def _ordenes(self):
@@ -161,7 +161,7 @@ class WorkOrderService:
             stmt = stmt.with_for_update().execution_options(populate_existing=True)
         obj = self.db.scalar(stmt)
         if obj is None:
-            raise _no("Work order")
+            raise _no("Orden no encontrada")
         return obj
 
     def _proyectos(self):
@@ -176,10 +176,12 @@ class WorkOrderService:
 
     # --------------------------------------------------------- solicitudes
 
-    def list_requests(self, estado: str | None) -> list[sc.WorkRequestOut]:
+    def list_requests(self, estado: str | None, client_id: int | None = None) -> list[sc.WorkRequestOut]:
         stmt = select(WorkRequest).where(WorkRequest.organization_id == self.user.organization_id)
         if not self.admin:
             stmt = stmt.where(WorkRequest.client_id == self.client_id)
+        if client_id is not None:
+            stmt = stmt.where(WorkRequest.client_id == client_id)
         if estado:
             stmt = stmt.where(WorkRequest.status == estado)
         return [sc.WorkRequestOut(**self._campos(r, sc.WorkRequestOut))
@@ -195,15 +197,15 @@ class WorkOrderService:
         client_id = p.client_id if self.admin else self.client_id
         if client_id is None:
             if self.admin:
-                raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "client_id is required")
-            raise _no("Client")
+                raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Falta indicar el cliente")
+            raise _no("Cliente no encontrado")
         cliente = self.db.scalar(select(Client.id).where(
             Client.id == client_id, Client.organization_id == self.user.organization_id))
         if cliente is None:
-            raise _no("Client")
+            raise _no("Cliente no encontrado")
         if p.site_id is not None and self.db.scalar(select(ClientSite.id).where(
                 ClientSite.id == p.site_id, ClientSite.client_id == client_id)) is None:
-            raise _no("Site")
+            raise _no("Sede no encontrada")
         r = WorkRequest(organization_id=self.user.organization_id, client_id=client_id, site_id=p.site_id,
                         requested_by=self.user.id, title=p.title, description=p.description, priority=p.priority)
         self._mover(r, "new", ADMIN if self.admin else CLIENT, nuevo=True)
@@ -225,7 +227,8 @@ class WorkOrderService:
             Quote.request_id == request_id, Quote.status.in_(("draft", "sent")),
         ).execution_options(populate_existing=True))
 
-    def list_quotes(self, estado: str | None, request_id: int | None) -> list[sc.QuoteOut]:
+    def list_quotes(self, estado: str | None, request_id: int | None,
+                    client_id: int | None = None) -> list[sc.QuoteOut]:
         # Una sola lectura para toda la bandeja, incluso con 500 cotizaciones.
         stmt = select(Quote, WorkOrder.id).join(WorkRequest, WorkRequest.id == Quote.request_id).outerjoin(
             WorkOrder, (WorkOrder.quote_id == Quote.id) & (WorkOrder.organization_id == Quote.organization_id)
@@ -236,6 +239,8 @@ class WorkOrderService:
             stmt = stmt.where(WorkRequest.client_id == self.client_id, Quote.status != "draft")
         if request_id is not None:
             stmt = stmt.where(Quote.request_id == request_id)
+        if client_id is not None:
+            stmt = stmt.where(WorkRequest.client_id == client_id)
         filas = [self._quote_out(q, order_id) for q, order_id in self.db.execute(stmt.order_by(Quote.id.desc()).limit(500))]
         return [f for f in filas if not estado or f.status == estado]
 
@@ -480,7 +485,7 @@ class WorkOrderService:
             self._proyectos().where(Project.id.in_({*p.add, *p.remove})).order_by(Project.id)
             .with_for_update(read=True).execution_options(populate_existing=True))}
         if not set(p.add) <= set(proyectos):
-            raise _no("Project")
+            raise _no("Proyecto no encontrado")
         if any(proyectos[x].client_id != o.client_id for x in p.add):
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "El proyecto no es del cliente de la orden.")
         # Todos, también los que no ve: el máximo es de la orden.
@@ -508,7 +513,7 @@ class WorkOrderService:
         tecnico = self.db.scalar(select(User).where(
             User.id == p.assigned_to, User.organization_id == self.user.organization_id))
         if tecnico is None:
-            raise _no("User")
+            raise _no("Usuario no encontrado")
         if tecnico.role_code != RoleCode.COLLABORATOR or not tecnico.is_active or tecnico.status != UserStatus.ACTIVE:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Se asigna a un colaborador activo.")
         # Antes de tocar la orden: si el cambio no procede, no se guarda nada.

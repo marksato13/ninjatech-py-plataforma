@@ -6,7 +6,7 @@ export default function SistemasPage() {
   return (
     <section className="page-stack">
       <div className="section-heading">
-        <div><p className="eyebrow">Ninja Dev</p><h2>Sistemas del cliente</h2></div>
+        <div><h2>Sistemas del cliente</h2></div>
       </div>
       <SistemasLista />
     </section>

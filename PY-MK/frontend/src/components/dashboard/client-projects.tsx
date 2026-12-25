@@ -11,6 +11,7 @@ import { useMiAcceso } from "@/lib/hooks/use-mi-acceso";
 import { getProjectStatusLabel } from "@/lib/labels";
 import { QK } from "@/lib/query-keys";
 import { getStatusBadgeClass } from "@/lib/role-utils";
+import { LoadingState } from "@/components/ui/query-state";
 
 const PROJECTS_PATH = "/dashboard/projects";
 type Client = Pick<DashboardClient, "id" | "company_name">;
@@ -61,7 +62,7 @@ export function ClientProjects({ client, isAdmin }: { client: Client; isAdmin: b
       ) : menusError || projects.isError ? (
         <p className="form-error" role="alert">No se pudieron cargar los proyectos del cliente.</p>
       ) : !menus || projects.isPending ? (
-        <p className="empty-state" role="status">Cargando proyectos…</p>
+        <LoadingState>Cargando proyectos…</LoadingState>
       ) : projectsForClient.length === 0 ? (
         <p className="empty-state">Este cliente todavía no tiene proyectos vinculados.</p>
       ) : (

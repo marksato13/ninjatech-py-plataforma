@@ -5,9 +5,8 @@ from fastapi.responses import StreamingResponse
 
 from app.common.deps.auth import CurrentUser, require_roles
 from app.common.deps.database import get_db
-from app.db.models.client import Client
+from app.common.nombre_archivo import nombre_archivo
 from app.db.models.enums import RoleCode
-from app.db.models.user import User
 from app.modules.audits.schemas import (
     AuditCreate,
     AuditRead,
@@ -17,7 +16,6 @@ from app.modules.audits.schemas import (
     ProgramItemUpdate,
     ProgramSummary,
 )
-from app.modules.audits.services.audit_pdf import generate_audit_plan_pdf
 from app.modules.audits.services.audit_service import AuditManagementService
 from app.modules.audits.services.program_service import AuditProgramService, catalogo
 from sqlalchemy.orm import Session
@@ -70,16 +68,11 @@ def export_audit_plan_pdf(
     current_user: CurrentUser = Depends(require_roles(*_READ_ROLES)),
     db: Session = Depends(get_db),
 ) -> StreamingResponse:
-    service = AuditManagementService(db, current_user)
-    audit = service.get(audit_id)
-    client = db.get(Client, audit.client_id)
-    auditor = db.get(User, audit.lead_auditor_id)
-
-    pdf_bytes = generate_audit_plan_pdf(audit, client, auditor)
+    pdf_bytes, code = AuditManagementService(db, current_user).plan_pdf(audit_id)
     return StreamingResponse(
         io.BytesIO(pdf_bytes),
         media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="plan_{audit.code}.pdf"'},
+        headers={"Content-Disposition": f'attachment; filename="plan_{nombre_archivo(code)}.pdf"'},
     )
 
 

@@ -23,13 +23,15 @@ def register_exception_handlers(app: FastAPI) -> None:
         # rompía con un 500 en vez de devolver el 422 esperado.
         if "/auth/" in request.url.path:
             return JSONResponse(status_code=422, content={"detail": "Revisa los datos de acceso."})
+        # input repite lo recibido: en esta ruta sería la credencial.
+        omitir = {"ctx", "input"} if request.url.path.endswith("/credentials") else {"ctx"}
         details = [
-            {k: v for k, v in error.items() if k != "ctx"} for error in exc.errors()
+            {k: v for k, v in error.items() if k not in omitir} for error in exc.errors()
         ]
         return JSONResponse(
             status_code=422,
             content={
-                "message": "Payload validation failed",
+                "message": "Revisa los datos: falta alguno o no es válido.",
                 "type": "validation_error",
                 "details": details,
             },

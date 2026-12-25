@@ -4,7 +4,7 @@ from jwt import ExpiredSignatureError, InvalidTokenError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.common import accesos, filtro_lineas, modulos_persona
+from app.common import accesos, filtro_lineas, modulos_persona, sesion_cookie, sesiones
 from app.common.deps.database import get_db
 from app.core.config import settings
 from app.core.security import decode_access_token, email_fingerprint
@@ -17,7 +17,15 @@ from app.modules.auth.schemas import CurrentUser
 # Lo único que puede hacer quien debe cambiar su contraseña temporal.
 _CON_CLAVE_TEMPORAL = frozenset({"/api/v1/auth/me", "/api/v1/auth/change-password", "/api/v1/auth/logout"})
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+
+class SesionBearer(OAuth2PasswordBearer):
+    """`Authorization: Bearer` o la cookie del navegador. El contrato publicado es el mismo."""
+
+    async def __call__(self, request: Request) -> str | None:
+        return token_de(request) or await super().__call__(request)
+
+
+oauth2_scheme = SesionBearer(tokenUrl="/api/v1/auth/login", scheme_name="OAuth2PasswordBearer")
 
 
 def get_current_user(
@@ -26,7 +34,7 @@ def get_current_user(
     """Sin `request` (el WebSocket de alertas) no hay ruta que comprobar."""
     credentials_error = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
+        detail="No se pudo validar tu sesión. Vuelve a entrar.",
         headers={"WWW-Authenticate": "Bearer"},
     )
 
@@ -38,11 +46,14 @@ def get_current_user(
     except ExpiredSignatureError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token has expired",
+            detail="Tu sesión caducó. Vuelve a entrar.",
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
     except InvalidTokenError as exc:
         raise credentials_error from exc
+
+    if sesiones.esta_cerrada(db, token):
+        raise credentials_error
 
     user = UserRepository(db).get_by_email(email)
     # Un token sin versión es anterior a este control y vale como versión 0.
@@ -63,7 +74,7 @@ def get_current_user(
     if not user.is_active or user.status != UserStatus.ACTIVE:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="User account is inactive",
+            detail="La cuenta está desactivada",
         )
 
     if user.must_change_password and (request is None or request.scope["path"] not in _CON_CLAVE_TEMPORAL):
@@ -98,6 +109,13 @@ def get_current_user(
     return actual
 
 
+def token_de(request: Request) -> str | None:
+    esquema, _, token = request.headers.get("authorization", "").partition(" ")
+    if esquema.lower() == "bearer" and token.strip():
+        return token.strip()
+    return sesion_cookie.leer(request)
+
+
 def get_current_user_optional(
     request: Request, db: Session = Depends(get_db)
 ) -> CurrentUser | None:
@@ -106,14 +124,13 @@ def get_current_user_optional(
     Sin token, o con uno invalido o caducado, devuelve None: la ruta sigue
     siendo publica y trata a quien llama como anonimo.
 
-    Lee la cabecera a mano y no con OAuth2PasswordBearer(auto_error=False):
+    Usa `token_de` y no OAuth2PasswordBearer(auto_error=False):
     con este ultimo, OpenAPI publica la ruta como si exigiera sesion y el
     contrato (oasdiff) la marca como "ya no admite acceso anonimo".
     """
-    esquema, _, token = request.headers.get("authorization", "").partition(" ")
-    if esquema.lower() != "bearer" or not token.strip():
+    token = token_de(request)
+    if token is None:
         return None
-    token = token.strip()
     try:
         return get_current_user(token=token, db=db, request=request)
     except HTTPException as exc:
@@ -129,7 +146,7 @@ def require_roles(*allowed_roles: str):
     ) -> CurrentUser:
         if current_user.role not in allowed_roles:
             raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions"
+                status_code=status.HTTP_403_FORBIDDEN, detail="No tienes permiso para esto"
             )
         return current_user
 

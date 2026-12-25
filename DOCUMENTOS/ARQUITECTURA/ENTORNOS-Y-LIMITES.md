@@ -16,7 +16,7 @@ Los grupos de Next.js `(public)`, `(admin)` y `(portal)` ya aíslan las composic
 
 ## ADR 02 · Un repositorio por responsabilidad
 
-- **py-00** conserva la aplicación, API, migraciones, pruebas y este mapa. Cada función incluye pantalla, validación del servidor, permisos y prueba de aceptación.
+- **ninjatech-py-plataforma**, antes `py-00`, conserva la aplicación, API, migraciones, pruebas y este mapa. Cada función incluye pantalla, validación del servidor, permisos y prueba de aceptación.
 - **ninjatech-playbook** reúne criterios reutilizables, plantillas en blanco y ejemplos anónimos. El [índice Ninja Dev](../NINJA-DEV/00-INDICE.md) es el punto de consulta de la plataforma. Antes de integrarlos, elegir una fuente por contenido y enlazarla.
 - **Empresa** mantiene en privado costos, contratos, propuestas y documentos completados. **Dev workspace** mantiene políticas de trabajo y automatización.
 - **Forja**, cuando tenga un segundo consumidor, podrá extraer una plantilla mínima. El [inventario de reutilización](../ESTRATEGIA/11-PORTAL-REUTILIZABLE.md) identifica qué dependencias cortar primero.
@@ -37,7 +37,7 @@ Si QA comparte VM con producción, limitar recursos y comprobar independencia de
 ## Orden de mejora
 
 1. **Acceso.** Un solo manejo de errores, sesión y destino para las dos opciones. Probar el flujo por rol, bajas, cuenta nueva y proveedor caído.
-2. **Catálogo y CMS.** Seguir una publicación desde edición hasta lectura pública. Registrar quién aprueba y cuál es la versión anterior. Revisar qué necesidad queda antes de incorporar un CMS adicional.
+2. **Catálogo y CMS.** Seguir una publicación desde edición hasta lectura pública. Registrar quién aprueba y cuál es la versión anterior. Revisar qué necesidad queda antes de incorporar un CMS adicional. Compromiso 20-P-12.
 3. **Separación de código.** Mantener rutas como composición, consultas en `lib/api` y reglas en los servicios de cada módulo. Extraer comportamiento común cuando haya dos consumidores comprobados y pruebas equivalentes.
 4. **Depuración.** Inventariar referencias, enlaces en correos, permisos y tráfico de las rutas antiguas. Los redirects de Next protegen enlaces anteriores. Retirar una ruta solo con ausencia de uso comprobada, prueba de reemplazo y plan para revertir.
 5. **Operación.** Medir latencia y errores de ingreso, volumen de adjuntos y duración de sincronizaciones. Considerar caché, almacenamiento externo o colas cuando una medición justifique el costo. Probar restauración y migraciones en un entorno aislado antes de cada versión que cambie el esquema.

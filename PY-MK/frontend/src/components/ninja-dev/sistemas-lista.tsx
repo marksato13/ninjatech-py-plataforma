@@ -23,6 +23,8 @@ import { ListaMarcas } from "@/components/ui/marca-icono";
 import { ENTORNO, ESTADO_SISTEMA, PLAN_SOPORTE, fechaCorta, mensajeError } from "./etiquetas";
 import { FormSistema } from "./form-sistema";
 import s from "./ninja-dev.module.css";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState, LoadingState } from "@/components/ui/query-state";
 
 type Props = {
   /** Fija la lista a un cliente (pestaña Sistemas de la ficha del cliente). */
@@ -41,7 +43,7 @@ export function SistemasLista({ clientId, readOnly = false }: Props) {
 
   const cliente = clientId ?? (filtroCliente ? Number(filtroCliente) : undefined);
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: QK.clientSystems(cliente),
     queryFn: () => getClientSystems(cliente),
   });
@@ -118,20 +120,21 @@ export function SistemasLista({ clientId, readOnly = false }: Props) {
       )}
 
       {isLoading ? (
-        <div className="empty-state">Cargando…</div>
+        <LoadingState>Cargando…</LoadingState>
       ) : error ? (
-        <div className="empty-state" role="alert">No se pudieron cargar los sistemas: {mensajeError(error)}</div>
+        <ErrorState onRetry={() => void refetch()} retrying={isFetching}>No se pudieron cargar los sistemas: {mensajeError(error)}</ErrorState>
       ) : sistemas.length === 0 ? (
-        <div className="empty-state">
-          <AppWindow size={20} style={{ opacity: 0.6 }} />
-          <p style={{ margin: "6px 0 0" }}>
-            {filtroEstado || filtroCliente
-              ? "Ningún sistema con estos filtros."
-              : !readOnly && data?.can_manage
-              ? "Aún no hay sistemas registrados. Registra el primero cuando un proyecto Ninja Dev salga a producción."
-              : "No hay sistemas en tus proyectos."}
-          </p>
-        </div>
+        <EmptyState
+          icon={AppWindow}
+          title={filtroEstado || filtroCliente
+            ? "Ningún sistema con estos filtros."
+            : !readOnly && data?.can_manage
+            ? "Aún no hay sistemas registrados."
+            : "No hay sistemas en tus proyectos."}
+          description={!filtroEstado && !filtroCliente && !readOnly && data?.can_manage
+            ? "Registra el primero cuando un proyecto Ninja Dev salga a producción."
+            : undefined}
+        />
       ) : (
         <div className={`table-like ${s.lista}`}>
           <div className={`table-row table-head ${s.fila} ${s.sistemas} ${s.sinClic} ${s.cabecera}`}>

@@ -11,7 +11,7 @@
 **Estado:** Activo
 
 ### Decisión
-Implementar el backend como un **monolito modular** donde cada feature vive en `modules/[nombre]/` con routers, schemas y services propios. Los módulos no se importan entre sí directamente — se comunican a través de la DB o de servicios compartidos.
+Implementar el backend como un **monolito modular** donde cada feature vive en `modules/[nombre]/` con routers, schemas y services propios. Un módulo puede usar los servicios y archivos públicos de otro, pero no su router ni sus nombres privados. Lo comprueba `test_dependencias_entre_modulos.py`.
 
 ### Contexto
 El equipo es pequeño (MVP). Microservicios prematuros añaden overhead de infraestructura sin beneficio real en esta etapa. Pero se quiere evitar el "big ball of mud".
@@ -28,7 +28,7 @@ El equipo es pequeño (MVP). Microservicios prematuros añaden overhead de infra
 ## ADR-002: JWT en localStorage vs httpOnly cookies
 
 **Fecha:** v0.1  
-**Estado:** Activo (revisión planificada para v0.4)
+**Estado:** Sustituido por ADR-011
 
 ### Decisión
 Los tokens JWT se almacenan en `localStorage` en el cliente.
@@ -41,9 +41,6 @@ Implementación más simple. El equipo priorizó velocidad de desarrollo en MVP.
 - ✅ Funciona con la arquitectura SPA actual
 - ❌ **Riesgo XSS**: cualquier script inyectado puede leer el token
 - ❌ No funciona con SSR en Next.js sin workarounds
-
-### Decisión de revisión
-Migrar a httpOnly cookies en v0.4 cuando se implemente SSR. Por ahora, mitigar con CSP headers estrictos.
 
 ---
 
@@ -69,11 +66,13 @@ El estado de servidor (datos de API) tiene ciclo de vida diferente al estado UI 
 
 ## ADR-004: PostgreSQL 16 como única base de datos
 
+> Excepción: Redis es opcional y solo comparte el límite de intentos entre procesos (`REDIS_URL`). Sin él, el límite vive en memoria.
+
 **Fecha:** v0.1  
 **Estado:** Activo
 
 ### Decisión
-Usar únicamente PostgreSQL. No añadir Redis, Elasticsearch ni otros stores en el MVP.
+Usar únicamente PostgreSQL para los datos. No añadir Elasticsearch ni otros almacenes en el MVP.
 
 ### Contexto
 La complejidad de múltiples stores (cache, search, queue) no se justifica en MVP con pocos clientes. PostgreSQL puede manejar los volúmenes actuales con índices adecuados.
@@ -107,22 +106,22 @@ FastAPI ofrece validación automática con Pydantic, documentación OpenAPI gene
 
 ---
 
-## ADR-006: Next.js 15 App Router + componentes "use client"
+## ADR-006: Next.js 16 App Router + componentes "use client"
 
 **Fecha:** v0.2  
 **Estado:** Activo
 
 ### Decisión
-Usar Next.js 15 App Router. La mayoría de páginas del dashboard son `"use client"` por depender de localStorage para auth.
+Usar Next.js 16 App Router. La mayoría de páginas del dashboard son `"use client"` porque la sesión se comprueba en el navegador.
 
 ### Contexto
-El auth actual usa `localStorage` (ADR-002) que no está disponible en SSR. Por eso las páginas del dashboard necesitan ser client components. Las páginas públicas (marketing) usan RSC.
+Los guards del panel y del portal validan la sesión en el navegador y los datos llegan con TanStack Query. Por eso las páginas del dashboard son client components. Las páginas públicas (marketing) usan RSC.
 
 ### Consecuencias
 - ✅ Next.js App Router para routing y estructura
 - ✅ RSC para páginas públicas (SEO, velocidad)
 - ⚠️ Dashboard no usa SSR → primeros renders con datos vacíos
-- ❌ Si se migra auth a cookies (ADR-002 revisión), estas páginas pueden ser RSC
+- ⚠️ Con la sesión en cookie (ADR-011) estas páginas podrían ser RSC; no se ha hecho
 
 ---
 
@@ -165,11 +164,33 @@ Para desarrollo activo de frontend, considerar correr `npm run dev` fuera de Doc
 
 ---
 
+## ADR-011: la sesión del navegador va en una cookie httpOnly
+
+**Fecha:** 25/12/2026  
+**Estado:** Activo. Sustituye a ADR-002
+
+### Decisión
+El servidor entrega el token en una cookie `HttpOnly`, `SameSite=Strict` y, en producción, `Secure` con prefijo `__Host-`. El navegador solo guarda el usuario y la hora a la que caduca la sesión. `Authorization: Bearer` sigue valiendo para integraciones y tiene prioridad.
+
+### Contexto
+En `localStorage`, un script inyectado podía llevarse el token y usarlo desde fuera. La web y la API comparten dominio en producción, así que la cookie no necesita cambios de proxy.
+
+### Reglas
+- **La cookie sola no autentica.** HTTP exige la cabecera `X-Sesion-Web: 1`, en lectura y en escritura. Otra web no puede ponerla sin pasar por CORS, que solo admite `CORS_ORIGINS`.
+- **El WebSocket comprueba `Origin`**, porque el navegador no permite cabeceras propias al abrirlo. Primer mensaje: `{"type": "auth"}`.
+- **Ponen la cookie** entrar, entrar con Google y cambiar la contraseña. **La borra** cerrar sesión, que además anula el token (`revoked_sessions`).
+- Todo vive en `backend/app/common/sesion_cookie.py` y, en la web, en `lib/auth.ts` y `lib/api/client.ts`.
+
+### Consecuencias
+- ✅ Un script inyectado no encuentra guardado un token que llevarse
+- ⚠️ Mientras la página está abierta, ese script aún podría pedir cosas en nombre de la persona. La CSP sigue haciendo falta
+- ⚠️ Las respuestas de entrar y de cambiar la contraseña conservan `access_token`: lo usan las integraciones
+- ⚠️ En desarrollo, la página y la API deben usar el mismo host: `localhost` y `127.0.0.1` no comparten la cookie
+- ⚠️ Con `IS_PRODUCTION=true` hace falta HTTPS; sin él, el navegador descarta la cookie
+- ⚠️ Al publicarlo, quien tuviera la sesión abierta vuelve a entrar una vez
+
+---
+
 ## Registro de decisiones pendientes
 
-| ID | Decisión pendiente | Fecha límite |
-|----|-------------------|--------------|
-| ADR-009 | ¿Migrar frontend dev a modo hot reload (volume mount)? | v0.3 |
-| ADR-010 | ¿Agregar Redis para cache de sessión y queues? | v0.4 |
-| ADR-011 | ¿Migrar JWT a httpOnly cookies? | v0.4 |
-| ADR-012 | ¿Implementar tests unitarios (Pytest + pytest-asyncio)? | v0.3 |
+Ninguna.

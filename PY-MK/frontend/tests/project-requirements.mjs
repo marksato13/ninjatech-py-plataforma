@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 import { compileFunction } from "node:vm";
+import { estados } from "./soporte/estados.mjs";
+import { cargarSeguimiento } from "./soporte/seguimiento.mjs";
 
 const require = createRequire(import.meta.url);
 const React = require("react");
@@ -18,7 +20,7 @@ function load(file, fixtures = {}) {
     },
   });
   const exports = {};
-  compileFunction(outputText, ["exports", "require"])(exports, (name) => fixtures[name] ?? require(name));
+  compileFunction(outputText, ["exports", "require"])(exports, (name) => fixtures[name] ?? estados[name] ?? require(name));
   return exports;
 }
 
@@ -29,7 +31,7 @@ const shared = {
   "next/link": ({ href, children }) => React.createElement("a", { href }, children),
   "next/navigation": { useParams: () => ({ projectId: "317" }), useSearchParams: () => new URLSearchParams() },
 };
-const { SeguimientoVista } = load("components/tracking/seguimiento-vista.tsx", {
+const { SeguimientoVista } = cargarSeguimiento(load, "", {
   ...shared, "@/lib/auth": {}, "@/lib/api/tracking": {}, "@/lib/validation": {},
   "@/lib/phase-progress": load("lib/phase-progress.ts"),
   "@/lib/upcoming-tasks": load("lib/upcoming-tasks.ts"),

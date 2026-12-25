@@ -43,6 +43,7 @@ import { memberLabel, TeamReadNotice } from "@/components/proyectos/project-team
 import { useMiAcceso } from "@/lib/hooks/use-mi-acceso";
 import { fechaCorta, TarjetaProyecto } from "@/components/proyectos/tarjeta-proyecto";
 import { getProjectStatusLabel } from "@/lib/labels";
+import { LoadingState } from "@/components/ui/query-state";
 
 // Clave propia: esta página guarda un objeto y QK.projects() guarda una lista. Compartirla rompía el
 // inicio al volver. Cuelga de QK.projects() para que las invalidaciones sigan llegando.
@@ -108,7 +109,7 @@ function ProjectList({ list }: { list: ReturnType<typeof useDashboardList> }) {
   // P-05: cargar miembros de proyectos
   const { nivelDeRuta } = useMiAcceso();
   const teamQuery = useQuery<ProjectMemberItem[]>({
-    queryKey: ["project-members", "all", currentUser?.id],
+    queryKey: QK.projectMembersAll(currentUser?.id),
     queryFn: () => getAllProjectMembers(),
     enabled: isAdmin,
   });
@@ -217,7 +218,6 @@ function ProjectList({ list }: { list: ReturnType<typeof useDashboardList> }) {
     <section className="page-stack">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Admin</p>
           <h2>Proyectos</h2>
           {list.localLine ? (
             <button className="button button-ghost button-sm" type="button" onClick={list.clearLine}>
@@ -342,7 +342,7 @@ function ProjectList({ list }: { list: ReturnType<typeof useDashboardList> }) {
             );
 
             if (isLoading) {
-              return <div className="empty-state">Cargando proyectos...</div>;
+              return <LoadingState>Cargando proyectos…</LoadingState>;
             }
             if (loadError) return null;
             if (filteredItems.length === 0 && items.length > 0) {

@@ -29,6 +29,7 @@ import { getStatusBadgeClass } from "@/lib/role-utils";
 import { getReviewStatusLabel, getSeverityLabel } from "@/lib/labels";
 import { Modal } from "@/components/ui/modal";
 import { QK } from "@/lib/query-keys";
+import { LoadingState } from "@/components/ui/query-state";
 
 // Las consolas (integrations) y la puntuacion por host son de la capsula de
 // telemetria. Apagada, sus rutas no existen en el backend: no se consultan ni se
@@ -45,7 +46,7 @@ const KPIS = [
 
 export default function SecurityReviewsPage() {
   return (
-    <Suspense fallback={<div className="empty-state" role="status">Cargando revisiones…</div>}>
+    <Suspense fallback={<LoadingState>Cargando revisiones…</LoadingState>}>
       <SecurityReviewsContent />
     </Suspense>
   );
@@ -81,6 +82,7 @@ function SecurityReviewsContent() {
   const { data: users = [] } = useQuery<DashboardUser[]>({
     queryKey: QK.users(),
     queryFn: () => getUsers(),
+    enabled: isAdmin,
   });
 
   // El estado se filtra aqui y no en el servidor: si no, al elegir uno las demas cifras caen a 0.
@@ -160,7 +162,7 @@ function SecurityReviewsContent() {
   return (
     <section className="page-stack">
       <div className="section-heading">
-        <div><p className="eyebrow">Admin</p><h2>Agenda de revisiones</h2></div>
+        <div><h2>Agenda de revisiones</h2></div>
         <div className="panel-actions">
           <button
             className="button button-ghost"
@@ -183,7 +185,10 @@ function SecurityReviewsContent() {
       </div>
 
       {!TELEMETRIA && (
-        <p className="state-panel" role="status">Las revisiones nuevas necesitan la cápsula de telemetría, que está apagada. Las existentes se pueden consultar.</p>
+        <p className="state-panel" role="status">
+          Aquí se consultan las revisiones de consolas ya hechas. Para una evaluación nueva, crea un{" "}
+          <Link href="/dashboard/audits">encargo de auditoría</Link>.
+        </p>
       )}
 
       {/* KPI strip */}
@@ -232,7 +237,7 @@ function SecurityReviewsContent() {
         {error || detailError ? (
           <p className="form-error" role="alert">No se pudieron cargar las revisiones: {(error ?? detailError)?.message}</p>
         ) : loading || (!!severity && conSeveridad.isPending) ? (
-          <div className="empty-state" role="status">Cargando revisiones…</div>
+          <LoadingState>Cargando revisiones…</LoadingState>
         ) : reviews.length === 0 ? (
           <EmptyState
             icon={ShieldCheck}
@@ -260,7 +265,8 @@ function SecurityReviewsContent() {
                   </div>
                   <div>
                     <span className="card-label">Revisor</span>
-                    <span>{users.find((u) => u.id === review.reviewer_user_id)?.full_name || "Sin asignar"}</span>
+                    <span>{users.find((u) => u.id === review.reviewer_user_id)?.full_name
+                      ?? (!review.reviewer_user_id ? "Sin asignar" : review.reviewer_user_id === currentUser?.id ? "Tú" : "Asignada")}</span>
                   </div>
                   {review.executed_at && (
                     <div>

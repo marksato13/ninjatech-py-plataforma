@@ -21,6 +21,17 @@
 
 ## 33-P-06 y 33-P-08 · Comprobaciones de infraestructura
 
+**33-P-08 · Publicación del respaldo SQL · 2026-12-24.** En 64588c7e se
+reprodujeron dos falsos `OK` al fallar el renombrado y al existir un directorio
+en el destino. Las pruebas ahora exigen que en ambos casos se informe el error
+sin iniciar la limpieza. El caso de éxito comprueba el contenido del gzip final.
+
+Con BusyBox y datos ficticios, `python -B -m unittest discover -s tests -v`
+en `PY-MK/infra` terminó con `Ran 27 tests in 10.019s` y `OK`. No se accedió
+al servidor ni se restauró una base real.
+
+### Comprobación anterior
+
 El [contrato de pruebas](../../PY-MK/infra/README-STAGING-PRIVADO.md)
 define los requisitos de aislamiento y cómo ejecutar las pruebas con
 entradas ficticias. La batería comprueba la configuración efectiva, la

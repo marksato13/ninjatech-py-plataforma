@@ -52,7 +52,11 @@ export function DashboardShell({ viewer }: { viewer: AuthUser }) {
   }
   const access = managementAccess(viewer.role, menus.data,
     (path) => supervisor ? "write" : permissions.data?.menus[path], mode);
-  const view = selection && access.views.includes(selection) ? selection : access.preferred;
+  // Con las dos familias, la línea se elige arriba (Todo, Ninja Sec, Ninja Dev) y no se repite aquí.
+  const areas = access.views.filter((v) => v !== "dev" && v !== "sec");
+  const views = menus.data.families.length > 1 && areas.length ? areas : access.views;
+  const view = selection && views.includes(selection) ? selection
+    : access.preferred && views.includes(access.preferred) ? access.preferred : views[0];
   if (!view) return <p className="state-panel" role="status">Aún no tienes módulos visibles en esta vista.</p>;
   const now = new Date();
   const name = nombreDeUsuario(viewer.full_name ?? viewer.name);
@@ -61,16 +65,16 @@ export function DashboardShell({ viewer }: { viewer: AuthUser }) {
     <div className={styles.page}>
       <header className={styles.head}>
         <div>
-          <h1 className={styles.greeting} suppressHydrationWarning>
+          <h2 className={styles.greeting} suppressHydrationWarning>
             {saludoSegunHora(now)}{name ? `, ${name}` : ""}
-          </h1>
+          </h2>
           <p className={styles.date} suppressHydrationWarning>
             {fechaLarga(now)}{mode !== "todo" ? ` · ${NOMBRE_MODO[mode]}` : ""}
           </p>
         </div>
-        <fieldset className={styles.views}>
+        {views.length > 1 ? <fieldset className={styles.views}>
           <legend className="sr-only">Vista de gestión</legend>
-          {access.views.map((key) => {
+          {views.map((key) => {
             const Icon = ICONS[key];
             return (
               <label key={key} data-view={key} data-selected={view === key}>
@@ -81,7 +85,7 @@ export function DashboardShell({ viewer }: { viewer: AuthUser }) {
               </label>
             );
           })}
-        </fieldset>
+        </fieldset> : null}
       </header>
       <ManagementBoard key={`${viewer.id}-${mode}-${view}`} viewer={viewer.id} access={access}
         view={view} mode={mode} today={todayInLima(now)} />

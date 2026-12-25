@@ -11,6 +11,7 @@ import { rutaDisponible } from "@/lib/capsulas";
 import { notifyError } from "@/lib/alerts";
 import { downloadHealthScorePdf, getClients, getHealthScore } from "@/lib/api";
 import { QK } from "@/lib/query-keys";
+import { LoadingState } from "@/components/ui/query-state";
 
 const COLOR: Record<string, string> = { "Saludable": "var(--success)", "Con observaciones": "var(--warning)", "Requiere atención": "var(--danger)" };
 const COLUMNAS = "!grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,1fr)]";
@@ -50,7 +51,6 @@ export default function SocReportPage() {
     <section className="page-stack">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Ninja Sec</p>
           <h2>Salud de seguridad</h2>
         </div>
         {activeClientId && score ? (
@@ -86,7 +86,7 @@ export default function SocReportPage() {
           ? <EmptyState icon={Building2} title="Todavía no hay clientes" description="Registra un cliente para ver esta pantalla." />
           : <EmptyState icon={HeartPulse} title="Elige un cliente" description="Verás su índice de 0 a 100 y qué puntos se restan." />
       )}
-      {isLoading && <div className="empty-state" role="status">Calculando el índice…</div>}
+      {isLoading && <LoadingState>Calculando el índice…</LoadingState>}
       {isError && <p className="state-panel state-error" role="alert">No se pudo calcular el índice. Esto no dice nada de la seguridad del cliente: recarga la página.</p>}
 
       {score && (

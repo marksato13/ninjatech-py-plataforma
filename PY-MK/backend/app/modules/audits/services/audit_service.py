@@ -15,6 +15,7 @@ from app.db.models.project_member import ProjectMember
 from app.db.models.user import User
 from app.modules.audit.services.audit_service import AuditService as AuditLogService
 from app.modules.audits.schemas import AuditCreate, AuditRead, AuditUpdate
+from app.modules.audits.services.audit_pdf import generate_audit_plan_pdf
 
 
 class AuditManagementService:
@@ -26,13 +27,13 @@ class AuditManagementService:
     def _client_or_404(self, client_id: int) -> Client:
         client = self.db.get(Client, client_id)
         if not client or client.organization_id != self.current_user.organization_id:
-            raise HTTPException(status_code=404, detail="Client not found")
+            raise HTTPException(status_code=404, detail="Cliente no encontrado")
         return client
 
     def _validate_lead(self, user_id: int, client_id: int) -> None:
         auditor = self.db.get(User, user_id)
         if not auditor or auditor.organization_id != self.current_user.organization_id:
-            raise HTTPException(status_code=404, detail="Lead auditor not found")
+            raise HTTPException(status_code=404, detail="Auditor líder no encontrado")
         if not auditor.is_active or auditor.status != UserStatus.ACTIVE or auditor.role_code not in (
             RoleCode.SUPER_ADMIN, RoleCode.ADMIN, RoleCode.COLLABORATOR,
         ):
@@ -117,7 +118,7 @@ class AuditManagementService:
     def get(self, audit_id: int) -> Audit:
         audit = self.db.scalar(self._visible_audits().where(Audit.id == audit_id))
         if audit is None:
-            raise HTTPException(status_code=404, detail="Audit not found")
+            raise HTTPException(status_code=404, detail="Encargo no encontrado")
         return audit
 
     def create(self, payload: AuditCreate) -> AuditRead:
@@ -174,3 +175,10 @@ class AuditManagementService:
             self.current_user.id,
         )
         return self._to_read(audit)
+
+    def plan_pdf(self, audit_id: int) -> tuple[bytes, str]:
+        """El PDF del plan y el código del encargo."""
+        audit = self.get(audit_id)
+        client = self.db.get(Client, audit.client_id)
+        auditor = self.db.get(User, audit.lead_auditor_id)
+        return generate_audit_plan_pdf(audit, client, auditor), audit.code

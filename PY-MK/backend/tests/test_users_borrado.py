@@ -14,7 +14,7 @@ from app.db.models.organization import Organization
 from app.db.models.project import Project
 from app.db.models.project_member import ProjectMember
 from app.db.models.user import User
-from app.modules.users.routers.router import _tiene_datos
+from app.modules.users.services.user_service import _tiene_datos
 from tests.conftest import API
 
 pytestmark = pytest.mark.usefixtures("seed_data")

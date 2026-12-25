@@ -13,6 +13,8 @@ export type IntegrationItem = {
   license_expires_at?: string | null;
   responsible_user_id?: number | null;
   is_license_expired?: boolean;
+  /** Cuándo se guardó la credencial (UTC); null si no hay. */
+  credentials_updated_at?: string | null;
   effective_status?: string;
 };
 
@@ -53,6 +55,17 @@ export async function updateIntegration(
   return request<IntegrationItem>(`/integrations/${integrationId}`, { method: "PATCH", body: JSON.stringify(payload) });
 }
 
+export async function saveIntegrationCredentials(
+  integrationId: number,
+  payload: { username: string | null; secret: string },
+): Promise<IntegrationItem> {
+  return request<IntegrationItem>(`/integrations/${integrationId}/credentials`, { method: "PUT", body: JSON.stringify(payload) });
+}
+
+export async function removeIntegrationCredentials(integrationId: number): Promise<IntegrationItem> {
+  return request<IntegrationItem>(`/integrations/${integrationId}/credentials`, { method: "DELETE" });
+}
+
 export async function deleteIntegration(integrationId: number): Promise<{ message: string }> {
   return request<{ message: string }>(`/integrations/${integrationId}`, { method: "DELETE" });
 }
@@ -63,6 +76,58 @@ export async function testIntegrationConnection(payload: { connector_type: strin
 
 export async function collectIntegration(integrationId: number): Promise<{ message: string; status: string }> {
   return request(`/integrations/${integrationId}/collect`, { method: "POST" });
+}
+
+export type SecurityEventItem = {
+  id: number;
+  client_id: number | null;
+  client_name: string | null;
+  integration_id: number;
+  integration_name: string;
+  device_id: number | null;
+  device_hostname: string | null;
+  source_tool: string;
+  category: string;
+  severity: "critical" | "high" | "medium" | "low" | "info";
+  source_ip: string | null;
+  rule_id: string | null;
+  rule_name: string;
+  extra: Record<string, unknown>;
+  is_simulated: boolean;
+  /** UTC, sin zona. */
+  occurred_at: string;
+};
+
+export type SecurityEventFilters = {
+  client_id?: string;
+  source_tool?: string;
+  category?: string;
+  severity?: string;
+  days?: string;
+  limit?: number;
+  offset?: number;
+};
+
+function eventParams(filters: SecurityEventFilters): URLSearchParams {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) if (value !== undefined && value !== "") params.set(key, String(value));
+  return params;
+}
+
+export async function getSecurityEvents(filters: SecurityEventFilters): Promise<{ items: SecurityEventItem[]; total: number }> {
+  return request(`/security-events/?${eventParams(filters)}`);
+}
+
+export type SecurityEventSummary = {
+  total: number;
+  simulated: number;
+  /** Días de Lima, en orden y con los que no tienen eventos. */
+  by_day: { date: string; count: number }[];
+  top_rules: { source_tool: string; rule_id: string | null; rule_name: string; count: number }[];
+};
+
+export async function getSecurityEventSummary(filters: SecurityEventFilters): Promise<SecurityEventSummary> {
+  return request(`/security-events/summary?${eventParams(filters)}`);
 }
 
 export type SnapshotItem = {

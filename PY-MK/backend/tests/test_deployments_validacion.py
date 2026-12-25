@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from pydantic import ValidationError
 
-from app.modules.deployments.router import _version, _fecha
+from app.modules.deployments.schemas import _version, _fecha
 from app.core.time_utils import utcnow
 
 

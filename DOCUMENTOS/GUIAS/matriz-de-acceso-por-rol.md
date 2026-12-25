@@ -2,7 +2,7 @@
 
 <!-- Generado por PY-MK/backend/scripts/matriz_de_acceso.py. No editar a mano. -->
 
-**472 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
+**488 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
 
 ## Cómo leerla
 
@@ -37,6 +37,7 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 - `GET /api/v1/services/homepage/media/{service_id}/{slot}`
 - `GET /api/v1/skills/`
 - `GET /health`
+- `GET /health/ready`
 - `POST /api/v1/auth/google`
 - `POST /api/v1/auth/login`
 - `POST /api/v1/auth/logout`
@@ -178,6 +179,10 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | GET | `/api/v1/integrations/{integration_id}` | ✅ | ✅ | ✅ | ✅ | — |
 | PATCH | `/api/v1/integrations/{integration_id}` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/integrations/{integration_id}/collect` | ✅ | ✅ | ✅ | — | — |
+| DELETE | `/api/v1/integrations/{integration_id}/credentials` | ✅ | ✅ | — | — | — |
+| PUT | `/api/v1/integrations/{integration_id}/credentials` | ✅ | ✅ | — | — | — |
+| GET | `/api/v1/security-events/` | ✅ | ✅ | ✅ | — | — |
+| GET | `/api/v1/security-events/summary` | ✅ | ✅ | ✅ | — | — |
 
 ### leads
 
@@ -228,6 +233,8 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | POST | `/api/v1/alliances/projects/{project_id}/profit/agreements` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | POST | `/api/v1/alliances/projects/{project_id}/profit/{agreement_id}/confirm` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | POST | `/api/v1/alliances/projects/{project_id}/settlements` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
+| GET | `/api/v1/payment-milestones` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
+| GET | `/api/v1/payment-milestones/clients/{client_id}` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | GET | `/api/v1/payment-milestones/projects/{project_id}` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | POST | `/api/v1/payment-milestones/projects/{project_id}` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | DELETE | `/api/v1/payment-milestones/{milestone_id}` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
@@ -243,12 +250,13 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | POST | `/api/v1/project-docs/{doc_id}/verify` | ✅ | — | — | — | — |
 | GET | `/api/v1/project-docs/{doc_id}/versions` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/project-docs/{doc_id}/versions/{version}/restore` | ✅ | ✅ | — | — | — |
-| GET | `/api/v1/project-members` | ✅ | ✅ | — | — | — |
+| GET | `/api/v1/project-members` | ✅ | ✅ | ✅ | — | — |
 | POST | `/api/v1/project-members` | ✅ | ✅ | — | — | — |
 | DELETE | `/api/v1/project-members/{member_id}` | ✅ | ✅ | — | — | — |
 | GET | `/api/v1/project-recommendations` | ✅ | ✅ | — | — | — |
 | GET | `/api/v1/project-requirements` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/project-requirements` | ✅ | ✅ | — | — | — |
+| DELETE | `/api/v1/project-requirements/{requirement_id}` | ✅ | ✅ | — | — | — |
 | GET | `/api/v1/project-teams` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/project-teams` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/projects/` | ✅ | ✅ | — | — | — |
@@ -406,8 +414,16 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | POST | `/api/v1/services/requests` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | PATCH | `/api/v1/services/requests/{request_id}` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/services/requests/{request_id}/convert` | ✅ | ✅ | — | — | — |
+| GET | `/api/v1/services/revisions/open` | ✅ | ✅ | — | — | — |
 | DELETE | `/api/v1/services/{service_id}` | ✅ | — | — | — | — |
 | PATCH | `/api/v1/services/{service_id}/area` | ✅ | ✅ | — | — | — |
+| DELETE | `/api/v1/services/{service_id}/draft` | ✅ | ✅ | — | — | — |
+| PUT | `/api/v1/services/{service_id}/draft` | ✅ | ✅ | — | — | — |
+| POST | `/api/v1/services/{service_id}/draft/publish` | ✅ | — | — | — | — |
+| POST | `/api/v1/services/{service_id}/draft/return` | ✅ | — | — | — | — |
+| POST | `/api/v1/services/{service_id}/draft/submit` | ✅ | ✅ | — | — | — |
+| GET | `/api/v1/services/{service_id}/revisions` | ✅ | ✅ | — | — | — |
+| POST | `/api/v1/services/{service_id}/revisions/{revision_id}/restore` | ✅ | ✅ | — | — | — |
 
 ### sgsi
 
@@ -668,3 +684,4 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | GET | `/api/v1/services/` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | GET | `/api/v1/users/` | ✅ | ✅ | — | — | — |
 | GET | `/health` | 🌐 | 🌐 | 🌐 | 🌐 | 🌐 |
+| GET | `/health/ready` | 🌐 | 🌐 | 🌐 | 🌐 | 🌐 |

@@ -75,6 +75,11 @@ export const userFormSchema = z
     role: z.enum(["admin", "collaborator", "client", "partner"]),
     jobTitle: z.string().optional(),
     customJobTitle: z.string().optional(),
+    clientId: z.string().optional(),
+  })
+  .refine((data) => data.role !== "client" || !!data.clientId, {
+    path: ["clientId"],
+    message: "Elige la empresa del cliente",
   })
   .refine((data) => data.jobTitle !== "Otro" || !!data.customJobTitle, {
     path: ["customJobTitle"],

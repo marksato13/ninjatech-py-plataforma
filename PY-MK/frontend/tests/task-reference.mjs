@@ -6,6 +6,8 @@ import { compileFunction } from "node:vm";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
+import { estados } from "./soporte/estados.mjs";
+import { cargarSeguimiento } from "./soporte/seguimiento.mjs";
 
 const require = createRequire(import.meta.url);
 const { MutationCache, QueryClient, QueryClientProvider, QueryObserver } = require("@tanstack/react-query");
@@ -22,7 +24,7 @@ function load(file, fixtures, createElement = React.createElement) {
   });
   const exports = {};
   compileFunction(outputText, ["exports", "require", "createElement", "React"])(
-    exports, (name) => fixtures[name] ?? require(name), createElement, React);
+    exports, (name) => fixtures[name] ?? estados[name] ?? require(name), createElement, React);
   return exports;
 }
 
@@ -294,7 +296,7 @@ const trackingViewModules = {
   "@/components/ui/modal": {}, "@/lib/alerts": {}, "@/lib/api/project-plan": {},
   "@/lib/api/tracking": {}, "@/lib/auth": {}, "@/lib/session-expired": {}, "@/lib/validation": {},
 };
-const { SeguimientoVista } = load("../src/components/tracking/seguimiento-vista.tsx", trackingViewModules);
+const { SeguimientoVista } = cargarSeguimiento(load, "../src/", trackingViewModules);
 const { ProyectoResumen } = load("../src/components/portal/proyecto-resumen.tsx", {
   ...trackingModules,
   "@/lib/api": {}, "@/lib/labels": load("../src/lib/labels.ts", {}),
@@ -370,7 +372,7 @@ async function syncRepositories(repositories, prepare, duringSync) {
   const notices = [];
   const capture = (level) => (title, text) => notices.push({ level, title, text });
   let sync;
-  const { SeguimientoVista } = load("../src/components/tracking/seguimiento-vista.tsx", {
+  const { SeguimientoVista } = cargarSeguimiento(load, "../src/", {
     ...trackingViewModules,
     "@/components/ui/modal": { Modal: () => null },
     "@/lib/session-expired": { ApiError: Error },

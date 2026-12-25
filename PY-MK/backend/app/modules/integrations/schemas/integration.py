@@ -1,6 +1,6 @@
-from datetime import date
+from datetime import date, datetime
 
-from pydantic import model_validator
+from pydantic import BaseModel, Field, SecretStr, model_validator
 
 from app.common.schemas.base import ORMModel
 
@@ -13,6 +13,8 @@ class IntegrationRead(ORMModel):
     status: str
     config_json: str | None = None
     client_id: int | None = None
+    # Cuándo se guardó la credencial. El dato en sí nunca sale por la API.
+    credentials_updated_at: datetime | None = None
     # Campos de consola (Bloque 1)
     environment: str | None = None
     license_type: str | None = None
@@ -56,3 +58,7 @@ class IntegrationUpdate(ORMModel):
     license_expires_at: date | None = None
     responsible_user_id: int | None = None
     config_json: str | None = None
+
+class IntegrationCredentials(BaseModel):
+    username: str | None = Field(default=None, max_length=120)
+    secret: SecretStr = Field(min_length=1, max_length=2000)

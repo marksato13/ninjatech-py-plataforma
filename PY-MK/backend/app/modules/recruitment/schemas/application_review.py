@@ -19,3 +19,4 @@ class ApplicationReviewRead(ORMModel):
     recommendation: str
     notes: str | None = None
     created_at: datetime | None = None
+    reviewer_name: str | None = None

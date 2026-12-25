@@ -20,6 +20,7 @@ const fixtures = {
   "@/components/dashboard/aviso-solo-lectura": {},
   "@/components/dashboard/chip-linea": { ChipLinea: () => null },
   "@/components/dashboard/homepage-manager": { HomepageManager: () => "Gestión de portada" },
+  "@/components/dashboard/service-editor": { ServiceEditor: () => "Editor de servicio" },
   "@/components/ui/modal": { Modal: ({ isOpen, children }) => isOpen ? children : null },
   "@/components/ui/skeleton": { Skeleton: ({ label }) => label },
   "@/components/ui/empty-state": { EmptyState: ({ title }) => title },

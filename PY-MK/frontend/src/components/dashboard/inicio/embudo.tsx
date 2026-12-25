@@ -60,7 +60,7 @@ export function Embudo({ board, mode }: { board: Management; mode: Modo }) {
     add(sec?.reviews ?? null, "Revisiones abiertas", ShieldCheck, "/dashboard/security-reviews", (data) => ({
       count: data.length, detail: `${data.filter((r) => r.status === "scheduled").length} programadas`,
     }));
-    add(sec?.risks ?? null, "Riesgos altos", TriangleAlert, "/dashboard/risks", (data) => ({
+    add(sec?.risks ?? null, "Riesgos altos", TriangleAlert, "/dashboard/risks?ver=altos", (data) => ({
       count: data.length, detail: "Altos o críticos abiertos", tone: data.length ? "danger" : "success",
     }));
   }
@@ -71,10 +71,10 @@ export function Embudo({ board, mode }: { board: Management; mode: Modo }) {
       ))}
     </nav>
   ) : null;
+  // Los indicadores ya llevan a cada módulo y el menú está al lado: la fila solo hace falta sin ellos.
   if (!stages.length) return shortcuts;
   return (
     <>
-      {shortcuts}
       <section aria-label="Indicadores de la vista">
         <ul className={styles.stages}>
           {stages.map(({ title, icon: Icon, href, count, detail, tone }) => (

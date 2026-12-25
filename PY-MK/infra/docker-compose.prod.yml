@@ -84,9 +84,13 @@ services:
       RESPALDO_DESTINO:         /respaldos
       RESPALDO_RETENCION_DIAS:  ${RESPALDO_RETENCION_DIAS:-14}
       RESPALDO_INTERVALO_HORAS: ${RESPALDO_INTERVALO_HORAS:-24}
+      # Copias de los archivos subidos, y MB que deben quedar libres al hacerlas.
+      RESPALDO_RETENCION_ADJUNTOS: ${RESPALDO_RETENCION_ADJUNTOS:-3}
+      RESPALDO_LIBRE_MINIMO_MB:    ${RESPALDO_LIBRE_MINIMO_MB:-2048}
     volumes:
       - ./respaldos/respaldar.sh:/respaldar.sh:ro
       - ./backups:/respaldos
+      - uploads_data:/adjuntos:ro
     entrypoint: ["sh", "/respaldar.sh"]
     networks:
       - ninjasec-net
@@ -106,6 +110,12 @@ services:
       APP_VERSION:                 ${APP_VERSION:-0.2.0}
       API_PREFIX:                  ${API_PREFIX:-/api/v1}
       DATABASE_URL:                postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST:-postgres}:${POSTGRES_PORT:-5432}/${POSTGRES_DB}
+      # Conexiones a PostgreSQL. Las peticiones que no caben esperan turno y, si no
+      # llega, reciben 503. DB_RESERVA debe ser menor que la suma de las dos primeras.
+      DB_POOL_SIZE:                ${DB_POOL_SIZE:-10}
+      DB_MAX_OVERFLOW:             ${DB_MAX_OVERFLOW:-20}
+      DB_RESERVA:                  ${DB_RESERVA:-6}
+      DB_TURNO_SEGUNDOS:           ${DB_TURNO_SEGUNDOS:-20}
       JWT_SECRET_KEY:              ${JWT_SECRET_KEY:?required}
       JWT_ALGORITHM:               ${JWT_ALGORITHM:-HS256}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
@@ -131,6 +141,11 @@ services:
       # Capsulas encendidas. Vacio = ninguna. "telemetria" esta apagada
       # porque los conectores son simulados.
       CAPSULAS_ACTIVAS:            ${CAPSULAS_ACTIVAS:-}
+      # Dias que se guardan los eventos de seguridad. 0 = sin limite.
+      SECURITY_EVENT_RETENTION_DAYS: ${SECURITY_EVENT_RETENTION_DAYS:-90}
+      # Cifra las credenciales de las consolas. Vacio = no se pueden guardar.
+      # Si se pierde, hay que volver a escribirlas: guardala fuera del servidor.
+      CREDENTIALS_KEYS:            ${CREDENTIALS_KEYS:-}
       # IS_PRODUCTION y APP_ENV son equivalentes: cualquiera de las dos
       # enciende settings.is_production (ver app/core/config.py).
       IS_PRODUCTION:               "true"
@@ -146,7 +161,7 @@ services:
       - uploads_data:/data/uploads
       - ./secretos:/run/secretos:ro
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8024/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8024/health/ready')"]
       interval: 30s
       timeout: 5s
       retries: 5

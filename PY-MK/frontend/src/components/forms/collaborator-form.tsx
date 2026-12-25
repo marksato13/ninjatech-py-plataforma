@@ -4,6 +4,7 @@ import { useId, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
+import { DISPONIBILIDADES, SENIORITIES } from "@/components/directorio/ficha";
 import { CollaboratorProfile, createCollaborator } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/alerts";
 import { collaboratorFormSchema, type CollaboratorFormValues } from "@/lib/validation";
@@ -65,18 +66,24 @@ export function CollaboratorForm({ candidates, onCreated }: CollaboratorFormProp
       >
         <option value="">Selecciona una cuenta</option>
         {candidates.map((account) => (
-          <option key={account.id} value={account.id}>{account.full_name} — {account.email}</option>
+          <option key={account.id} value={account.id}>{account.full_name} ({account.email})</option>
         ))}
       </select>
       {candidates.length === 0 ? (
         <p id={`${field}-help`} className="muted-small">No hay cuentas de colaborador sin ficha disponibles.</p>
       ) : null}
       <label htmlFor={`${field}-position`}>Cargo</label>
-      <input id={`${field}-position`} {...register("positionTitle")} />
-      <label htmlFor={`${field}-seniority`}>Senioridad</label>
-      <input id={`${field}-seniority`} {...register("seniority")} />
+      <input id={`${field}-position`} maxLength={120} {...register("positionTitle")} />
+      <label htmlFor={`${field}-seniority`}>Seniority</label>
+      <select id={`${field}-seniority`} {...register("seniority")}>
+        <option value="">Sin indicar</option>
+        {SENIORITIES.map((nivel) => <option key={nivel} value={nivel}>{nivel}</option>)}
+      </select>
       <label htmlFor={`${field}-availability`}>Disponibilidad</label>
-      <input id={`${field}-availability`} {...register("availability")} />
+      <select id={`${field}-availability`} {...register("availability")}>
+        <option value="">Sin estado</option>
+        {DISPONIBILIDADES.map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}
+      </select>
       {firstError && candidates.length > 0 ? (
         <p id={`${field}-help`} className="form-error" role="alert">Selecciona una cuenta de colaborador.</p>
       ) : null}

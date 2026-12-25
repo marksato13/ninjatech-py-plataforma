@@ -39,3 +39,45 @@ export async function updateServiceRequestStatus(requestId: number, status: stri
 export async function convertServiceRequest(requestId: number, payload: { project_type_id: number; client_id?: number | null; name?: string | null; description?: string | null }): Promise<ServiceRequestItem> {
   return request<ServiceRequestItem>(`/services/requests/${requestId}/convert`, { method: "POST", body: JSON.stringify(payload) });
 }
+
+// Borrador, aprobación e historial (20-P-12). La web solo cambia con `publishServiceDraft`.
+export type ServiceContent = { title: string; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public: boolean; active: boolean };
+export type ServiceRevision = ServiceContent & {
+  id: number; service_id: number; revision: number; status: "draft" | "submitted" | "published" | "superseded"; edit_version: number;
+  review_note?: string | null; edited_by_name?: string | null; approved_by_name?: string | null; approved_at?: string | null; updated_at: string;
+};
+export type ServiceRevisions = { live: ServiceContent; draft?: ServiceRevision | null; history: ServiceRevision[] };
+export type OpenRevision = { service_id: number; status: ServiceRevision["status"] };
+
+export async function getOpenRevisions(): Promise<OpenRevision[]> {
+  return request<OpenRevision[]>("/services/revisions/open");
+}
+
+export async function getServiceRevisions(serviceId: number): Promise<ServiceRevisions> {
+  return request<ServiceRevisions>(`/services/${serviceId}/revisions`);
+}
+
+/** `editVersion`: la del borrador que se tenía delante; 0 si no había. */
+export async function saveServiceDraft(serviceId: number, editVersion: number, content: ServiceContent): Promise<ServiceRevisions> {
+  return request<ServiceRevisions>(`/services/${serviceId}/draft`, { method: "PUT", body: JSON.stringify({ ...content, edit_version: editVersion }) });
+}
+
+export async function submitServiceDraft(serviceId: number, editVersion: number): Promise<ServiceRevisions> {
+  return request<ServiceRevisions>(`/services/${serviceId}/draft/submit`, { method: "POST", body: JSON.stringify({ edit_version: editVersion }) });
+}
+
+export async function publishServiceDraft(serviceId: number, editVersion: number): Promise<ServiceRevisions> {
+  return request<ServiceRevisions>(`/services/${serviceId}/draft/publish`, { method: "POST", body: JSON.stringify({ edit_version: editVersion }) });
+}
+
+export async function returnServiceDraft(serviceId: number, editVersion: number, note: string): Promise<ServiceRevisions> {
+  return request<ServiceRevisions>(`/services/${serviceId}/draft/return`, { method: "POST", body: JSON.stringify({ edit_version: editVersion, note }) });
+}
+
+export async function discardServiceDraft(serviceId: number, editVersion: number): Promise<ServiceRevisions> {
+  return request<ServiceRevisions>(`/services/${serviceId}/draft?edit_version=${editVersion}`, { method: "DELETE" });
+}
+
+export async function restoreServiceRevision(serviceId: number, revisionId: number): Promise<ServiceRevisions> {
+  return request<ServiceRevisions>(`/services/${serviceId}/revisions/${revisionId}/restore`, { method: "POST" });
+}

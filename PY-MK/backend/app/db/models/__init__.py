@@ -67,6 +67,7 @@ from app.db.models.project_link import ProjectLink
 from app.db.models.user_module_block import UserModuleBlock
 from app.db.models.acceso import LineModulePolicy, UserCapability
 from app.db.models.password_link import AccountRecovery, PasswordLink
+from app.db.models.revoked_session import RevokedSession
 from app.db.models.growth import LevelChange, TaskReview
 from app.db.models.project_idea import ProjectIdea
 from app.db.models.project_plan import ProjectPlan, ProjectPlanStep
@@ -81,6 +82,8 @@ from app.db.models.solution import Solution, SolutionLead, SolutionProject
 from app.db.models.nav_visibility import NavVisibility
 from app.db.models.service import Service
 from app.db.models.service_request import ServiceRequest
+from app.db.models.security_event import SecurityEvent
+from app.db.models.service_revision import ServiceRevision
 from app.db.models.skill import Skill
 from app.db.models.study_plan import (
     StudyEnrollment,
@@ -169,6 +172,7 @@ __all__ = [
     "UserCapability",
     "AccountRecovery",
     "PasswordLink",
+    "RevokedSession",
     "NavVisibility",
     "ProjectDevice",
     "ProjectUpdate",
@@ -180,9 +184,11 @@ __all__ = [
     "RequirementItem",
     "RequirementVersion",
     "Role",
+    "SecurityEvent",
     "SecurityReview",
     "Service",
     "ServiceRequest",
+    "ServiceRevision",
     "Skill",
     "StudyEnrollment",
     "StudyModule",

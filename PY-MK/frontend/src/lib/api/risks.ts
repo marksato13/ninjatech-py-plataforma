@@ -109,12 +109,16 @@ export type RiskCreatePayload = {
   vulnerability_ids?: number[];
 };
 
-export type HeatmapCell = { likelihood: number; impact: number; risks: RiskItem[] };
 
 export const getRiskAssets = (clientId?: number) =>
   request<RiskAsset[]>(`/risks/assets${clientId ? `?client_id=${clientId}` : ""}`);
 export const createRiskAsset = (payload: RiskAssetCreatePayload) =>
   request<RiskAsset>("/risks/assets", { method: "POST", body: JSON.stringify(payload) });
+
+export const updateRiskAsset = (id: number, changes: Partial<Omit<RiskAssetCreatePayload, "client_id">>) =>
+  request<RiskAsset>(`/risks/assets/${id}`, { method: "PUT", body: JSON.stringify(changes) });
+export const deleteRiskAsset = (id: number) =>
+  request<void>(`/risks/assets/${id}`, { method: "DELETE" });
 
 export const getRisks = (clientId?: number) =>
   request<RiskItem[]>(`/risks/${clientId ? `?client_id=${clientId}` : ""}`);
@@ -131,9 +135,6 @@ export const createRiskThreat = (payload: { code: string; name: string; category
 export const getRiskVulnerabilities = () => request<RiskCatalogItem[]>("/risks/vulnerabilities");
 export const createRiskVulnerability = (payload: { code: string; name: string; category: string; description?: string }) =>
   request<RiskCatalogItem>("/risks/vulnerabilities", { method: "POST", body: JSON.stringify(payload) });
-
-export const getRiskHeatmap = (clientId?: number) =>
-  request<HeatmapCell[]>(`/risks/heatmap${clientId ? `?client_id=${clientId}` : ""}`);
 
 // 25-P3 · tratamiento, controles y aceptación formal.
 export const updateRiskTreatment = (id: number, changes: RiskTreatmentChanges) =>

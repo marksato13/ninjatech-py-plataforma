@@ -1,5 +1,5 @@
-import { request, requestPublic } from "./client";
-import { type AuthUser, replaceToken } from "@/lib/auth";
+import { request, requestPublic, SESSION_HEADERS } from "./client";
+import { type AuthUser, clearSession, hasSession, renewSession } from "@/lib/auth";
 
 export type { AuthUser }; // re-export so @/lib/api consumers still get the type
 
@@ -17,6 +17,7 @@ export type LoginResponse = {
 export async function login(email: string, password: string): Promise<LoginResponse> {
   return requestPublic<LoginResponse>("/auth/login", {
     method: "POST",
+    credentials: "include", // para que el navegador guarde la cookie
     body: JSON.stringify({ email, password }),
   });
 }
@@ -30,8 +31,24 @@ export async function getGoogleLoginConfig(): Promise<GoogleLoginConfig> {
 export async function loginWithGoogle(credential: string): Promise<LoginResponse> {
   return requestPublic<LoginResponse>("/auth/google", {
     method: "POST",
+    credentials: "include",
     body: JSON.stringify({ credential }),
   });
+}
+
+/**
+ * Sale de este navegador al momento y pide al servidor que anule el acceso y borre la
+ * cookie. Si no hay conexión, la persona sale igual y el acceso caduca por su cuenta.
+ */
+export function cerrarSesion(): void {
+  const conSesion = hasSession();
+  clearSession();
+  if (!conSesion) return;
+  // keepalive: la petición sobrevive al cambio de página. Sin `request`, que con la
+  // sesión caducada avisaría de sesión expirada a quien solo quería salir.
+  void requestPublic("/auth/logout", {
+    method: "POST", keepalive: true, credentials: "include", headers: SESSION_HEADERS,
+  }).catch(() => undefined);
 }
 
 export async function getMe(): Promise<AuthUser> {
@@ -67,7 +84,7 @@ export async function changeMyPassword(payload: { current_password: string; new_
     method: "POST",
     body: JSON.stringify(payload),
   });
-  replaceToken(r.access_token);
+  renewSession(r.access_token);
   return r;
 }
 

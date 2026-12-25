@@ -4,11 +4,11 @@
 
 <!-- avance:inicio -->
 
-**Falta el 15,4 %** · 43 de 280 compromisos abiertos. Hay 237 cerrados (84,6 %).
+**Falta el 15,2 %** · 43 de 282 compromisos abiertos. Hay 239 cerrados (84,8 %).
 
 | Bloque | Total | Cerrados | Abiertos | Falta |
 | --- | ---: | ---: | ---: | ---: |
-| 01–22 · Operación y portal | 190 | 185 | 5 | 2,6 % |
+| 01–22 · Operación y portal | 192 | 187 | 5 | 2,6 % |
 | 23–32 · Módulos por fases | 46 | 19 | 27 | 58,7 % |
 | 33 · Entrega y automatización | 11 | 5 | 6 | 54,5 % |
 | 34–37 · Líneas de negocio, órdenes y permisos | 33 | 28 | 5 | 15,2 % |
@@ -21,7 +21,7 @@ El nombre abre el checklist y la última columna abre los requisitos. La columna
 | --- | ---: | ---: | --- | --- |
 | [01 · Roles y Accesos](01-ROLES-Y-ACCESOS.md) | 20/20 | 0,0 % | — | [Plan 01](../PLANIFICACION/01-ROLES-Y-ACCESOS.md) |
 | [02 · Inicio de Ninja Tech](02-MODULO-DASHBOARD.md) | 9/9 | 0,0 % | — | [Plan 02](../PLANIFICACION/02-MODULO-DASHBOARD.md) |
-| [03 · Clientes](03-MODULO-CLIENTES.md) | 10/10 | 0,0 % | — | [Plan 03](../PLANIFICACION/03-MODULO-CLIENTES.md) |
+| [03 · Clientes](03-MODULO-CLIENTES.md) | 11/11 | 0,0 % | — | [Plan 03](../PLANIFICACION/03-MODULO-CLIENTES.md) |
 | [04 · Integraciones](04-MODULO-INTEGRACIONES.md) | 3/3 | 0,0 % | — | [Plan 04](../PLANIFICACION/04-MODULO-INTEGRACIONES.md) |
 | [05 · Dispositivos](05-MODULO-DISPOSITIVOS.md) | 5/5 | 0,0 % | — | [Plan 05](../PLANIFICACION/05-MODULO-DISPOSITIVOS.md) |
 | [06 · Revisiones de Seguridad](06-MODULO-REVISIONES.md) | 5/5 | 0,0 % | — | [Plan 06](../PLANIFICACION/06-MODULO-REVISIONES.md) |
@@ -38,7 +38,7 @@ El nombre abre el checklist y la última columna abre los requisitos. La columna
 | [17 · Aprobaciones](17-MODULO-APROBACIONES.md) | 6/6 | 0,0 % | — | [Plan 17](../PLANIFICACION/17-MODULO-APROBACIONES.md) |
 | [18 · Alertas y Notificaciones](18-MODULO-ALERTAS.md) | 6/7 | 14,3 % | 06 | [Plan 18](../PLANIFICACION/18-MODULO-ALERTAS.md) |
 | [19 · Documentos y Recursos](19-MODULO-DOCUMENTOS.md) | 6/6 | 0,0 % | — | [Plan 19](../PLANIFICACION/19-MODULO-DOCUMENTOS.md) |
-| [20 · Configuración del sistema](20-MODULO-CONFIGURACION.md) | 10/11 | 9,1 % | 10 | [Plan 20](../PLANIFICACION/20-MODULO-CONFIGURACION.md) |
+| [20 · Configuración del sistema](20-MODULO-CONFIGURACION.md) | 11/12 | 8,3 % | 10 | [Plan 20](../PLANIFICACION/20-MODULO-CONFIGURACION.md) |
 | [21 · Habilidades y Certificaciones](21-MODULO-SKILLS-CERTIFICACIONES.md) | 10/10 | 0,0 % | — | [Plan 21](../PLANIFICACION/21-MODULO-SKILLS-CERTIFICACIONES.md) |
 | [22 · Tareas del equipo y del cliente](22-MODULO-TAREAS-PORTAL.md) | 7/7 | 0,0 % | — | [Plan 22](../PLANIFICACION/22-MODULO-TAREAS-PORTAL.md) |
 | [23 · Topología de Red y Config Visualizer](23-MODULO-TOPOLOGIA.md) | 4/4 | 0,0 % | — | [Plan 23](../PLANIFICACION/23-MODULO-TOPOLOGIA.md) |

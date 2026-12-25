@@ -52,6 +52,7 @@ const shared = {
   "@/lib/query-keys": { QK },
   "./model": model,
   "./audit-dialog": {},
+  "./audit-edit-dialog": {},
   "./audits.module.css": {},
 };
 
@@ -233,4 +234,20 @@ test("ante un 422 de independencia señala al auditor y conserva abierto el form
   assert.deepEqual(result[0], payload);
   assert.equal(result[1][0], "lead_auditor_id");
   assert.match(result[1][1], /independencia de ISO 19011/);
+});
+
+test("la edición del encargo valida como el alta y envía solo los campos editables", async () => {
+  const { auditEditSchema } = model;
+  const edit = { ...draft, status: "reporting" };
+  assert.deepEqual(auditEditSchema.parse(edit), {
+    title: "Gestión de accesos", objective: "Verificar controles", scope: "Altas y bajas", status: "reporting",
+    lead_auditor_id: 11, planned_start: "2026-12-01", planned_end: "2026-12-15",
+  });
+  for (const patch of [{ title: " " }, { status: "abierta" }, { planned_end: "2026-11-30" }]) {
+    assert.equal(auditEditSchema.safeParse({ ...edit, ...patch }).success, false);
+  }
+  const requests = [];
+  const service = load("lib/api/audits.ts", { "./client": { request: (...args) => requests.push(args) } });
+  await service.updateAudit(3, { status: "closed" });
+  assert.deepEqual(requests, [["/audits/3", { method: "PUT", body: JSON.stringify({ status: "closed" }) }]]);
 });

@@ -19,6 +19,9 @@ import { Modal } from "@/components/ui/modal";
 import { QK } from "@/lib/query-keys";
 import { detalleEvento, eventoTicket, fechaHora, PRIORIDADES } from "@/components/portal/etiquetas";
 import { AvisoGarantia, BadgeFase, BadgeTipo, CambioCliente } from "@/components/tickets/solicitud-cambio";
+import { Ticket } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState, LoadingState } from "@/components/ui/query-state";
 
 export default function PortalTicketsPage() {
   const [tab, setTab] = useState<"open" | "closed">("open");
@@ -34,7 +37,7 @@ export default function PortalTicketsPage() {
 
   // La API filtra por UN estado; antes "Abiertos" pedía solo `open` y un ticket en
   // curso o pendiente (p. ej. un cambio ya convertido en tarea) no salía en ninguna pestaña.
-  const { data: todos = [], isLoading, error } = useQuery<SupportTicketItem[]>({
+  const { data: todos = [], isLoading, isFetching, error, refetch } = useQuery<SupportTicketItem[]>({
     queryKey: QK.tickets({ portal: true }),
     queryFn: () => getSupportTickets(),
   });
@@ -117,11 +120,11 @@ export default function PortalTicketsPage() {
       </div>
       <article className="panel">
         {error ? (
-          <p className="form-error" role="alert">No se pudieron cargar los tickets: {error.message}</p>
+          <ErrorState onRetry={() => void refetch()} retrying={isFetching}>No se pudieron cargar los tickets: {error.message}</ErrorState>
         ) : isLoading ? (
-          <div className="empty-state">Cargando tickets…</div>
+          <LoadingState>Cargando tickets…</LoadingState>
         ) : tickets.length === 0 ? (
-          <div className="empty-state">No hay tickets {tab === "open" ? "abiertos" : "cerrados"}.</div>
+          <EmptyState icon={Ticket} title={`No hay tickets ${tab === "open" ? "abiertos" : "cerrados"}.`} />
         ) : (
           <div className="table-like">
             <div className="table-row table-head !grid-cols-[64px_minmax(0,1fr)_110px_140px] max-[700px]:!grid-cols-[minmax(0,1fr)] max-[700px]:!hidden">

@@ -49,6 +49,28 @@
 | 21 | offline → rojo | ✅ |
 | 22 | decommissioned → gris | ✅ |
 
+| 23 | retired (Retirado), decommissioned e inactive → de baja: sin avisos ni informe de renovación. Solo administración da de baja o reactiva | ✅ |
+| 24 | unknown, healthy, warning y otros valores antiguos → se muestran y se conservan al editar | ✅ |
+
+---
+
+## Revisión del 25/12/2026
+
+La pantalla se separó en `frontend/src/components/devices/inventario/`: `textos.ts`, `datos.ts`, `formulario.tsx`, `agregar.tsx`, `tarjeta.tsx` y `filtros.tsx`. Donde las tablas de arriba citan `devices/page.tsx`, el código está ahora en esas piezas.
+
+| Antes | Ahora |
+|-------|-------|
+| No se podía elegir la sede: el equipo no llegaba a ningún cliente | Cliente y sede al agregar y al editar |
+| Un equipo retirado seguía mostrando «Retirar» y daba error | El botón desaparece |
+| Cualquiera que editara podía dar de baja desde el estado | Solo administración (`device_rules.py`) |
+| Un nivel desconocido rompía la pantalla; uno inventado se guardaba | El servidor lo rechaza con motivo; lo antiguo se muestra tal cual |
+| Editar reenviaba la ficha entera y pisaba cambios ajenos | Solo viaja lo que cambió |
+| La última vista se calculaba con otra zona horaria | Fecha y hora de Lima |
+| El Excel ignoraba los filtros y llevaba códigos en inglés | Mismos filtros y textos que la pantalla, con cliente, criticidad y garantía (`inventory_sheet.py`) |
+| Eventos enlazaba a una ficha de equipo que no existe | Abre el inventario con el equipo buscado |
+
+Pruebas: `backend/tests/test_equipos_del_panel.py`, `frontend/tests/equipos-inventario.mjs` y `frontend/tests/device-warranty.mjs`.
+
 ---
 
 ## Archivos modificados
@@ -68,7 +90,7 @@
 |---------|-----|
 | `frontend/src/lib/api/devices.ts` | `getDevices()`, `createDevice()`, `updateDevice()`, `retireDevice()`, `exportDevicesXlsx()` |
 | `backend/app/modules/devices/services/device_service.py` | Lógica de negocio: org boundary, CLIENT role filter, audit |
-| `backend/app/modules/devices/routers/router.py` | `PATCH /devices/{id}` (staff), `DELETE /devices/{id}` → retire (solo super_admin en backend) |
+| `backend/app/modules/devices/routers/router.py` | `PATCH /devices/{id}` (staff), `DELETE /devices/{id}` → retire (admin y super_admin en backend; el botón solo lo ve super_admin) |
 
 ---
 

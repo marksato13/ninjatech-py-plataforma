@@ -138,10 +138,10 @@ export default function SolucionesPage() {
         {edit && <Button onClick={() => setDialogo({ tipo: "nueva" })}><Plus size={18} aria-hidden="true" />Nueva solución</Button>}
       </div>
       {companies && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Agrupar proyectos">
+        <div className="tab-list" role="group" aria-label="Agrupar proyectos">
           {([["solucion", "Por solución"], ["empresa", "Por empresa"]] as const).map(([v, t]) => (
-            <Button key={v} variant={vista === v ? "primary" : "ghost"} aria-pressed={vista === v}
-              onClick={() => { setVista(v); setQuery(""); }}>{t}</Button>
+            <button key={v} type="button" className={`tab ${vista === v ? "tab-active" : ""}`} aria-pressed={vista === v}
+              onClick={() => { setVista(v); setQuery(""); }}>{t}</button>
           ))}
         </div>
       )}

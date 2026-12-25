@@ -105,7 +105,7 @@ Detalle: [`DOCUMENTOS/ESTRATEGIA/`](DOCUMENTOS/ESTRATEGIA/) y [`AGENTS.md`](AGEN
 | [`DOCUMENTOS/ROADMAP.md`](DOCUMENTOS/ROADMAP.md) | El orden de trabajo |
 | [`qa/`](qa/) | Pruebas de extremo a extremo (Playwright) |
 
-`DOCUMENTOS/HISTORICO/` es material antiguo y **no es fuente de verdad**.
+Los planes antiguos se retiraron el 24/12/2026 y siguen en el historial de Git.
 
 ## Seguridad
 

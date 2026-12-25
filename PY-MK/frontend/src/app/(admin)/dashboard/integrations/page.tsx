@@ -25,6 +25,9 @@ import { Modal } from "@/components/ui/modal";
 import { estadoConsola, fechaCorta, textoLicencia } from "@/lib/consolas";
 import { getStoredUser } from "@/lib/auth";
 import { QK } from "@/lib/query-keys";
+import { Plug } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState, LoadingState } from "@/components/ui/query-state";
 
 export default function DashboardIntegrationsPage() {
   // Esta pantalla pertenece a la capsula "telemetria". Si esta
@@ -43,7 +46,7 @@ export default function DashboardIntegrationsPage() {
 
   const [ocupada, setOcupada] = useState<number | null>(null);
 
-  const { data: items = [], isLoading, isError } = useQuery<IntegrationItem[]>({
+  const { data: items = [], isLoading, isFetching, isError, refetch } = useQuery<IntegrationItem[]>({
     queryKey: QK.integrations(),
     queryFn: () => getIntegrations(),
   });
@@ -84,7 +87,7 @@ export default function DashboardIntegrationsPage() {
     try {
       const result = await collectIntegration(item.id);
       setMessage(`${item.name}: ${result.status === "connected" ? "recogida de datos de ejemplo programada." : "el servidor no admite este tipo de conector."}`);
-      await Promise.all([load(), queryClient.invalidateQueries({ queryKey: ["devices"] })]);
+      await Promise.all([load(), ...["devices", "security-events"].map((clave) => queryClient.invalidateQueries({ queryKey: [clave] }))]);
     } catch (err) {
       notifyError("No se pudieron recoger los datos", err instanceof Error ? err.message : undefined);
     } finally {
@@ -115,8 +118,10 @@ export default function DashboardIntegrationsPage() {
   return (
     <section className="page-stack">
       <div className="section-heading">
-        <p className="eyebrow">Ninja Sec</p>
-        <h2>Integraciones</h2>
+        <div>
+          <h2>Integraciones</h2>
+        </div>
+        <Link className="button button-secondary" href="/dashboard/integrations/eventos">Ver eventos</Link>
       </div>
 
       <AvisoSimulado>
@@ -144,11 +149,11 @@ export default function DashboardIntegrationsPage() {
           </div>
           {clientsError ? <p className="state-error" role="alert">No se pudo cargar la lista de clientes.</p> : null}
           {isLoading ? (
-            <div className="empty-state" role="status">Cargando consolas…</div>
+            <LoadingState>Cargando consolas…</LoadingState>
           ) : isError ? (
-            <p className="state-error" role="alert">No se pudieron cargar las consolas. Recarga la página.</p>
+            <ErrorState onRetry={() => void refetch()} retrying={isFetching}>No se pudieron cargar las consolas.</ErrorState>
           ) : visibles.length === 0 ? (
-            <div className="empty-state">{items.length === 0 ? "Todavía no hay consolas registradas." : "Este cliente no tiene consolas."}</div>
+            <EmptyState icon={Plug} title={items.length === 0 ? "Todavía no hay consolas registradas." : "Este cliente no tiene consolas."} />
           ) : (
             <div className="card-grid">
               {visibles.map((item) => {

@@ -1,5 +1,5 @@
 /**
- * Catálogo de marcas y tecnologías que NinjaSec usa en proyectos y laboratorios.
+ * Catálogo de marcas y tecnologías que Ninja Tech usa en proyectos y laboratorios.
  *
  * Generado a partir de un inventario (perfil de GitHub, entregables y cursos) y
  * mantenido a mano desde aquí. Cada logo viene de una fuente con licencia libre:
@@ -86,7 +86,7 @@ export type Marca = {
 };
 
 export const CATEGORIAS_MARCA: { id: CategoriaMarca; titulo: string }[] = [
-  { id: "servicio", titulo: "Servicios NinjaSec" },
+  { id: "servicio", titulo: "Servicios de Ninja Tech" },
   { id: "red", titulo: "Redes y equipos" },
   { id: "seguridad", titulo: "Seguridad" },
   { id: "sistema-operativo", titulo: "Sistemas operativos" },

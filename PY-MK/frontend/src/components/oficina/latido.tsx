@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 import { enviarLatido } from "@/lib/api/oficina";
-import { getStoredToken } from "@/lib/auth";
+import { hasSession } from "@/lib/auth";
 
 /** Cada cuánto se avisa de que seguimos aquí.
  *
@@ -30,7 +30,7 @@ export function Latido() {
   const rutaActual = useRef(ruta);
 
   useEffect(() => {
-    if (!getStoredToken()) return;
+    if (!hasSession()) return;
 
     let vivo = true;
     const latir = () => {
@@ -58,7 +58,7 @@ export function Latido() {
   // lo que leerá el siguiente latido periódico.
   useEffect(() => {
     rutaActual.current = ruta;
-    if (!getStoredToken() || document.visibilityState === "hidden") return;
+    if (!hasSession() || document.visibilityState === "hidden") return;
     void enviarLatido(ruta ?? "/dashboard").catch(() => {});
   }, [ruta]);
 

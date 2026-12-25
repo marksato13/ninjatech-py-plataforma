@@ -14,8 +14,8 @@ from app.db.models.organization import Organization
 from tests.test_critical_device_alerts import API, _auth, _integration
 from tests.test_modulos_por_persona import AD, _apagar, _escenario
 
-alerts = import_module("app.modules.alerts.routers.router")
-catalog = import_module("app.modules.device_catalog.routers.router")
+alerts = import_module("app.modules.alerts.services.active_alerts_service")
+catalog = import_module("app.modules.device_catalog.services.device_catalog_service")
 report_url = f"{API}/catalog/devices/renewal"
 
 

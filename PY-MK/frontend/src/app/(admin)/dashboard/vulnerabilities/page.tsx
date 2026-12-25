@@ -13,6 +13,7 @@ import { QK } from "@/lib/query-keys";
 import { getSeverityLabel } from "@/lib/labels";
 import { SeverityBadge } from "@/components/ui/severity-badge";
 import { cveTone, epssTone } from "@/components/ui/severity";
+import { LoadingState } from "@/components/ui/query-state";
 
 const COLUMNAS = "!grid-cols-[150px_minmax(0,1fr)_60px_110px_100px]";
 const SEVERIDADES = ["critical", "high", "medium", "low", "unknown"];
@@ -38,7 +39,6 @@ export default function VulnerabilitiesPage() {
     <section className="page-stack">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Ninja Sec</p>
           <h2>Inventario de vulnerabilidades</h2>
         </div>
       </div>
@@ -78,7 +78,7 @@ export default function VulnerabilitiesPage() {
           />
         )
       )}
-      {isLoading && <div className="empty-state">Cargando vulnerabilidades…</div>}
+      {isLoading && <LoadingState>Cargando vulnerabilidades…</LoadingState>}
       {activeClientId && isError && (
         <p className="state-panel state-error" role="alert">No se pudo consultar el inventario. Esto no significa que no haya vulnerabilidades: recarga la página.</p>
       )}

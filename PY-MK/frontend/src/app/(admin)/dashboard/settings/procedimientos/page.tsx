@@ -16,6 +16,7 @@ import { QK } from "@/lib/query-keys";
 
 import { formalityLabels, WorkflowDetails, WorkflowEditor } from "./workflow-dialogs";
 import { ConMarca } from "@/components/ui/marca-icono";
+import { ErrorState } from "@/components/ui/query-state";
 
 const statusLabels: Record<WorkflowStatus, string> = {
   draft: "Borrador", published: "Publicada", retired: "Retirada",
@@ -82,7 +83,7 @@ export default function WorkflowTemplatesPage() {
   }
 
   if (!canRead) {
-    return <section className="page-stack"><p className="empty-state">No tienes acceso a procedimientos.</p></section>;
+    return <section className="page-stack"><ErrorState>No tienes acceso a procedimientos.</ErrorState></section>;
   }
 
   const groups = new Map<string, WorkflowTemplate[]>();

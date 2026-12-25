@@ -37,13 +37,14 @@ Verificadas contra el código, no supuestas:
 
 ```bash
 # 1. En el servidor, clonar el repo y entrar a infra/
-git clone <repo> && cd ninjasec-platform/PY-MK/infra
+git clone <repo> && cd ninjatech-py-plataforma/PY-MK/infra
 
 # 2. Copiar y completar el .env real (nunca commitear este archivo)
 cp ../.env.example .env
 # Editar .env:
 #   - POSTGRES_PASSWORD: openssl rand -base64 24
 #   - JWT_SECRET_KEY:    python3 -c "import secrets; print(secrets.token_urlsafe(64))"
+#   - CREDENTIALS_KEYS:  openssl rand -base64 32 | tr '+/' '-_'  (cifra las credenciales de las consolas; copia aparte)
 #   - DOMAIN:            tu-subdominio.duckdns.org (o tu dominio)
 #   - ACME_EMAIL:        tu email (Let's Encrypt manda avisos de expiración ahí)
 #   - CORS_ORIGINS:      https://tu-subdominio.duckdns.org

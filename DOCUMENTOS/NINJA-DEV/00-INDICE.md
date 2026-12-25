@@ -23,4 +23,4 @@ Ninja Dev es el área de desarrollo de software de Ninja Tech para pymes peruana
 3. Registrar decisiones, riesgos, cambios de alcance, pruebas y conformidad con enlaces a evidencia.
 4. Compartir con el cliente solo los documentos aprobados para él; conservar los internos bajo acceso restringido.
 
-La propuesta comercial, las tarifas reales y los contratos viven en el repositorio privado `ninjasec-empresa`. Esta guía no los reemplaza.
+La propuesta comercial, las tarifas reales y los contratos viven en el repositorio privado `ninjatech-empresa`. Esta guía no los reemplaza.

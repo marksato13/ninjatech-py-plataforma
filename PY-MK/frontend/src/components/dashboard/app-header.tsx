@@ -34,7 +34,7 @@ export function AppHeader({ home, title, section, expanded, onToggle, actions, c
             <ChevronRight size={16} aria-hidden="true" />
           </>
         )}
-        <span aria-current="page" title={title}>{title}</span>
+        <h1 aria-current="page" title={title}>{title}</h1>
       </nav>
       <div className="topbar-actions">
         {actions}

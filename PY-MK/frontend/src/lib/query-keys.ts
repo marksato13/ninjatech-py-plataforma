@@ -42,6 +42,9 @@ export const QK = {
   integrations:    (clientId?: number)         => ["integrations", clientId]     as const,
   integration:     (id: number)               => ["integration", id]            as const,
 
+  securityEvents:  (f?: object)               => ["security-events", f]      as const,
+  securityEventSummary: (f?: object)          => ["security-events", "summary", f] as const,
+
   // Security Reviews
   findingEvidence: (viewerId: number, clientId: number) => ["reviews", "compliance-evidence", viewerId, clientId] as const,
   reviews:         (f?: object)               => ["reviews", f]                 as const,
@@ -67,6 +70,9 @@ export const QK = {
   highlights: () => ["homepage", "public"] as const,
   managedHighlights: () => ["services", "homepage", getStoredUser()?.id, getStoredUser()?.organization_id] as const,
   services:        ()                          => ["services"]                   as const,
+  // Fuera de "services": refrescar el catálogo no debe pisar un formulario abierto.
+  openRevisions:   ()                          => ["service-revisions", "open"]  as const,
+  serviceRevisions: (id: number)               => ["service-revisions", id]      as const,
   serviceRequests: ()                          => ["service-requests"]           as const,
 
   // Reports
@@ -128,6 +134,8 @@ export const QK = {
   projectEvidence: (id: number)                => ["project-evidence", id, getStoredUser()?.id ?? null] as const,
   projectPlan:     (id: number)                => ["project-plan", id]           as const,
   paymentMilestones: (id: number)              => ["payment-milestones", id]     as const,
+  cobros:          ()                          => ["payment-milestones", "all"]  as const,
+  clientPayments:  (clientId?: number)         => ["payment-milestones", "client", ...(clientId ? [clientId] : [])] as const,
 
   // Ventanas de trabajo
   workWindows:     (f?: object)               => ["work-windows", f]            as const,
@@ -157,6 +165,13 @@ export const QK = {
   productsManagement: ()                       => ["products", "manage"]         as const,
   architectureModels: ()                       => ["architecture-models"]         as const,
 
+  projectSkills:   (projectId: number)         => ["project-requirements", projectId] as const,
+  projectRecommendations: (projectId: number)  => ["project-recommendations", projectId] as const,
+  projectMembersAll: (userId?: number)         => ["project-members", "all", userId] as const,
+  reviewDetail:    (id: number | null)         => ["security-review", id, "detail"] as const,
+  portalDocuments: ()                          => ["portal-documents"]            as const,
+  accessTemplates: ()                          => ["access", "templates"]        as const,
+
   // Risks
   riskThreshold: (clientId: number, userId: number) => ["risk-threshold", clientId, userId] as const,
   riskAssets:      (clientId?: number)         => ["risk-assets", clientId]       as const,
@@ -164,7 +179,6 @@ export const QK = {
   risks:           (clientId?: number)         => ["risks", clientId]             as const,
   riskThreats:     ()                          => ["risk-threats"]                as const,
   riskVulnerabilities: ()                      => ["risk-vulnerabilities"]        as const,
-  riskHeatmap:     (clientId?: number)         => ["risk-heatmap", clientId]      as const,
   hostScores:      (clientId?: number)         => ["host-scores", clientId]       as const,
 
   // Hardening
@@ -188,6 +202,8 @@ export const QK = {
 
   // Órdenes de trabajo (plan 36)
   workRequests:    ()                          => ["work-requests"]               as const,
+  clientWorkRequests: (clientId: number)       => ["work-requests", "client", clientId] as const,
+  clientQuotes:    (clientId: number)          => ["quotes", "client", clientId]  as const,
   quotes:          ()                          => ["quotes"]                      as const,
   quote:           (id: number)                => ["quotes", id]                  as const,
   workOrders:      ()                          => ["work-orders"]                 as const,

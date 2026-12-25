@@ -99,6 +99,7 @@ POR_PADRE: dict[str, tuple[str, str]] = {
     "risk_assets": ("client_id", "clients"),
     "risks": ("client_id", "clients"),
     "risk_controls": ("risk_id", "risks"),
+    "security_events": ("client_id", "clients"),
     "security_reviews": ("client_id", "clients"),
     "review_attachments": ("review_id", "security_reviews"),
     "review_checklist_items": ("review_id", "security_reviews"),
@@ -109,7 +110,7 @@ POR_PADRE: dict[str, tuple[str, str]] = {
 # Sin línea propia y solo de seguridad: en un cliente compartido no los ve quien solo es Dev.
 _SEC = frozenset({
     "architecture_models", "audits", "client_control_status", "devices", "integrations", "reports", "risk_assets",
-    "risks", "security_reviews",
+    "risks", "security_events", "security_reviews",
 })
 
 # De una persona: se ven si se ve a la persona.
@@ -120,7 +121,7 @@ POR_PERSONA = frozenset({
 
 # Con regla escrita en `condicion`.
 ESPECIALES = frozenset({
-    "clients", "client_systems", "client_services", "service_requests", "devices", "work_events", "audit_logs", "dashboard_goals",
+    "clients", "client_systems", "client_services", "service_requests", "service_revisions", "devices", "work_events", "audit_logs", "dashboard_goals",
     "study_progress", "risk_threats", "risk_vulnerabilities", "project_links",
     "work_order_projects", "project_team_confirmations",
 })
@@ -131,7 +132,7 @@ SOLO_TODO: frozenset[str] = frozenset()
 # Catálogos, configuración y lo que hace falta para autenticar. `client_profiles` va aquí
 # porque «usuarios sin empresa» se calcula por ausencia: filtrarla ofrecería los de otra línea.
 LIBRES = frozenset({
-    "organizations", "roles", "users", "user_lines", "user_module_blocks", "line_module_policies", "user_capabilities", "password_links", "client_lines", "client_profiles", "business_lines", "areas",
+    "organizations", "roles", "users", "user_lines", "user_module_blocks", "line_module_policies", "user_capabilities", "password_links", "revoked_sessions", "client_lines", "client_profiles", "business_lines", "areas",
     # La oficina enseña la planta entera de la organización, sin filtrar por
     # línea: su razón de ser es ver quién está disponible, y una planta donde
     # cada quien ve solo a los de su línea no sirve para eso. Va con `users`,
@@ -223,6 +224,10 @@ class Limite:
             return and_(c("client_id").in_(self._clientes()), c("service_id").in_(self._servicios()))
         if tabla == "service_requests":
             return c("service_id").in_(self._servicios())
+        if tabla == "service_revisions":
+            # Un servicio sin línea lo edita cualquier admin, igual que al asignarle área.
+            s = _T["services"]
+            return c("service_id").in_(select(s.c.id).where(or_(s.c.line_id.is_(None), s.c.line_id.in_(self.lineas))))
         if tabla == "devices":
             return or_(c("integration_id").in_(self._ids("integrations")), c("site_id").in_(self._ids("client_sites")))
         if tabla == "work_events":

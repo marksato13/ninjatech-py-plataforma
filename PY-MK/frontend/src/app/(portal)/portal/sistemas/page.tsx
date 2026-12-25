@@ -9,6 +9,8 @@ import { QK } from "@/lib/query-keys";
 import { ENTORNO, ESTADO_SISTEMA, PLAN_SOPORTE, fechaCorta, mensajeError, textoVence } from "@/components/ninja-dev/etiquetas";
 import s from "@/components/ninja-dev/ninja-dev.module.css";
 import { ConMarca, ListaMarcas } from "@/components/ui/marca-icono";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState, LoadingState } from "@/components/ui/query-state";
 
 /**
  * 35-P-01 · Mis sistemas. El backend ya le quita al cliente el repositorio,
@@ -16,7 +18,7 @@ import { ConMarca, ListaMarcas } from "@/components/ui/marca-icono";
  * manda los de producción que llegaron, sin el checklist interno.
  */
 export default function MisSistemasPage() {
-  const { data, isLoading, error } = useQuery({ queryKey: QK.clientSystems(undefined), queryFn: () => getClientSystems() });
+  const { data, isLoading, isFetching, error, refetch } = useQuery({ queryKey: QK.clientSystems(undefined), queryFn: () => getClientSystems() });
   const { data: desp, isLoading: cargandoVersiones, error: errorVersiones } = useQuery({ queryKey: QK.deployments({}), queryFn: () => getDeployments({}) });
 
   const sistemas = data?.systems ?? [];
@@ -26,7 +28,6 @@ export default function MisSistemasPage() {
     <section className="page-stack">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Tus sistemas</p>
           <h2>Mis sistemas</h2>
           <p className="muted-small" style={{ margin: "4px 0 0" }}>
             Lo que construimos para ti: dónde está publicado, hasta cuándo tiene garantía y qué versiones salieron.
@@ -35,14 +36,11 @@ export default function MisSistemasPage() {
       </div>
 
       {isLoading ? (
-        <div className="empty-state">Cargando…</div>
+        <LoadingState>Cargando…</LoadingState>
       ) : error ? (
-        <div className="empty-state" role="alert">No se pudieron cargar tus sistemas: {mensajeError(error)}</div>
+        <ErrorState onRetry={() => void refetch()} retrying={isFetching}>No se pudieron cargar tus sistemas: {mensajeError(error)}</ErrorState>
       ) : sistemas.length === 0 ? (
-        <div className="empty-state">
-          <AppWindow size={20} style={{ opacity: 0.6 }} />
-          <p style={{ margin: "6px 0 0" }}>Aún no tienes sistemas registrados con nosotros.</p>
-        </div>
+        <EmptyState icon={AppWindow} title="Aún no tienes sistemas registrados con nosotros." />
       ) : sistemas.map((x) => {
         const suyas = versiones.filter((d) => d.system_id === x.id).slice(0, 5);
         return (

@@ -49,4 +49,4 @@ cd infra && docker compose -p ninjasec up -d --build
 5. **Nada de credenciales en el repositorio.** Los `.env` no se versionan.
 
 Guía completa para quien trabaje en el código: [`CLAUDE.md`](CLAUDE.md).
-Despliegue: [`DEPLOY.md`](DEPLOY.md) e [`infra/`](infra/).
+Despliegue: [procedimiento](../DOCUMENTOS/FLUJOS/DESPLIEGUE-PRODUCCION.md) e [`infra/`](infra/).

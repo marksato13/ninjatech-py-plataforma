@@ -89,7 +89,9 @@ def test_todo_menu_tiene_modulo_o_queda_libre_a_proposito():
     con = {x for m in MODULOS for x in m.menus}
     assert all(opcion("staff", x) for x in con)
     assert {o.clave for o in opciones_de("staff")} - con == {
-        "/dashboard", "/dashboard/panel-dev", "/dashboard/ninja-dev", "/dashboard/audit", "/dashboard/settings"}
+        "/dashboard", "/dashboard/panel-dev", "/dashboard/ninja-dev", "/dashboard/audit", "/dashboard/settings",
+        # Sin API propia: enlaza a editores que ya comprueban su permiso (20-P-12).
+        "/dashboard/contenidos"}
     assert all(m.roles for m in MODULOS)
     assert SOLO_NOMBRE <= POR_TRAMO.keys() and set(POR_ALERTA.values()) <= POR_CODIGO.keys()
 
@@ -209,7 +211,7 @@ def test_el_menu_lo_oculta(http_client, e):
 
 
 def test_las_alertas_no_ensenan_un_modulo_apagado(db, http_client, e, monkeypatch):
-    import app.modules.alerts.routers.router as alertas
+    import app.modules.alerts.services.active_alerts_service as alertas
     from app.core.time_utils import utcnow
 
     def una(*_a, **_k):
@@ -313,7 +315,8 @@ def test_architecture_uses_existing_sgsi_permissions(http_client, e, role):
         assert response.status_code == 200
         return response.json()
 
-    assert path in menu()["staff"]
+    # Nace fuera del menú, pero el permiso existe hasta que se apaga SGSI.
+    assert path not in menu()["blocked"]
     _apagar(http_client, e, role, "sgsi")
     blocked = menu()
     assert {"/dashboard/sgsi", path} <= set(blocked["blocked"])

@@ -2,7 +2,7 @@
 
 [Avance y pendientes por módulo](IMPLEMENTACION/00-BACKLOG-GLOBAL.md) · [Requisitos](PLANIFICACION/README.md) · [Entrega segura](FLUJOS/FLUJO-ENTREGA-SEGURA.md)
 
-**Corte del 16 de diciembre de 2026.** Hay **48 compromisos abiertos de 279**. El release #481 sincronizó el contenido de `main` y `develop`. Oracle confirmó el despliegue de `ad517c1`. [Publicación #481](https://github.com/marksato13/py-00/pull/481) · [CI posterior](https://github.com/marksato13/py-00/actions/runs/49922251818).
+**Corte del 24 de diciembre de 2026.** Hay **43 compromisos abiertos de 281**. La cifra sale del [tablero por módulo](IMPLEMENTACION/00-BACKLOG-GLOBAL.md), que manda si no coinciden. La última publicación detallada aquí es la [#481](https://github.com/marksato13/ninjatech-py-plataforma/pull/481).
 
 ## 1. Continuar desde la versión publicada
 
@@ -12,7 +12,7 @@
 | [#467 · Tema por línea](https://github.com/marksato13/py-00/pull/467) | En [34-P-03](IMPLEMENTACION/34-MODOS-NINJA-SEC-Y-NINJA-DEV.md) queda decidir el modo inicial del colaborador. Conservar la visibilidad de sus proyectos asignados. |
 | [#468 · Tareas de GitHub](https://github.com/marksato13/py-00/pull/468) | Mantener los casos de regresión de paginación, duplicados y lectura parcial para conservar el último avance válido. |
 | [#476 · Auditorías](https://github.com/marksato13/py-00/pull/476), [#477 · SGSI](https://github.com/marksato13/py-00/pull/477) y [#479 · Arquitectura](https://github.com/marksato13/py-00/pull/479) | Conservar las pruebas de permisos de las tres rutas. Los siguientes incrementos son programa de auditoría, evidencias SGSI y sincronización de la capa tecnológica, según sus fichas. |
-| [#478 · Renovación de equipos](https://github.com/marksato13/py-00/pull/478) | En [29-P3](IMPLEMENTACION/29-MODULO-CATALOGO-EQUIPOS.md) queda la vinculación persistente del dispositivo con el catálogo. El informe y las alertas de fin de vida ya están disponibles. |
+| [#478 · Renovación de equipos](https://github.com/marksato13/ninjatech-py-plataforma/pull/478) | [29-P3](IMPLEMENTACION/29-MODULO-CATALOGO-EQUIPOS.md) está cerrado. Queda 29-P6, el vínculo con NetDoctor, que depende del módulo 28. |
 
 ## 2. Resolver las decisiones que condicionan el trabajo
 
@@ -26,8 +26,8 @@
 
 ## 3. Completar las primeras fases
 
-1. Completar el umbral de aceptación por cliente en [25-P1](IMPLEMENTACION/25-MODULO-RIESGOS.md). La vista debe distinguir el umbral de la aceptación formal de un riesgo. Verificar el límite exacto, clientes sin configuración, acceso de lectura y escritura por perfil y aislamiento entre clientes.
-2. Completar la vinculación persistente de [29-P3](IMPLEMENTACION/29-MODULO-CATALOGO-EQUIPOS.md) y comprobar que el informe existente conserva los casos sin coincidencia o con modelos ambiguos. En [Integraciones](IMPLEMENTACION/30-MODULO-INTEGRACIONES-OPENSOURCE.md), completar el esquema común con datos simulados antes de normalizar y correlacionar eventos.
+1. En [25-P3](IMPLEMENTACION/25-MODULO-RIESGOS.md) queda un punto de seis: acordar cuánto reduce cada control el riesgo residual. El plan de tratamiento, el vínculo con controles y la aceptación están hechos.
+2. En [Integraciones](IMPLEMENTACION/30-MODULO-INTEGRACIONES-OPENSOURCE.md), los eventos ya tienen tabla, filtros, equipo relacionado y plazo de guardado, y la pantalla resume los días y las reglas más repetidas, con datos simulados. Para cerrar P1 y P2 hace falta un Wazuh de laboratorio que envíe eventos reales.
 3. Mantener [28-P3](IMPLEMENTACION/28-MODULO-NETDOCTOR.md) y `30-P6` bloqueados por sus puertas de seguridad. El tablero no autoriza acciones sobre infraestructura de clientes.
 
 ## Controles antes de promover una versión

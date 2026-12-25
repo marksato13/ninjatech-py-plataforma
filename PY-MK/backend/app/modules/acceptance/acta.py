@@ -23,10 +23,10 @@ from app.db.models.requirement_version import RequirementVersion
 
 TIPO = "Acta de conformidad"
 PENDIENTE = "[por completar]"
-_MAX = 4000  # project_docs.preview_md
+MAX_TEXTO = 4000  # project_docs.preview_md
 
 
-def _fecha(d: datetime | None) -> str:
+def fecha_lima(d: datetime | None) -> str:
     """Día de Lima (UTC-5 todo el año)."""
     return (d - timedelta(hours=5)).strftime("%d/%m/%Y") if d else PENDIENTE
 
@@ -58,13 +58,13 @@ def texto_del_acta(db: Session, p: Project, casos: list[AcceptanceCase]) -> str:
         .where(RequirementVersion.project_id == p.id, RequirementVersion.status == "aprobado")
         .order_by(RequirementVersion.number.desc()).limit(1)
     )
-    requisitos = (f"versión {version.number}, aprobada el {_fecha(version.decided_at)}"
+    requisitos = (f"versión {version.number}, aprobada el {fecha_lima(version.decided_at)}"
                   if version else "sin versión aprobada en la plataforma")
     cabeza = (
         f"# Acta de conformidad: {p.name}\n\n"
         f"Cliente: {cliente.company_name if cliente else PENDIENTE}\n"
         "Proveedor: Ninja Tech\n"
-        f"Fecha de preparación: {_fecha(utcnow())}\n"
+        f"Fecha de preparación: {fecha_lima(utcnow())}\n"
         f"Requisitos: {requisitos}\n\n"
         "## Entregables recibidos\n\n"
         f"{PENDIENTE}\n\n"
@@ -80,10 +80,10 @@ def texto_del_acta(db: Session, p: Project, casos: list[AcceptanceCase]) -> str:
         "Al aprobar este documento, el cliente declara que recibió lo indicado y que las pruebas de "
         "aceptación de esta acta quedaron aprobadas, con los pendientes anotados arriba."
     )
-    lineas = [f"{n}. {' '.join(c.title.split())} (aprobado el {_fecha(c.decided_at)})"
+    lineas = [f"{n}. {' '.join(c.title.split())} (aprobado el {fecha_lima(c.decided_at)})"
               for n, c in enumerate(casos, 1)]
     # Si no caben todos, se dice cuántos faltan: nunca se corta en silencio.
-    libre = _MAX - len(cabeza) - len(pie) - 80
+    libre = MAX_TEXTO - len(cabeza) - len(pie) - 80
     visibles = lineas
     while visibles and len("\n".join(visibles)) > libre:
         visibles = visibles[:-1]

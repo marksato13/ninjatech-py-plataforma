@@ -6,6 +6,7 @@ import { compileFunction } from "node:vm";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
+import { cargarSeguimiento } from "./soporte/seguimiento.mjs";
 
 const require = createRequire(import.meta.url);
 const { QueryClient, QueryClientProvider } = require("@tanstack/react-query");
@@ -31,7 +32,7 @@ const complete = {
 };
 const requests = [];
 let response;
-const { SeguimientoVista } = load("components/tracking/seguimiento-vista.tsx", {
+const { SeguimientoVista } = cargarSeguimiento(load, "", {
   "@/lib/query-keys": { QK }, "@/lib/auth": auth, "@/lib/session-expired": { ApiError: Error },
   "@/lib/phase-progress": load("lib/phase-progress.ts"),
   "@/lib/upcoming-tasks": load("lib/upcoming-tasks.ts"),

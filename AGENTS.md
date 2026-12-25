@@ -10,12 +10,12 @@ Este archivo gobierna todo el repositorio. Para cualquier cambio dentro de
 3. `DOCUMENTOS/ROADMAP.md`: orden de trabajo.
 4. `DOCUMENTOS/IMPLEMENTACION/00-BACKLOG-GLOBAL.md`: inventario.
 
-`DOCUMENTOS/HISTORICO/` es material histórico y nunca prevalece sobre esas fuentes.
+Los planes antiguos se retiraron el 24/12/2026. Si hace falta uno, está en el historial de Git.
 
 ## El plano de control
 
 Está en otro repositorio:
-[`ninjasec-dev-workspace`](https://github.com/marksato13/ninjasec-dev-workspace),
+[`ninjaauto-workspace`](https://github.com/marksato13/ninjaauto-workspace),
 hermano de esta carpeta en el disco. Dice **cómo se trabaja**: qué motor de
 IA y qué modelo le toca a cada tarea, qué agentes existen, cómo se entrega y
 dónde termina lo automático.
@@ -44,12 +44,12 @@ un modelo más barato. Eso es clase T4 y se queda en el agente principal.
 | Repo | Qué hay |
 | --- | --- |
 | **este**, [`ninjatech-py-plataforma`](https://github.com/marksato13/ninjatech-py-plataforma) | Código, CI y la especificación de desarrollo |
-| [`ninjasec-empresa`](https://github.com/marksato13/ninjasec-empresa) | Comercial, clientes, finanzas, legal, marketing. **Privado siempre** |
-| [`ninjasec-dev-workspace`](https://github.com/marksato13/ninjasec-dev-workspace) | El plano de control |
-| `ninjasec-claude` | Los conectores de Claude Code (Perplexity, Firecrawl, PostHog, Playwright, Composio, Higgsfield) y **cuándo se usan**. Privado |
+| [`ninjatech-empresa`](https://github.com/marksato13/ninjatech-empresa) | Comercial, clientes, finanzas, legal, marketing. **Privado siempre** |
+| [`ninjaauto-workspace`](https://github.com/marksato13/ninjaauto-workspace) | El plano de control |
+| `ninjaauto-claude` | Los conectores de Claude Code (Perplexity, Firecrawl, PostHog, Playwright, Composio, Higgsfield) y **cuándo se usan**. Privado |
 
 Separados el 2026-11-23. Si buscas el catálogo de precios o un contrato, no
-está aquí: está en `ninjasec-empresa`.
+está aquí: está en `ninjatech-empresa`.
 
 ## Flujo obligatorio
 
@@ -116,7 +116,7 @@ despliegue continuo lo sube a producción (`PY-MK/infra/actualizar.sh` sigue
 La comprobación **GitFlow / origen** (`.github/workflows/gitflow.yml`) rechaza
 el PR que llega desde una rama equivocada. La especificación completa, las
 reglas de protección y el script que las aplica están en
-`ninjasec-dev-workspace/30-CICLO/Ramas-y-GitFlow.md`.
+`ninjaauto-workspace/30-CICLO/Ramas-y-GitFlow.md`.
 
 **Formato de commit:** `tipo(ámbito): descripción en español`. El ámbito es
 el módulo (`auth`, `leads`, `catalogs`…) o el área (`config`, `ci`, `deps`).
