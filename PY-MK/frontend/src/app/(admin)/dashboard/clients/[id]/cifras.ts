@@ -1,4 +1,4 @@
-import type { Cotizacion, HitoPagoCliente, ProjectItem } from "@/lib/api";
+import type { Cotizacion, HitoPagoCliente, ProjectItem, SupportTicketItem } from "@/lib/api";
 import { getProjectStatusLabel } from "@/lib/labels";
 
 import { quoteStatus } from "../../work-requests/queue";
@@ -33,3 +33,7 @@ export function proyectosPorEstado(proyectos: readonly ProjectItem[]) {
 }
 
 export const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+
+/** Los que siguen sin resolver, también los que esperan respuesta. */
+export const ticketsAbiertos = (tickets: readonly SupportTicketItem[]) =>
+  tickets.filter((t) => t.status === "open" || t.status === "in_progress" || t.status === "pending");
