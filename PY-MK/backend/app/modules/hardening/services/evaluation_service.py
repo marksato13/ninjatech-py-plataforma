@@ -13,6 +13,7 @@ from app.db.models.client import Client
 from app.db.models.collection_snapshot import CollectionSnapshot
 from app.db.models.hardening import HardeningRule
 from app.db.models.integration import Integration
+from app.modules.audit.services.audit_service import AuditService
 
 _FIREWALL_TYPES = {"pfsense", "fortigate"}
 
@@ -110,9 +111,12 @@ class HardeningEvaluationService:
         "no_critical_malware_events": _check_no_critical_malware_events,
     }
 
+    def list_rules(self) -> list[HardeningRule]:
+        return list(self.db.scalars(select(HardeningRule).order_by(HardeningRule.code)))
+
     def evaluate(self, client_id: int) -> list[dict]:
         self._client(client_id)
-        rules = list(self.db.scalars(select(HardeningRule).order_by(HardeningRule.code)))
+        rules = self.list_rules()
         results = []
         for rule in rules:
             if rule.verification_method == "manual" or not rule.check_key:
@@ -125,6 +129,17 @@ class HardeningEvaluationService:
                     result, evidence = checker(self, client_id)
             results.append({"rule": rule, "result": result, "evidence": evidence})
         return results
+
+    def export_pdf(self, client_id: int) -> bytes:
+        from app.modules.hardening.services.hardening_pdf import generate_hardening_pdf
+
+        client = self.get_client(client_id)
+        evaluations = self.evaluate(client_id)
+        pdf_bytes = generate_hardening_pdf(client.company_name, evaluations, self.summarize(evaluations))
+        AuditService(self.db).record(
+            self.current_user.organization_id, "hardening.exported_pdf", "clients", str(client_id), self.current_user.id
+        )
+        return pdf_bytes
 
     @staticmethod
     def summarize(evaluations: list[dict]) -> dict:

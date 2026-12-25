@@ -15,6 +15,7 @@ from app.db.models.project_member import ProjectMember
 from app.db.models.user import User
 from app.modules.audit.services.audit_service import AuditService as AuditLogService
 from app.modules.audits.schemas import AuditCreate, AuditRead, AuditUpdate
+from app.modules.audits.services.audit_pdf import generate_audit_plan_pdf
 
 
 class AuditManagementService:
@@ -174,3 +175,10 @@ class AuditManagementService:
             self.current_user.id,
         )
         return self._to_read(audit)
+
+    def plan_pdf(self, audit_id: int) -> tuple[bytes, str]:
+        """El PDF del plan y el código del encargo."""
+        audit = self.get(audit_id)
+        client = self.db.get(Client, audit.client_id)
+        auditor = self.db.get(User, audit.lead_auditor_id)
+        return generate_audit_plan_pdf(audit, client, auditor), audit.code
