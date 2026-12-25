@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import secrets
+
 from fastapi import HTTPException, UploadFile
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -17,6 +20,40 @@ from app.db.repositories.base import Repository
 from app.modules.audit.services.audit_service import AuditService
 from app.modules.auth.schemas import CurrentUser
 from app.modules.collaborators.schemas import CollaboratorCreate, CollaboratorRead, CollaboratorUpdate
+
+
+_NOMBRES = {
+    "position_title": "El cargo", "bio": "La descripción", "skills_json": "La lista de habilidades",
+    "seniority": "La experiencia", "availability_status": "La disponibilidad", "area": "El área",
+    "photo_url": "La dirección de la foto", "portfolio_url": "La dirección del portafolio",
+    "phone": "El teléfono", "cv_url": "La dirección del CV",
+}
+
+
+def _comprobar_largos(valores: dict) -> None:
+    """Los límites son los de la base: sin esto, un texto largo acaba en error interno."""
+    for campo, nombre in _NOMBRES.items():
+        maximo = CollaboratorProfile.__table__.c[campo].type.length
+        if len(valores.get(campo) or "") > maximo:
+            raise HTTPException(status_code=422, detail=f"{nombre} admite hasta {maximo} caracteres")
+
+
+def _ficha(db: Session, current_user: CurrentUser, profile_id: int) -> CollaboratorProfile:
+    """La ficha, si es de su organización; un colaborador solo cambia la suya."""
+    profile = Repository(db).get_by_id(CollaboratorProfile, profile_id)
+    if not profile:
+        raise HTTPException(status_code=404, detail="Ficha de colaborador no encontrada")
+    user = Repository(db).get_by_id(User, profile.user_id)
+    if not user or user.organization_id != current_user.organization_id:
+        raise HTTPException(status_code=404, detail="Ficha de colaborador no encontrada")
+    if current_user.role == RoleCode.COLLABORATOR.value and profile.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Solo puedes editar tu propia ficha")
+    return profile
+
+
+def _registrar(db: Session, current_user: CurrentUser, accion: str, profile_id: int, **datos) -> None:
+    AuditService(db).record(current_user.organization_id, accion, "collaborator_profiles",
+                            str(profile_id), current_user.id, metadata_json=json.dumps(datos))
 
 
 def list_collaborators(db: Session, current_user: CurrentUser) -> list[CollaboratorRead]:
@@ -61,6 +98,7 @@ def create_collaborator(
     existing = db.scalar(select(CollaboratorProfile).where(CollaboratorProfile.user_id == user.id))
     if existing is not None:
         return CollaboratorRead.model_validate(existing), False
+    _comprobar_largos(payload.model_dump())
     profile = CollaboratorProfile(**payload.model_dump())
     db.add(profile)
     db.flush()
@@ -75,18 +113,15 @@ def update_collaborator(
     profile_id: int,
     payload: CollaboratorUpdate,
 ) -> CollaboratorRead:
-    profile = Repository(db).get_by_id(CollaboratorProfile, profile_id)
-    if not profile:
-        raise HTTPException(status_code=404, detail="Ficha de colaborador no encontrada")
-    user = Repository(db).get_by_id(User, profile.user_id)
-    if not user or user.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Ficha de colaborador no encontrada")
-    if current_user.role == RoleCode.COLLABORATOR.value and profile.user_id != current_user.id:
-        raise HTTPException(status_code=403, detail="Solo puedes editar tu propia ficha")
-    for field, value in payload.model_dump(exclude_unset=True).items():
-        setattr(profile, field, value)
-    db.commit()
-    db.refresh(profile)
+    profile = _ficha(db, current_user, profile_id)
+    valores = payload.model_dump(exclude_unset=True)
+    _comprobar_largos(valores)
+    cambios = sorted(campo for campo, valor in valores.items() if getattr(profile, campo) != valor)
+    if cambios:
+        for campo in cambios:
+            setattr(profile, campo, valores[campo])
+        db.flush()
+        _registrar(db, current_user, "collaborator.updated", profile.id, campos=cambios)
     return CollaboratorRead.model_validate(profile)
 
 
@@ -96,14 +131,7 @@ async def upload_collaborator_photo(
     profile_id: int,
     file: UploadFile,
 ) -> CollaboratorRead:
-    profile = Repository(db).get_by_id(CollaboratorProfile, profile_id)
-    if not profile:
-        raise HTTPException(status_code=404, detail="Ficha de colaborador no encontrada")
-    user = Repository(db).get_by_id(User, profile.user_id)
-    if not user or user.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Ficha de colaborador no encontrada")
-    if current_user.role == RoleCode.COLLABORATOR.value and profile.user_id != current_user.id:
-        raise HTTPException(status_code=403, detail="Solo puedes editar tu propia ficha")
+    profile = _ficha(db, current_user, profile_id)
 
     saved = await storage.save(
         file,
@@ -111,10 +139,11 @@ async def upload_collaborator_photo(
         IMAGE_TYPES,
         max_size=5 * 1024 * 1024,
     )
-    profile.photo_url = f"/api/v1/collaborators/{profile.id}/photo"
+    # Dirección distinta por foto: con la misma, el navegador seguiría mostrando la anterior.
+    profile.photo_url = f"/api/v1/collaborators/{profile.id}/photo?v={secrets.token_hex(4)}"
     profile.photo_storage_key = saved.key
-    db.commit()
-    db.refresh(profile)
+    db.flush()
+    _registrar(db, current_user, "collaborator.photo_updated", profile.id)
     return CollaboratorRead.model_validate(profile)
 
 
@@ -134,12 +163,9 @@ def download_collaborator_photo(db: Session, current_user: CurrentUser, profile_
 
 
 def delete_collaborator(db: Session, current_user: CurrentUser, profile_id: int) -> dict[str, str]:
-    profile = Repository(db).get_by_id(CollaboratorProfile, profile_id)
-    if not profile:
-        raise HTTPException(status_code=404, detail="Ficha de colaborador no encontrada")
-    user = Repository(db).get_by_id(User, profile.user_id)
-    if not user or user.organization_id != current_user.organization_id:
-        raise HTTPException(status_code=404, detail="Ficha de colaborador no encontrada")
+    profile = _ficha(db, current_user, profile_id)
+    user_id = profile.user_id
     db.delete(profile)
-    db.commit()
+    db.flush()
+    _registrar(db, current_user, "collaborator.deleted", profile_id, user_id=user_id)
     return {"message": "Collaborator deleted"}
