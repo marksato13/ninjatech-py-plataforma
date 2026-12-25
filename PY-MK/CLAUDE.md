@@ -121,7 +121,7 @@ src/
 ├── lib/
 │   ├── api/         # cliente HTTP modular (un archivo por dominio)
 │   ├── alerts.ts    # SweetAlert2 wrappers (confirmDelete, confirmDeleteStrict, etc.)
-│   ├── auth.ts      # localStorage helpers + isTokenExpired
+│   ├── auth.ts      # Usuario y caducidad de la sesión (el token va en cookie)
 │   ├── query-keys.ts # QK.* — clave estable por endpoint
 │   └── validation.ts # Zod schemas
 ```

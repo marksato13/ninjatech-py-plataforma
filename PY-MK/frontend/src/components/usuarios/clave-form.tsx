@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useSyncExternalStore } from "react";
 
-import { changeMyPassword, usarEnlaceClave } from "@/lib/api";
-import { clearSession, getStoredToken, getStoredUser, isPortalRole } from "@/lib/auth";
+import { cerrarSesion, changeMyPassword, usarEnlaceClave } from "@/lib/api";
+import { getStoredUser, hasSession, isPortalRole } from "@/lib/auth";
 
 function suscribir(aviso: () => void) {
   window.addEventListener("hashchange", aviso);
@@ -17,7 +17,7 @@ export function ClaveForm() {
   const router = useRouter();
   // En el servidor no hay fragmento ni sesión: null hasta que carga en el navegador.
   const token = useSyncExternalStore(suscribir, () => window.location.hash.slice(1), () => null);
-  const conSesion = useSyncExternalStore(suscribir, () => Boolean(getStoredToken()), () => false);
+  const conSesion = useSyncExternalStore(suscribir, hasSession, () => false);
   const [actual, setActual] = useState("");
   const [nueva, setNueva] = useState("");
   const [otra, setOtra] = useState("");
@@ -55,7 +55,7 @@ export function ClaveForm() {
       if (token) {
         await usarEnlaceClave(token, nueva);
         // La sesión que hubiera en este navegador puede ser de otra persona o ya no valer.
-        clearSession();
+        cerrarSesion();
         window.history.replaceState(null, "", "/clave");
         setListo(true);
       } else {

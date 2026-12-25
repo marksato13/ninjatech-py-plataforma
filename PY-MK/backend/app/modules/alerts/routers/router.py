@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisco
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
+from app.common import sesion_cookie
 from app.common.deps.auth import CurrentUser, get_current_user, require_roles
 from app.common.deps.database import get_db, turno_de_base
 from app.common.filtro_lineas import aplicar as aplicar_lineas
@@ -123,7 +124,7 @@ async def _usuario_del_token(token: str) -> CurrentUser | None:
 
 
 async def _recibir_token(websocket: WebSocket) -> str | None:
-    """Primer mensaje: {"type": "auth", "token": "..."}.
+    """Primer mensaje: {"type": "auth"}, con `token` si no es un navegador con cookie.
 
     El token no va en la URL porque las URLs quedan en registros e historiales.
     """
@@ -133,7 +134,9 @@ async def _recibir_token(websocket: WebSocket) -> str | None:
         return None
     if not isinstance(mensaje, dict) or mensaje.get("type") != "auth":
         return None
-    token = mensaje.get("token")
+    if "token" not in mensaje:
+        return sesion_cookie.leer_websocket(websocket)
+    token = mensaje["token"]
     return token if isinstance(token, str) and token else None
 
 

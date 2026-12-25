@@ -4,7 +4,7 @@ from jwt import ExpiredSignatureError, InvalidTokenError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.common import accesos, filtro_lineas, modulos_persona, sesiones
+from app.common import accesos, filtro_lineas, modulos_persona, sesion_cookie, sesiones
 from app.common.deps.database import get_db
 from app.core.config import settings
 from app.core.security import decode_access_token, email_fingerprint
@@ -17,7 +17,15 @@ from app.modules.auth.schemas import CurrentUser
 # Lo único que puede hacer quien debe cambiar su contraseña temporal.
 _CON_CLAVE_TEMPORAL = frozenset({"/api/v1/auth/me", "/api/v1/auth/change-password", "/api/v1/auth/logout"})
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+
+class SesionBearer(OAuth2PasswordBearer):
+    """`Authorization: Bearer` o la cookie del navegador. El contrato publicado es el mismo."""
+
+    async def __call__(self, request: Request) -> str | None:
+        return token_de(request) or await super().__call__(request)
+
+
+oauth2_scheme = SesionBearer(tokenUrl="/api/v1/auth/login", scheme_name="OAuth2PasswordBearer")
 
 
 def get_current_user(
@@ -103,7 +111,9 @@ def get_current_user(
 
 def token_de(request: Request) -> str | None:
     esquema, _, token = request.headers.get("authorization", "").partition(" ")
-    return (token.strip() or None) if esquema.lower() == "bearer" else None
+    if esquema.lower() == "bearer" and token.strip():
+        return token.strip()
+    return sesion_cookie.leer(request)
 
 
 def get_current_user_optional(
@@ -114,7 +124,7 @@ def get_current_user_optional(
     Sin token, o con uno invalido o caducado, devuelve None: la ruta sigue
     siendo publica y trata a quien llama como anonimo.
 
-    Lee la cabecera a mano y no con OAuth2PasswordBearer(auto_error=False):
+    Usa `token_de` y no OAuth2PasswordBearer(auto_error=False):
     con este ultimo, OpenAPI publica la ruta como si exigiera sesion y el
     contrato (oasdiff) la marca como "ya no admite acceso anonimo".
     """

@@ -1,4 +1,10 @@
-export const TOKEN_KEY = "ninjasec_token";
+/**
+ * Cuándo caduca la sesión, en milisegundos. El token va en una cookie httpOnly que
+ * JavaScript no puede leer: aquí solo queda lo que la pantalla necesita saber.
+ */
+export const SESSION_KEY = "ninjasec_session";
+/** Donde se guardaba el token antes de la cookie. Se borra si aparece. */
+const OLD_TOKEN_KEY = "ninjasec_token";
 export const USER_KEY = "ninjasec_user";
 /** Entró otra persona: lo que estaba cargado no le corresponde. */
 export const SESSION_CHANGED = "ninjasec:session-changed";
@@ -20,9 +26,10 @@ export type AuthUser = {
   must_change_password?: boolean;
 };
 
-export function getStoredToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem(TOKEN_KEY);
+export function hasSession(): boolean {
+  if (typeof window === "undefined") return false;
+  localStorage.removeItem(OLD_TOKEN_KEY);
+  return localStorage.getItem(SESSION_KEY) !== null;
 }
 
 export function getStoredUser(): AuthUser | null {
@@ -36,31 +43,29 @@ export function getStoredUser(): AuthUser | null {
   }
 }
 
+/** El servidor ya dejó la cookie: del token solo se guarda cuándo caduca. */
 export function persistSession(token: string, user: AuthUser): void {
   if (typeof window === "undefined") return;
   const previous = getStoredUser();
-  localStorage.setItem(TOKEN_KEY, token);
+  renewSession(token);
   localStorage.setItem(USER_KEY, JSON.stringify(user));
   if (previous?.id !== user.id || previous?.role !== user.role) window.dispatchEvent(new Event(SESSION_CHANGED));
 }
 
-/** Tras cambiar la contraseña, el token anterior ya no vale. */
-export function replaceToken(token: string): void {
-  if (typeof window !== "undefined") localStorage.setItem(TOKEN_KEY, token);
+/** Tras cambiar la contraseña, la sesión sigue con otro token. */
+export function renewSession(token: string): void {
+  if (typeof window !== "undefined") localStorage.setItem(SESSION_KEY, String(getTokenExpiry(token) ?? 0));
 }
 
+/** Olvida la sesión en la pantalla. Para cerrarla de verdad, `cerrarSesion`. */
 export function clearSession(): void {
   if (typeof window === "undefined") return;
-  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(OLD_TOKEN_KEY);
+  localStorage.removeItem(SESSION_KEY);
   localStorage.removeItem(USER_KEY);
 }
 
-export function hasSession(): boolean {
-  return Boolean(getStoredToken() && getStoredUser());
-}
-
-export function getTokenExpiry(token: string | null): number | null {
-  if (!token) return null;
+function getTokenExpiry(token: string): number | null {
   const parts = token.split(".");
   if (parts.length !== 3) return null;
   try {
@@ -73,10 +78,10 @@ export function getTokenExpiry(token: string | null): number | null {
   }
 }
 
-export function isTokenExpired(token: string | null = getStoredToken()): boolean {
-  const expiry = getTokenExpiry(token);
-  if (expiry === null) return false;
-  return Date.now() >= expiry;
+export function isSessionExpired(): boolean {
+  if (!hasSession()) return false;
+  const expiry = Number(localStorage.getItem(SESSION_KEY));
+  return expiry > 0 && Date.now() >= expiry;
 }
 
 export function isAdminRole(role: string): boolean {

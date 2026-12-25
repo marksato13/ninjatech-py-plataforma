@@ -5,7 +5,7 @@ import { createContext, useContext, type ReactNode, useEffect, useRef, useState 
 
 import { SesionExpiradaListener } from "@/components/auth/sesion-expirada-listener";
 import { getMe } from "@/lib/api";
-import { type AuthUser, SESSION_CHANGED, USER_KEY, clearSession, getStoredToken, isPortalRole, isTokenExpired } from "@/lib/auth";
+import { type AuthUser, SESSION_CHANGED, USER_KEY, clearSession, hasSession, isPortalRole, isSessionExpired } from "@/lib/auth";
 import { esRechazoDeSesion, LOGIN_EXPIRED_PATH, SessionExpiredError } from "@/lib/session-expired";
 
 const PortalUser = createContext<AuthUser | null>(null);
@@ -18,8 +18,8 @@ export function usePortalUser() {
 
 export function PortalGuard({ children }: { children: ReactNode }) {
   const router = useRouter();
-  // En desarrollo, StrictMode corre el efecto dos veces: la segunda ya no ve el
-  // token caducado (lo borró la primera) y cambiaba /login?expired=1 por /login.
+  // En desarrollo, StrictMode corre el efecto dos veces: la segunda ya no ve la
+  // sesión caducada (la borró la primera) y cambiaba /login?expired=1 por /login.
   const caducada = useRef(false);
   const pathname = usePathname();
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -34,13 +34,12 @@ export function PortalGuard({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (caducada.current) return;
-    const token = getStoredToken();
-    if (!token) {
+    if (!hasSession()) {
       router.replace("/login");
       return;
     }
-    // El panel ya lo comprobaba; el portal dejaba pasar al getMe con un token caducado.
-    if (isTokenExpired(token)) {
+    // El panel ya lo comprobaba; el portal dejaba pasar al getMe con la sesión caducada.
+    if (isSessionExpired()) {
       caducada.current = true;
       clearSession();
       router.replace(LOGIN_EXPIRED_PATH);
