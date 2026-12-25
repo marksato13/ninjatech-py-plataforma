@@ -12,7 +12,7 @@ from app.db.models.business_line import BusinessLine, UserLine
 from app.db.models.client_service import ClientService
 from app.db.models.enums import RoleCode
 from app.db.models.service import Service
-from app.modules.reports.routers.router import _period_label
+from app.modules.reports.services.consolidated_service import _period_label
 from tests.test_alliance_profit import history, post
 from tests.test_menu_por_linea import e as lines  # noqa: F401
 from tests.test_modulos_por_persona import AD, SA, _apagar, _escenario

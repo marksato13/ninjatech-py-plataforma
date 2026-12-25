@@ -108,7 +108,7 @@ def test_audit_fallback_does_not_invent_client_or_save_failed_exports(db, http_c
     def fail(*args, **kwargs):
         raise ValueError("Fallo de generación de prueba")
 
-    monkeypatch.setattr("app.modules.reports.routers.router.generate_consolidated_pdf", fail)
+    monkeypatch.setattr("app.modules.reports.services.consolidated_service.generate_consolidated_pdf", fail)
     # El cliente de pruebas devuelve la respuesta HTTP, incluso si el generador falla.
     get(http_client, e, "/reports/consolidated-pdf" + suffix, AD, 500)
     assert not db.scalar(select(Report.id).where(Report.organization_id == e.org))

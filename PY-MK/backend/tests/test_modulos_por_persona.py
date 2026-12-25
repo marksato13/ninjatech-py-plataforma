@@ -211,7 +211,7 @@ def test_el_menu_lo_oculta(http_client, e):
 
 
 def test_las_alertas_no_ensenan_un_modulo_apagado(db, http_client, e, monkeypatch):
-    import app.modules.alerts.routers.router as alertas
+    import app.modules.alerts.services.active_alerts_service as alertas
     from app.core.time_utils import utcnow
 
     def una(*_a, **_k):
