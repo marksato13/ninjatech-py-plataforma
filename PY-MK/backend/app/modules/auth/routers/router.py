@@ -1,8 +1,9 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Response, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.common.deps.auth import get_current_user
+from app.common import sesiones
+from app.common.deps.auth import get_current_user, token_de
 from app.common.rate_limit import rate_limit
 from app.common.storage import IMAGE_TYPES, storage
 from app.common.deps.database import get_db
@@ -162,7 +163,7 @@ def update_profile(
     if payload.job_title is not None:
         user.job_title = payload.job_title
     db.commit()
-    return {"message": "Profile updated"}
+    return {"message": "Perfil actualizado"}
 
 
 # Tres formas de tener cara, y una sola columna para las tres. Ver el
@@ -286,5 +287,9 @@ def use_password_link(
 
 
 @router.post("/logout")
-def logout() -> dict[str, str]:
-    return {"message": "Token logout handled client-side"}
+def logout(request: Request, db: Session = Depends(get_db)) -> dict[str, str]:
+    """Anula el token de esta sesión. Responde igual sin él: cerrar sesión nunca falla."""
+    token = token_de(request)
+    if token:
+        sesiones.cerrar(db, token)
+    return {"message": "Sesión cerrada"}
