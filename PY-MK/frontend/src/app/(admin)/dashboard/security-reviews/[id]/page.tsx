@@ -280,16 +280,18 @@ function ReviewDetail({ requested }: { requested: number | null }) {
         </div>
         <div className="panel-actions">
           <Link className="button button-ghost" href="/dashboard/security-reviews">Volver</Link>
-          <button
-            className="button button-secondary"
-            type="button"
-            onClick={async () => {
-              try { await exportSecurityReviewPdf(review.id); notifySuccess("PDF descargado"); }
-              catch (err) { notifyError("No se pudo exportar PDF", err instanceof Error ? err.message : undefined); }
-            }}
-          >
-            Exportar PDF
-          </button>
+          {canEdit && (
+            <button
+              className="button button-secondary"
+              type="button"
+              onClick={async () => {
+                try { await exportSecurityReviewPdf(review.id); notifySuccess("PDF descargado"); }
+                catch (err) { notifyError("No se pudo exportar PDF", err instanceof Error ? err.message : undefined); }
+              }}
+            >
+              Exportar PDF
+            </button>
+          )}
           <span className={`badge ${getStatusBadgeClass(review.status)}`}>{getReviewStatusLabel(review.status)}</span>
           {canEdit && review.status !== "closed" && (
             <button className="button button-primary" type="button" onClick={closeReview} disabled={closing}>{closing ? "Cerrando..." : "Cerrar revisión"}</button>
