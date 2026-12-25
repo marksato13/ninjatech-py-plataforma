@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, Suspense, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle, XCircle } from "lucide-react";
 
 import { EMPTY_ATTACHMENT, ReviewAttachments } from "@/components/security-reviews/review-attachments";
@@ -65,6 +65,8 @@ function ReviewDetail({ requested }: { requested: number | null }) {
   const currentUser  = getStoredUser();
   const isSuperAdmin = currentUser?.role === "super_admin";
   const isAdmin = isSuperAdmin || currentUser?.role === "admin";
+  const queryClient = useQueryClient();
+  // Solo lo que se está escribiendo en Información; lo guardado va a la caché.
   const [reviewOverride, setReviewOverride] = useState<SecurityReviewDetail | null>(null);
   const [activeTab, setActiveTab] = useState<TabKey>(requested ? "findings" : "info");
   const [savingInfo, setSavingInfo] = useState(false);
@@ -94,12 +96,11 @@ function ReviewDetail({ requested }: { requested: number | null }) {
 
   const [closing, setClosing] = useState(false);
 
-  // Sin cambios previos la copia local es null: se parte de lo que devolvió el servidor.
   function editReview(cambio: (r: SecurityReviewDetail) => SecurityReviewDetail) {
-    setReviewOverride((previo) => {
-      const base = previo ?? reviewData;
-      return base ? cambio(base) : previo;
-    });
+    queryClient.setQueryData<SecurityReviewDetail>(QK.review(reviewId), (guardada) => guardada && cambio(guardada));
+    // Los listados y sus conteos se vuelven a pedir al abrirlos.
+    void queryClient.invalidateQueries({ queryKey: ["reviews"], refetchType: "none" });
+    setReviewOverride((previo) => previo && cambio(previo));
   }
 
   const loading = reviewLoading;
@@ -123,7 +124,8 @@ function ReviewDetail({ requested }: { requested: number | null }) {
         executed_at: review.executed_at,
         notes: review.notes,
       });
-      setReviewOverride({ ...review, ...updated });
+      editReview((r) => ({ ...r, ...updated }));
+      setReviewOverride(null);
       notifySuccess("Revisión actualizada");
     } catch (err) {
       notifyError("No se pudo guardar", err instanceof Error ? err.message : undefined);

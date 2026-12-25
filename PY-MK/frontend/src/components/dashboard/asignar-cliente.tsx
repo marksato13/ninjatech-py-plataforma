@@ -43,8 +43,8 @@ export function AsignarCliente({ projectId, clients, error, onAssigned }: Props)
   }
 
   return (
-    <form className="entity-form" onSubmit={asignar} style={{ marginBottom: 16 }}>
-      <p className="muted-small" style={{ margin: 0 }}>
+    <form className="entity-form !mb-4" onSubmit={asignar}>
+      <p className="muted-small !m-0">
         Este proyecto no tiene cliente, así que nadie lo ve en el portal.
       </p>
       {error ? (

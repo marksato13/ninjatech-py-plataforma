@@ -58,6 +58,7 @@ export async function createProjectMember(payload: { project_id: number; user_id
 export async function deleteProjectMember(id: number): Promise<void> { return request<void>(`/project-members/${id}`, { method: "DELETE" }); }
 export async function getProjectRequirements(projectId: number): Promise<ProjectRequirementItem[]> { return request<ProjectRequirementItem[]>(`/project-requirements?project_id=${projectId}`); }
 export async function createProjectRequirement(payload: { project_id: number; skill_id: number; level?: string | null; is_required?: boolean }): Promise<ProjectRequirementItem> { return request<ProjectRequirementItem>("/project-requirements", { method: "POST", body: JSON.stringify(payload) }); }
+export async function deleteProjectRequirement(id: number): Promise<void> { await request<void>(`/project-requirements/${id}`, { method: "DELETE" }); }
 export async function getProjectRecommendations(projectId: number, refresh = false): Promise<ProjectRecommendationItem[]> { return request<ProjectRecommendationItem[]>(`/project-recommendations?project_id=${projectId}${refresh ? "&refresh=true" : ""}`); }
 
 export async function getProjectTasks(projectId?: number): Promise<ProjectTaskItem[]> { return request<ProjectTaskItem[]>(`/project-tasks/${projectId ? `?project_id=${projectId}` : ""}`); }
