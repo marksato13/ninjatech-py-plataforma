@@ -36,9 +36,11 @@ Mientras se escribe, el archivo lleva extensión `.parcial` y solo se
 renombra al terminar y verificar. Si el proceso muere a mitad queda un
 `.parcial` que se ignora, en vez de un `.sql.gz` roto que parece bueno.
 
-**3. Si falla, no borra nada.** La limpieza de antiguos corre **solo después
-de un respaldo nuevo verificado**. Así un fallo repetido nunca te deja sin
-ninguno.
+**3. Si falla, conserva las copias anteriores.** El mensaje `verificado`
+corresponde al archivo parcial. El script solo registra `OK` y limpia las
+copias antiguas después de renombrarlo al archivo final. Si falla el cambio
+de nombre o el destino es un directorio, informa del error y descarta el
+parcial de ese intento.
 
 ## Restaurar
 

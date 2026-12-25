@@ -112,7 +112,13 @@ respaldar() {
         return 1
     fi
 
-    mv "$parcial" "$archivo"
+    # El llamador comprueba el retorno de respaldar, por lo que set -e no basta.
+    # Si el destino es un directorio, mv dejaría el parcial dentro y daría éxito.
+    if [ -d "$archivo" ] || ! mv "$parcial" "$archivo"; then
+        rm -f "$parcial"
+        fallo "no se pudo guardar el respaldo SQL en $archivo"
+        return 1
+    fi
     registro "OK: $archivo"
 
     # La limpieza solo despues de un respaldo nuevo y verificado.
