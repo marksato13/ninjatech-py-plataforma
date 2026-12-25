@@ -20,7 +20,7 @@ from app.modules.audit.services.audit_service import AuditService
 
 logger = logging.getLogger(__name__)
 SCHEDULED = "alerts.refresh.scheduled"
-INACTIVE = ("retired", "inactive")
+INACTIVE = ("retired", "inactive", "decommissioned")
 
 
 def refresh_organization(

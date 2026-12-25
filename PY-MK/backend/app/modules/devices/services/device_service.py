@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 from fastapi import HTTPException
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.common.filtro_lineas import limite
 from app.common.alcance import condicion_equipos, ve_equipo, ve_integracion, ve_sede
 from app.db.models.client_profile import ClientProfile
 from app.db.models.client_site import ClientSite
@@ -15,6 +14,7 @@ from app.db.models.user import User
 from app.db.repositories.base import Repository
 from app.modules.audit.services.audit_service import AuditService
 from app.modules.devices.schemas import DeviceCreate, DeviceUpdate
+from app.modules.devices.services.device_rules import comprobar_ficha
 
 _RETIRED_STATUS = "retired"
 
@@ -86,10 +86,20 @@ class DeviceService:
         integration_id: int | None = None,
         site_id: int | None = None,
         device_status: str | None = None,
+        device_type: str | None = None,
+        criticality: str | None = None,
     ) -> list[Device]:
-        stmt = self._base_stmt().options(
-            selectinload(Device.integration), selectinload(Device.site)
+        stmt = self._base_stmt().order_by(Device.id).options(
+            selectinload(Device.integration).selectinload(Integration.client),
+            selectinload(Device.site).selectinload(ClientSite.client),
+            selectinload(Device.responsible_user),
         )
+        if device_type:
+            # Sin tipo cuenta como «Otro», igual que en la pantalla.
+            tipo = func.coalesce(func.nullif(Device.device_type, ""), "other")
+            stmt = stmt.where(tipo == device_type)
+        if criticality:
+            stmt = stmt.where(Device.criticality == criticality)
         if client_id:
             stmt = stmt.where(
                 or_(
@@ -156,16 +166,16 @@ class DeviceService:
             raise HTTPException(status_code=422, detail="La sede y la integración son de clientes distintos.")
 
     def _flush_visible(self, device: Device) -> None:
-        """Un admin limitado a sus líneas no guarda un equipo que después no vería."""
+        """Nadie guarda un equipo que después no vería: queda suelto, sin cliente."""
         try:
             self.db.flush()
         except ValueError:
             # Un enlace antiguo a otra organización: no se confirma que existe.
             self.db.rollback()
             raise HTTPException(status_code=422, detail="Quita o cambia también el otro enlace del equipo.") from None
-        if limite(self.db) is not None and not ve_equipo(self.db, self.current_user, device.id):
+        if not ve_equipo(self.db, self.current_user, device.id):
             self.db.rollback()
-            raise HTTPException(status_code=422, detail="Elige una sede o una integración de tus líneas.")
+            raise HTTPException(status_code=422, detail="Elige una sede de un cliente que tengas a tu cargo.")
 
     def create(self, payload: DeviceCreate) -> Device:
         if payload.integration_id is not None:
@@ -174,8 +184,10 @@ class DeviceService:
         self._assert_site_in_org(payload.site_id)
         self._assert_responsible_in_org(payload.responsible_user_id)
         self._assert_one_client(payload.integration_id, payload.site_id)
+        datos = payload.model_dump()
+        comprobar_ficha(datos, None, self.current_user.role)
 
-        device = Device(organization_id=self.current_user.organization_id, **payload.model_dump())
+        device = Device(organization_id=self.current_user.organization_id, **datos)
         self.db.add(device)
         self._flush_visible(device)
         self.db.commit()
@@ -198,13 +210,14 @@ class DeviceService:
         self._assert_same_org(device)
 
         data = payload.model_dump(exclude_unset=True)
+        comprobar_ficha(data, device, self.current_user.role)
         if "site_id" in data:
             self._assert_site_in_org(data["site_id"])
         if "integration_id" in data and data["integration_id"] is not None:
             if not ve_integracion(self.db, self.current_user, data["integration_id"]):
                 raise HTTPException(status_code=404, detail="Consola no encontrada")
 
-        if data.get("responsible_user_id") != device.responsible_user_id:
+        if data.get("responsible_user_id", device.responsible_user_id) != device.responsible_user_id:
             self._assert_responsible_in_org(data.get("responsible_user_id"))
         if {"site_id", "integration_id"} & set(data):
             self._assert_one_client(data.get("integration_id", device.integration_id),

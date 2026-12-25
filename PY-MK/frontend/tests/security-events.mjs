@@ -94,7 +94,7 @@ test("Un evento simulado se avisa arriba y en su fila, con la hora de Lima", () 
 test("Un evento real no lleva aviso y enlaza su equipo", () => {
   const { html } = pantalla({ data: { items: [evento({ is_simulated: false, device_id: 9, device_hostname: "srv-01" })], total: 1 } });
   assert.doesNotMatch(html, /AVISO|Dato de ejemplo/);
-  assert.match(html, /href="\/dashboard\/devices\/9">srv-01/);
+  assert.match(html, /href="\/dashboard\/devices\?buscar=srv-01">srv-01/);
 });
 
 test("Filtrar vuelve a la primera página", () => {
