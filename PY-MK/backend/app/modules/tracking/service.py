@@ -52,6 +52,11 @@ from app.modules.tracking.schemas import (
 )
 
 _ADMINS = {RoleCode.SUPER_ADMIN.value, RoleCode.ADMIN.value}
+_ENLACE_MAX = ProjectUpdate.__table__.c.link_url.type.length
+
+
+def _limpio(texto: str | None) -> str | None:
+    return (texto or "").strip() or None
 
 
 def _linea(db: Session, p: Project) -> Literal["dev", "infra"]:
@@ -261,7 +266,7 @@ def cambiar_fase(db: Session, user: CurrentUser, project_id: int, payload: FaseI
         db.add(ProjectUpdate(
             organization_id=p.organization_id, project_id=p.id, author_user_id=user.id,
             kind="phase_change", phase=payload.phase, title=f"Pasamos a: {rotulo}",
-            body=payload.note, visible_to_client=True))
+            body=_limpio(payload.note), visible_to_client=True))
         AuditService(db).record(
             organization_id=p.organization_id, action="update", entity_type="project_phase",
             entity_id=str(p.id), user_id=user.id,
@@ -347,12 +352,23 @@ def sincronizar_github(db: Session, user: CurrentUser, project_id: int) -> SyncO
 
 def publicar_avance(db: Session, user: CurrentUser, project_id: int, payload: AvanceIn) -> VistaOut:
     p = proyecto_gestionable(db, user, project_id)
-    db.add(ProjectUpdate(
+    titulo = payload.title.strip()
+    if len(titulo) < 3:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "El título necesita al menos 3 caracteres")
+    enlace = str(payload.link_url) if payload.link_url else None
+    if enlace and len(enlace) > _ENLACE_MAX:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            f"El enlace admite como máximo {_ENLACE_MAX} caracteres")
+    avance = ProjectUpdate(
         organization_id=p.organization_id, project_id=p.id, author_user_id=user.id,
-        kind=payload.kind, phase=p.phase, title=payload.title, body=payload.body,
-        link_url=str(payload.link_url) if payload.link_url else None,
-        visible_to_client=payload.visible_to_client))
-    db.commit()
+        kind=payload.kind, phase=p.phase, title=titulo, body=_limpio(payload.body),
+        link_url=enlace, visible_to_client=payload.visible_to_client)
+    db.add(avance)
+    db.flush()
+    AuditService(db).record(
+        organization_id=p.organization_id, action="create", entity_type="project_update",
+        entity_id=str(avance.id), user_id=user.id, metadata_json=json.dumps({
+            "proyecto": p.id, "tipo": avance.kind, "visible_para_el_cliente": avance.visible_to_client}))
     return construir_vista(db, p, True, admin=user.role in _ADMINS)
 
 
@@ -372,9 +388,14 @@ def fijar_equipos(db: Session, user: CurrentUser, project_id: int, payload: Equi
     for did, fila in actuales.items():
         if did not in pedidos:
             db.delete(fila)
-    for did in pedidos - set(actuales):
+    agregados, quitados = sorted(pedidos - set(actuales)), sorted(set(actuales) - pedidos)
+    for did in agregados:
         db.add(ProjectDevice(project_id=p.id, device_id=did))
-    db.commit()
+    if agregados or quitados:
+        AuditService(db).record(
+            organization_id=p.organization_id, action="update", entity_type="project_devices",
+            entity_id=str(p.id), user_id=user.id,
+            metadata_json=json.dumps({"agregados": agregados, "quitados": quitados}))
     return construir_vista(db, p, True, admin=user.role in _ADMINS)
 
 
@@ -382,9 +403,12 @@ def fase_de_tarea(db: Session, user: CurrentUser, task_id: int, payload: TareaFa
     t = db.get(ProjectTask, task_id)
     if t is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Tarea no encontrada")
-    proyecto_gestionable(db, user, t.project_id)  # 404 si el proyecto no es suyo, 403 si es cliente
+    p = proyecto_gestionable(db, user, t.project_id)  # 404 si el proyecto no es suyo, 403 si es cliente
     if payload.phase is not None and not fases.es_valida(payload.phase):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Fase desconocida.")
-    t.phase = payload.phase
-    db.commit()
+    if payload.phase != t.phase:
+        anterior, t.phase = t.phase, payload.phase
+        AuditService(db).record(
+            organization_id=p.organization_id, action="update", entity_type="project_task_phase",
+            entity_id=str(t.id), user_id=user.id, metadata_json=json.dumps({"de": anterior, "a": t.phase}))
     return {"id": t.id, "phase": t.phase}

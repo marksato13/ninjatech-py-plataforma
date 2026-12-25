@@ -6,12 +6,15 @@ visible, sin correos del equipo y sin IP de los equipos. Todo lo demas es comodi
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from sqlalchemy import select
 
 from app.core import fases
 from app.core.security import hash_password
 from app.db.models.area import Area
+from app.db.models.audit_log import AuditLog
 from app.db.models.client import Client
 from app.db.models.client_profile import ClientProfile
 from app.db.models.client_site import ClientSite
@@ -448,3 +451,55 @@ def test_se_reasigna_la_fase_de_una_tarea(http_client, mundo):
                              json={"phase": "diagnostico"}).status_code == 403
     assert http_client.patch(f"{API}/tracking/tasks/{tid}/phase", headers=_auth(mundo["t_ajeno"]),
                              json={"phase": "diagnostico"}).status_code == 404
+
+
+# --- textos y auditoria -------------------------------------------------------
+
+
+def _publicar(http_client, mundo, **datos):
+    return http_client.post(f"{API}/tracking/projects/{mundo['p_infra']}/updates", headers=mundo["h"], json=datos)
+
+
+def _auditoria(db, entidad, entity_id):
+    db.expire_all()
+    return db.scalars(select(AuditLog).where(
+        AuditLog.entity_type == entidad, AuditLog.entity_id == str(entity_id)).order_by(AuditLog.id)).all()
+
+
+def test_un_enlace_que_no_cabe_se_rechaza_con_motivo(http_client, mundo):
+    r = _publicar(http_client, mundo, title="Demo lista", link_url="https://demo.ejemplo.pe/" + "a" * 500)
+    assert r.status_code == 422
+    assert "500" in r.json()["detail"]
+
+
+def test_un_titulo_de_espacios_se_rechaza_y_los_textos_se_guardan_limpios(http_client, mundo):
+    assert _publicar(http_client, mundo, title="     ").status_code == 422
+    avance = _publicar(http_client, mundo, title="  Enlace listo  ", body="   ").json()["updates"][0]
+    assert (avance["title"], avance["body"]) == ("Enlace listo", None)
+    cambio = fase(http_client, _tok(mundo), mundo["p_infra"], "planificacion", "   ").json()["updates"][0]
+    assert cambio["kind"] == "phase_change" and cambio["body"] is None
+
+
+def test_publicar_un_avance_deja_auditoria_sin_copiar_el_texto(db, http_client, mundo):
+    avance = _publicar(http_client, mundo, title="Nota reservada", visible_to_client=False).json()["updates"][0]
+    # SQLite reutiliza los id borrados entre pruebas: cuenta el último registro.
+    registro = _auditoria(db, "project_update", avance["id"])[-1]
+    assert (registro.action, registro.user_id) == ("create", mundo["admin"].id)
+    assert json.loads(registro.metadata_json) == {
+        "proyecto": mundo["p_infra"], "tipo": "update", "visible_para_el_cliente": False}
+
+
+def test_cambiar_los_equipos_deja_auditoria_solo_si_algo_cambia(db, http_client, mundo):
+    ruta, equipo = f"{API}/tracking/projects/{mundo['p_infra']}/devices", mundo["equipo"].id
+    antes = len(_auditoria(db, "project_devices", mundo["p_infra"]))
+    for ids in ([equipo], [equipo], []):
+        assert http_client.put(ruta, headers=mundo["h"], json={"device_ids": ids}).status_code == 200
+    nuevos = [json.loads(x.metadata_json) for x in _auditoria(db, "project_devices", mundo["p_infra"])[antes:]]
+    assert nuevos == [{"agregados": [equipo], "quitados": []}, {"agregados": [], "quitados": [equipo]}]
+
+
+def test_mover_una_tarea_de_etapa_deja_auditoria(db, http_client, mundo):
+    tid = _tarea(http_client, mundo, "Entregar manual")
+    http_client.patch(f"{API}/tracking/tasks/{tid}/phase", headers=mundo["h"], json={"phase": "transferencia"})
+    [registro] = _auditoria(db, "project_task_phase", tid)
+    assert json.loads(registro.metadata_json)["a"] == "transferencia"
