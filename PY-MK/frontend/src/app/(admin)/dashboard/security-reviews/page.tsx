@@ -184,7 +184,10 @@ function SecurityReviewsContent() {
       </div>
 
       {!TELEMETRIA && (
-        <p className="state-panel" role="status">Las revisiones nuevas necesitan la cápsula de telemetría, que está apagada. Las existentes se pueden consultar.</p>
+        <p className="state-panel" role="status">
+          Aquí se consultan las revisiones de consolas ya hechas. Para una evaluación nueva, crea un{" "}
+          <Link href="/dashboard/audits">encargo de auditoría</Link>.
+        </p>
       )}
 
       {/* KPI strip */}

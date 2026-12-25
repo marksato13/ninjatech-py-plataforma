@@ -48,7 +48,7 @@ const topbarTitles: Record<string, { title: string }> = {
   "/dashboard/users":              { title: "Usuarios" },
   "/dashboard/collaborators":      { title: "Carnalitos" },
   "/dashboard/applications":       { title: "Postulaciones" },
-  "/dashboard/audit":              { title: "Auditoría" },
+  "/dashboard/audit":              { title: "Registro de auditoría" },
   "/dashboard/risks":              { title: "Riesgos" },
   "/dashboard/vulnerabilities":    { title: "Vulnerabilidades" },
   "/dashboard/sgsi":               { title: "Guía SGSI" },
