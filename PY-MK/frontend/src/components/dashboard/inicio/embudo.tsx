@@ -71,10 +71,10 @@ export function Embudo({ board, mode }: { board: Management; mode: Modo }) {
       ))}
     </nav>
   ) : null;
+  // Los indicadores ya llevan a cada módulo y el menú está al lado: la fila solo hace falta sin ellos.
   if (!stages.length) return shortcuts;
   return (
     <>
-      {shortcuts}
       <section aria-label="Indicadores de la vista">
         <ul className={styles.stages}>
           {stages.map(({ title, icon: Icon, href, count, detail, tone }) => (

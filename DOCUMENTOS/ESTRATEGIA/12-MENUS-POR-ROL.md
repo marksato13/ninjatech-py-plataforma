@@ -23,6 +23,25 @@ opción.
 | `staff` | El menú lateral de `/dashboard` | super_admin, admin, collaborator |
 | `portal` | El menú lateral de `/portal` | client, collaborator, admin, super_admin |
 
+## Una opción, varias pantallas
+
+Las pantallas que se usan juntas comparten una opción del panel y se recorren con
+pestañas. El reparto y el orden están en `frontend/src/lib/secciones.ts`.
+
+| Opción | Pantallas |
+| --- | --- |
+| Catálogo | Servicios, Soluciones, Contenidos |
+| Proyectos | Proyectos, Ideas de proyecto |
+| Sistemas | Sistemas, Despliegues, Panel Ninja Dev |
+| Auditorías | Encargos de auditoría, Revisiones |
+| SGSI | Riesgos, Controles SGSI |
+| Equipo | Carnalitos, Usuarios, Oficina |
+| Formación | Formación, Guía Ninja Dev, Guía SGSI |
+| Configuración | Configuración, Registro de auditoría |
+
+Cada pantalla conserva su dirección, su permiso y su casilla en el editor. Si a un
+rol le queda una sola, la opción toma el nombre de esa pantalla y no hay pestañas.
+
 ## Cómo se guarda
 
 La fuente de los valores por defecto es `backend/app/core/navegacion.py`, y

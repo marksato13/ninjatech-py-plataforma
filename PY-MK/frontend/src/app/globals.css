@@ -897,14 +897,7 @@ a {
 .sidebar-staff .sidebar-group-header { font-size: 0.8125rem; min-height: 36px; }
 .sidebar-staff .sidebar-group-header[data-current="true"] { color: var(--brand-text); }
 .sidebar-staff .sidebar-group-toggle { display: inline-flex; }
-.sidebar-staff .sidebar-subtitle {
-  color: var(--muted);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  padding: 6px 12px 2px;
-}
 .sidebar-staff .nav-item { text-decoration: none; }
-.sidebar-staff .nav-item[data-separate="true"] { margin-top: 6px; }
 .sidebar-staff .nav-item-active { box-shadow: inset 3px 0 var(--brand-text); }
 .sidebar-staff :is(.nav-item, .sidebar-group-header):focus-visible {
   outline: 2px solid var(--brand-text);
@@ -1233,6 +1226,9 @@ button.metric-card[aria-pressed="true"] .inline-meta { color: var(--brand-text);
   border-bottom-color: currentColor;
   font-weight: 600;
 }
+
+/* Pantallas de una misma opción del menú, encima del título de cada una. */
+.section-tabs .tab { text-decoration: none; }
 
 .checkbox-row {
   display: inline-flex;
