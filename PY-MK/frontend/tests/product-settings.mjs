@@ -6,6 +6,7 @@ import { compileFunction } from "node:vm";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
+import { estados } from "./soporte/estados.mjs";
 
 const require = createRequire(import.meta.url);
 const query = require("@tanstack/react-query");
@@ -26,7 +27,7 @@ function load(file, fixtures, createElement = React.createElement) {
     source.set(file, compileFunction(outputText, ["exports", "require", "createElement", "React"]));
   }
   const exports = {};
-  source.get(file)(exports, name => fixtures[name] ?? require(name), createElement, React);
+  source.get(file)(exports, name => fixtures[name] ?? estados[name] ?? require(name), createElement, React);
   return exports;
 }
 

@@ -12,6 +12,7 @@ import { ConMarca } from "@/components/ui/marca-icono";
 import s from "./formacion.module.css";
 import { Nivel } from "./mis-skills";
 import { AREAS, fecha } from "./utils";
+import { ErrorState, LoadingState } from "@/components/ui/query-state";
 
 const ROL: Record<string, string> = { super_admin: "Super admin", admin: "Admin", collaborator: "Carnalito" };
 
@@ -95,8 +96,8 @@ export function MatrizEquipo() {
   const [singleFirst, setSingleFirst] = useState(false);
   const matriz = useQuery({ queryKey: QK.teamMatrix(), queryFn: getTeamMatrix });
 
-  if (matriz.isLoading) return <div className="empty-state">Cargando el equipo…</div>;
-  if (matriz.error) return <p className="form-error">No se pudo cargar la matriz del equipo.</p>;
+  if (matriz.isLoading) return <LoadingState>Cargando el equipo…</LoadingState>;
+  if (matriz.error) return <ErrorState onRetry={() => void matriz.refetch()} retrying={matriz.isFetching}>No se pudo cargar la matriz del equipo.</ErrorState>;
   const filas = matriz.data ?? [];
   if (filas.length === 0) return <EmptyState icon={Users} title="Todavía no hay equipo" description="Invita carnalitos desde Usuarios." />;
 

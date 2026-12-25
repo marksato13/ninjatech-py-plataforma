@@ -8,7 +8,7 @@ from app.common.nombre_archivo import nombre_archivo
 from app.db.models.client import Client
 from app.db.models.integration import Integration
 from app.db.models.security_review import SecurityReview
-from app.modules.audit.routers.router import _build_pdf
+from app.modules.audit.services.audit_log_service import _build_pdf
 
 API = "/api/v1"
 RAROS = ["Clínica Pérez – Ñaña €", "Red <b> Norte", "</para>", 'Comillas "dobles"\nEstudio & Cía']

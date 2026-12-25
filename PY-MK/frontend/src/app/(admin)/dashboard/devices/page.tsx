@@ -3,7 +3,7 @@
 import { ConMarca } from "@/components/ui/marca-icono";
 
 import { useState } from "react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Server } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -34,6 +34,8 @@ import { RenewalReport } from "@/components/devices/renewal-report";
 import { NetworkTopology } from "@/components/devices/network-topology";
 import { ConfigVisualizer } from "@/components/devices/config-visualizer";
 import { QK } from "@/lib/query-keys";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState, LoadingState } from "@/components/ui/query-state";
 
 // Las consolas (integrations) y la puntuacion por host son de la capsula de
 // telemetria. Apagada, sus rutas no existen en el backend: no se consultan ni se
@@ -165,7 +167,7 @@ export default function DashboardDevicesPage() {
     integration_id: integFilter       ? Number(integFilter)  : undefined,
   };
 
-  const { data: rawDevices = [], isLoading, isError } = useQuery<DeviceItem[]>({
+  const { data: rawDevices = [], isLoading, isFetching, isError, refetch } = useQuery<DeviceItem[]>({
     queryKey: QK.devices(deviceFilters),
     queryFn:  () => getDevices(deviceFilters),
   });
@@ -434,11 +436,11 @@ export default function DashboardDevicesPage() {
 
       {/* Cards agrupadas por tipo */}
       {isLoading ? (
-        <div className="empty-state">Cargando dispositivos…</div>
+        <LoadingState>Cargando dispositivos…</LoadingState>
       ) : isError ? (
-        <p className="state-panel state-error" role="alert">No se pudo cargar el inventario. Recarga la página.</p>
+        <ErrorState onRetry={() => void refetch()} retrying={isFetching}>No se pudo cargar el inventario.</ErrorState>
       ) : devices.length === 0 ? (
-        <div className="empty-state">No hay dispositivos con los filtros seleccionados.</div>
+        <EmptyState icon={Server} title="No hay dispositivos con los filtros seleccionados." />
       ) : (
         Object.entries(grouped).map(([type, group]) => (
           <div key={type} className="category-block">

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 import { compileFunction } from "node:vm";
+import { estados } from "./soporte/estados.mjs";
 
 const require = createRequire(import.meta.url);
 const React = require("react");
@@ -44,7 +45,7 @@ function load(path, extra = {}) {
     },
   });
   const exports = {};
-  compileFunction(outputText, ["require", "exports"])((name) => extra[name] ?? fixtures[name] ?? require(name), exports);
+  compileFunction(outputText, ["require", "exports"])((name) => extra[name] ?? fixtures[name] ?? estados[name] ?? require(name), exports);
   return exports;
 }
 

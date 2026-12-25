@@ -32,6 +32,8 @@ import { DesplieguesBoard } from "./despliegues-board";
 import { ENTORNO, ESTADO_SISTEMA, FLUJO_RAMAS, METODOLOGIA, PLAN_SOPORTE, fechaCorta, mensajeError, textoVence } from "./etiquetas";
 import { FormSistema } from "./form-sistema";
 import s from "./ninja-dev.module.css";
+import { ErrorState, LoadingState } from "@/components/ui/query-state";
+import { ApiError } from "@/lib/session-expired";
 
 const TIPOS: TipoEntorno[] = ["dev", "staging", "prod"];
 
@@ -67,7 +69,7 @@ export function FichaSistema({ id }: { id: number }) {
   const [entornoModal, setEntornoModal] = useState<{ env: EntornoSistema | null } | null>(null);
   const [fe, setFe] = useState<FormEntorno>(formDe());
 
-  const { data: sistema, isLoading, error } = useQuery<Ficha>({
+  const { data: sistema, isLoading, isFetching, error, refetch } = useQuery<Ficha>({
     queryKey: QK.clientSystem(id),
     queryFn: () => getClientSystem(id),
     enabled: Number.isFinite(id),
@@ -161,13 +163,12 @@ export function FichaSistema({ id }: { id: number }) {
     }
   }
 
-  if (isLoading) return <div className="empty-state">Cargando…</div>;
-  if (error || !sistema) {
-    return (
-      <div className="empty-state">
-        No se encontró el sistema. <Link href="/dashboard/sistemas">Volver a Sistemas</Link>
-      </div>
-    );
+  if (isLoading) return <LoadingState>Cargando…</LoadingState>;
+  if (error && !(error instanceof ApiError && error.status === 404)) {
+    return <ErrorState onRetry={() => void refetch()} retrying={isFetching}>No se pudo cargar el sistema: {mensajeError(error)}</ErrorState>;
+  }
+  if (!sistema) {
+    return <ErrorState>No se encontró el sistema. <Link href="/dashboard/sistemas">Volver a Sistemas</Link></ErrorState>;
   }
 
   return (

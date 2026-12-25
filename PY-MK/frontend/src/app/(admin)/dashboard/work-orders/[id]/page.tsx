@@ -14,6 +14,7 @@ import { DatosDeOrden, Historial, Insignia } from "@/components/ordenes/piezas";
 import { WorkOrderProjects } from "@/components/ordenes/work-order-projects";
 import { mensajeError } from "@/components/ninja-dev/etiquetas";
 import s from "@/components/ordenes/ordenes.module.css";
+import { LoadingState } from "@/components/ui/query-state";
 
 export default function OrdenPage() {
   const { access, error } = useWorkAccess();
@@ -60,7 +61,7 @@ function OrderDetail({ id, access }: { id: number; access: NonNullable<ReturnTyp
     if (await confirmAction({ title: "¿Cerrar la orden?", text: "Una orden cerrada ya no cambia.", confirmText: "Cerrar orden" })) mover.mutate({ a: "closed" });
   }
 
-  if (isLoading) return <div className="empty-state">Cargando orden…</div>;
+  if (isLoading) return <LoadingState>Cargando orden…</LoadingState>;
   if (error || !o) return <p className="form-error" role="alert">No se pudo cargar la orden: {mensajeError(error) ?? "no existe"}</p>;
 
   if (access.assignedOnly && o.assigned_to !== access.viewer.id)

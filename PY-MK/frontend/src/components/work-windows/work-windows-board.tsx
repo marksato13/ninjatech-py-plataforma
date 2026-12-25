@@ -19,6 +19,8 @@ import { confirmAction, notifyError, notifySuccess } from "@/lib/alerts";
 import { getStoredUser } from "@/lib/auth";
 import { QK } from "@/lib/query-keys";
 import { Modal } from "@/components/ui/modal";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState, LoadingState } from "@/components/ui/query-state";
 
 // ── Etiquetas ─────────────────────────────────────────────────────────────────
 export const WW_STATUS: Record<WorkWindowStatus, { label: string; cls: string }> = {
@@ -97,7 +99,7 @@ export function WorkWindowsBoard({ mode, projectId }: Props) {
 
   // El estado se filtra aqui: si lo hiciera el servidor, el aviso de pendientes
   // desapareceria al mirar otro estado.
-  const { data: todas = [], isLoading, error } = useQuery<WorkWindowItem[]>({
+  const { data: todas = [], isLoading, isFetching, error, refetch } = useQuery<WorkWindowItem[]>({
     queryKey: QK.workWindows(filtros),
     queryFn: () => getWorkWindows(filtros),
   });
@@ -248,15 +250,16 @@ export function WorkWindowsBoard({ mode, projectId }: Props) {
       )}
 
       {isLoading ? (
-        <div className="empty-state">Cargando…</div>
+        <LoadingState>Cargando…</LoadingState>
       ) : error ? (
-        <p className="form-error" role="alert">No se pudieron cargar las ventanas de trabajo: {error.message}</p>
+        <ErrorState onRetry={() => void refetch()} retrying={isFetching}>No se pudieron cargar las ventanas de trabajo: {error.message}</ErrorState>
       ) : windows.length === 0 ? (
-        <div className="empty-state">
-          {filterStatus || filterProject
+        <EmptyState
+          icon={CalendarClock}
+          title={filterStatus || filterProject
             ? "Ninguna ventana con estos filtros."
             : mode === "client" ? "No hay ventanas de trabajo en tus proyectos." : "No hay ventanas de trabajo registradas."}
-        </div>
+        />
       ) : (
         <div className="table-like">
           <div className="table-row table-head !grid-cols-[1.4fr_1fr_1.2fr_112px_172px] max-[1100px]:!grid-cols-[minmax(0,1fr)] max-[1100px]:!hidden">

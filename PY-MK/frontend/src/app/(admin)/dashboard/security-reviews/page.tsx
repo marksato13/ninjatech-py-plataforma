@@ -29,6 +29,7 @@ import { getStatusBadgeClass } from "@/lib/role-utils";
 import { getReviewStatusLabel, getSeverityLabel } from "@/lib/labels";
 import { Modal } from "@/components/ui/modal";
 import { QK } from "@/lib/query-keys";
+import { LoadingState } from "@/components/ui/query-state";
 
 // Las consolas (integrations) y la puntuacion por host son de la capsula de
 // telemetria. Apagada, sus rutas no existen en el backend: no se consultan ni se
@@ -45,7 +46,7 @@ const KPIS = [
 
 export default function SecurityReviewsPage() {
   return (
-    <Suspense fallback={<div className="empty-state" role="status">Cargando revisiones…</div>}>
+    <Suspense fallback={<LoadingState>Cargando revisiones…</LoadingState>}>
       <SecurityReviewsContent />
     </Suspense>
   );
@@ -236,7 +237,7 @@ function SecurityReviewsContent() {
         {error || detailError ? (
           <p className="form-error" role="alert">No se pudieron cargar las revisiones: {(error ?? detailError)?.message}</p>
         ) : loading || (!!severity && conSeveridad.isPending) ? (
-          <div className="empty-state" role="status">Cargando revisiones…</div>
+          <LoadingState>Cargando revisiones…</LoadingState>
         ) : reviews.length === 0 ? (
           <EmptyState
             icon={ShieldCheck}

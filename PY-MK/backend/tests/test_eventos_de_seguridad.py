@@ -187,7 +187,7 @@ def test_los_niveles_de_wazuh_siguen_su_guia_oficial(nivel, severidad):
 
 def test_el_resumen_cuenta_por_dia_de_lima_y_ordena_las_reglas(db, http_client, admin_token, seed_data, monkeypatch):
     # 03:30 UTC del 24 todavía es 23 en Lima.
-    monkeypatch.setattr("app.modules.collection.routers.events.utcnow", lambda: datetime(2026, 12, 24, 3, 30))
+    monkeypatch.setattr("app.modules.collection.services.security_event_queries.utcnow", lambda: datetime(2026, 12, 24, 3, 30))
     monkeypatch.setattr(settings, "security_event_retention_days", 0)
     cliente, consola = _consola(db, seed_data["org"].id)
     rara = {**_evento("low", cuando=datetime(2026, 12, 21, 5, 0)), "rule": {"description": "Rara"}}

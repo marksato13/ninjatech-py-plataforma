@@ -23,6 +23,7 @@ import { getStoredUser } from "@/lib/auth";
 import { QK } from "@/lib/query-keys";
 import { Modal } from "@/components/ui/modal";
 import { Cobertura, SelectorRequisitos } from "./cobertura";
+import { ErrorState, LoadingState } from "@/components/ui/query-state";
 
 /**
  * 35-P-05: pruebas de aceptación (UAT).
@@ -165,7 +166,7 @@ export function PruebasAceptacion({ projectId, modo }: { projectId: number; modo
   const [form, setForm] = useState<CasoAceptacionInput>(VACIO);
   const [codigos, setCodigos] = useState<string[]>([]);
 
-  const { data: vista, isLoading, error } = useQuery<VistaAceptacion>({
+  const { data: vista, isLoading, isFetching, error, refetch } = useQuery<VistaAceptacion>({
     queryKey: QK.acceptance(projectId),
     queryFn: () => getAcceptanceCases(projectId),
     enabled: Number.isFinite(projectId) && projectId > 0,
@@ -317,11 +318,11 @@ export function PruebasAceptacion({ projectId, modo }: { projectId: number; modo
     if (ok) quitar.mutate(c.id);
   }
 
-  if (isLoading) return <div className="empty-state">Cargando pruebas de aceptación…</div>;
+  if (isLoading) return <LoadingState>Cargando pruebas de aceptación…</LoadingState>;
   if (error) {
     // El cliente sin casos o un colaborador ajeno al proyecto: sin ruido en su página.
     if (modo === "cliente") return null;
-    return <p className="form-error">{error instanceof Error ? error.message : "No se pudieron cargar las pruebas"}</p>;
+    return <ErrorState onRetry={() => void refetch()} retrying={isFetching}>{error instanceof Error ? error.message : "No se pudieron cargar las pruebas"}</ErrorState>;
   }
   if (!vista) return null;
   // En el portal, un proyecto sin casos no muestra la sección.

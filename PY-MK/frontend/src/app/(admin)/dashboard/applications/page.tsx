@@ -17,6 +17,7 @@ import { notifyError } from "@/lib/alerts";
 import { QK } from "@/lib/query-keys";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getStatusBadgeClass } from "@/lib/role-utils";
+import { LoadingState } from "@/components/ui/query-state";
 
 type FilterState = {
   status: string;
@@ -196,7 +197,7 @@ export default function DashboardApplicationsPage() {
       {error ? <p className="form-error" role="alert">{error}</p> : null}
 
       <article className="panel">
-        {loading ? <div className="empty-state">Cargando postulaciones…</div> : null}
+        {loading ? <LoadingState>Cargando postulaciones…</LoadingState> : null}
         {!loading && !error && items.length === 0 ? (
           <EmptyState
             icon={UserSearch}
