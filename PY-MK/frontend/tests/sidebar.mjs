@@ -29,7 +29,7 @@ function load(file, fixtures = {}, browser = {}) {
 const modes = load("lib/modo.ts");
 const access = load("lib/role-utils.ts");
 const staff = [
-  "", "/mis-tareas", "/mis-ordenes", "/leads", "/clients", "/soluciones", "/services", "/contenidos", "/work-requests",
+  "", "/mis-tareas", "/mis-ordenes", "/leads", "/clients", "/soluciones", "/services", "/contenidos", "/work-requests", "/cobros",
   "/ideas", "/projects", "/work-orders", "/work-windows", "/support-tickets",
   "/panel-dev", "/sistemas", "/despliegues", "/ninja-dev",
   "/security-reviews", "/audits", "/risks", "/vulnerabilities", "/devices", "/catalog-devices", "/netdoctor", "/architecture",
@@ -120,11 +120,11 @@ function panel({
 const hidden = ["vulnerabilities", "catalog-devices", "netdoctor", "architecture", "integrations", "hardening", "soc-report"]
   .map((suffix) => "/dashboard/" + suffix);
 
-test("La gerencia ve 19 opciones y llega a cada pantalla por el menú o por sus pestañas", () => {
+test("La gerencia ve 20 opciones y llega a cada pantalla por el menú o por sus pestañas", () => {
   const daily = [...staff, "/dashboard/oficina"].filter((path) => !hidden.includes(path));
   const { html, hrefs, calls } = panel({ role: "super_admin", paths: daily });
   assert.deepEqual(hrefs.map((path) => path.replace("/dashboard", "")), [
-    "", "/mis-tareas", "/leads", "/clients", "/work-requests", "/services",
+    "", "/mis-tareas", "/leads", "/clients", "/work-requests", "/cobros", "/services",
     "/projects", "/work-orders", "/work-windows", "/support-tickets", "/sistemas",
     "/audits", "/risks", "/devices", "/collaborators", "/formacion", "/applications", "/reports", "/settings",
   ]);
@@ -132,7 +132,7 @@ test("La gerencia ve 19 opciones y llega a cada pantalla por el menú o por sus 
   assert.deepEqual([...new Set(reachable)].sort(), daily.filter((path) => !path.endsWith("/mis-ordenes")).sort());
   const sections = [...html.matchAll(/class="sidebar-group-title">([^<]*)/g)].map((match) => match[1]);
   assert.deepEqual(sections, ["Inicio", "Comercial", "Proyectos y trabajo", "Ninja Dev", "Ninja Sec", "Personas", "Control"]);
-  assert.match(html, /Posibles clientes.*Clientes.*Solicitudes y cotizaciones.*Catálogo.*Proyectos.*Auditorías.*SGSI.*Equipo.*Configuración/);
+  assert.match(html, /Posibles clientes.*Clientes.*Solicitudes y cotizaciones.*Cobros.*Catálogo.*Proyectos.*Auditorías.*SGSI.*Equipo.*Configuración/);
   assert.doesNotMatch(html, /Soluciones|Ideas de proyecto|Revisiones|Guía|Oficina/);
   const restored = panel({ role: "super_admin" }).hrefs;
   assert.ok(hidden.every((path) => restored.includes(path)));

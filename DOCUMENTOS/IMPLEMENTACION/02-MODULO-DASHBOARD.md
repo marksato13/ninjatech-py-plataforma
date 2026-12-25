@@ -312,6 +312,7 @@ RUTAS=34 CAMBIOS_DE_AUDIENCIA_FIJAS_O_CAPSULA=0
 
 - Inicio deja de repetir el menú y la elección de línea, que queda en la barra superior.
 - Revisiones queda como consulta con la telemetría apagada: cada una exige una consola del cliente. Las evaluaciones nuevas se crean como encargo de auditoría.
+- El 25 de diciembre se añade [Cobros](COMERCIAL.md#cobros--25-de-diciembre-de-2026) en Comercial: el super admin queda en 20 opciones.
 
 ✅ `npm test`: 463 de 463. TypeScript y ESLint sin avisos. ✅ `test_menus_por_rol.py`, `test_menu_por_linea.py` y `test_navegacion_registro.py`: 51 de 51.
 
