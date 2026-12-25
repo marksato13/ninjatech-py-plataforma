@@ -1,0 +1,124 @@
+"""Pasos del borrador de un servicio. Los estados están en `revisiones.py`."""
+
+from __future__ import annotations
+
+import json
+
+from fastapi import HTTPException
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session
+
+from app.common.filtro_lineas import limite
+from app.db.models.service import Service
+from app.db.models.service_revision import ServiceRevision
+from app.db.models.user import User
+from app.modules.audit.services.audit_service import AuditService
+from app.modules.auth.schemas import CurrentUser
+from app.modules.services import revisiones
+from app.modules.services.schemas.revision import (
+    ServiceContent,
+    ServiceDraftAction,
+    ServiceDraftReturn,
+    ServiceDraftWrite,
+    ServiceRevisionRead,
+    ServiceRevisions,
+)
+
+
+def _respuesta(db: Session, service: Service) -> ServiceRevisions:
+    filas = list(db.scalars(select(ServiceRevision).where(
+        ServiceRevision.service_id == service.id).order_by(ServiceRevision.revision.desc())))
+    ids = {x for f in filas for x in (f.edited_by, f.approved_by) if x is not None}
+    nombres = dict(db.execute(select(User.id, User.full_name).where(User.id.in_(ids))).all()) if ids else {}
+
+    def leer(fila: ServiceRevision) -> ServiceRevisionRead:
+        vista = ServiceRevisionRead.model_validate(fila)
+        vista.edited_by_name = nombres.get(fila.edited_by)
+        vista.approved_by_name = nombres.get(fila.approved_by)
+        return vista
+
+    return ServiceRevisions(
+        live=ServiceContent.model_validate(service),
+        draft=next((leer(f) for f in filas if f.status in revisiones.ABIERTAS), None),
+        history=[leer(f) for f in filas if f.status not in revisiones.ABIERTAS],
+    )
+
+
+def _cerrar(db: Session, user: CurrentUser, service: Service, accion: str, revision: int) -> ServiceRevisions:
+    db.flush()
+    # record() confirma el cambio y su auditoría juntos.
+    AuditService(db).record(user.organization_id, f"service.{accion}", "services", str(service.id), user.id,
+                            metadata_json=json.dumps({"revision": revision}))
+    return _respuesta(db, service)
+
+
+def open_revisions(db: Session, user: CurrentUser):
+    stmt = select(ServiceRevision).join(Service, Service.id == ServiceRevision.service_id).where(
+        ServiceRevision.organization_id == user.organization_id, ServiceRevision.status.in_(revisiones.ABIERTAS))
+    if (lim := limite(db)) is not None:
+        stmt = stmt.where(or_(Service.line_id.is_(None), Service.line_id.in_(lim.lineas)))
+    return list(db.scalars(stmt.order_by(ServiceRevision.service_id)))
+
+
+def read_revisions(db: Session, user: CurrentUser, service_id: int):
+    return _respuesta(db, revisiones.servicio(db, user, service_id))
+
+
+def save_draft(db: Session, user: CurrentUser, service_id: int, payload: ServiceDraftWrite):
+    service = revisiones.servicio(db, user, service_id, bloquear=True)
+    fila = revisiones.guardar(db, user, service, payload.edit_version, payload.model_dump(exclude={"edit_version"}))
+    return _cerrar(db, user, service, "draft_saved", fila.revision)
+
+
+def submit_draft(db: Session, user: CurrentUser, service_id: int, payload: ServiceDraftAction):
+    service = revisiones.servicio(db, user, service_id, bloquear=True)
+    fila = revisiones.exigir_abierta(db, service, payload.edit_version)
+    if fila.status != "draft":
+        raise HTTPException(409, "Ese borrador ya está enviado a aprobar")
+    if revisiones.contenido(fila) == revisiones.contenido(service):
+        raise HTTPException(409, "El borrador es igual a lo publicado: no hay nada que aprobar")
+    fila.status = "submitted"
+    fila.review_note = None
+    fila.edit_version += 1
+    return _cerrar(db, user, service, "draft_submitted", fila.revision)
+
+
+def publish_draft(db: Session, user: CurrentUser, service_id: int, payload: ServiceDraftAction):
+    service = revisiones.servicio(db, user, service_id, bloquear=True)
+    fila = revisiones.exigir_abierta(db, service, payload.edit_version)
+    if fila.status != "submitted":
+        raise HTTPException(409, "Solo se publica un borrador enviado a aprobar")
+    revisiones.publicar(db, user, service, fila)
+    return _cerrar(db, user, service, "published", fila.revision)
+
+
+def return_draft(db: Session, user: CurrentUser, service_id: int, payload: ServiceDraftReturn):
+    service = revisiones.servicio(db, user, service_id, bloquear=True)
+    fila = revisiones.exigir_abierta(db, service, payload.edit_version)
+    if fila.status != "submitted":
+        raise HTTPException(409, "Solo se devuelve un borrador enviado a aprobar")
+    fila.status = "draft"
+    fila.review_note = payload.note
+    fila.edit_version += 1
+    return _cerrar(db, user, service, "draft_returned", fila.revision)
+
+
+def discard_draft(db: Session, user: CurrentUser, service_id: int, edit_version: int):
+    service = revisiones.servicio(db, user, service_id, bloquear=True)
+    fila = revisiones.exigir_abierta(db, service, edit_version)
+    numero = fila.revision
+    db.delete(fila)
+    return _cerrar(db, user, service, "draft_discarded", numero)
+
+
+def restore_revision(db: Session, user: CurrentUser, service_id: int, revision_id: int):
+    service = revisiones.servicio(db, user, service_id, bloquear=True)
+    anterior = db.scalar(select(ServiceRevision).where(
+        ServiceRevision.id == revision_id, ServiceRevision.service_id == service.id,
+        ServiceRevision.status == "superseded"))
+    if anterior is None:
+        raise HTTPException(404, "Versión no encontrada")
+    if revisiones.abierta(db, service) is not None:
+        raise HTTPException(409, "Ya hay un borrador abierto. Publícalo o descártalo antes de recuperar otra versión.")
+    fila = revisiones.nueva(db, service, user.id, "draft", revisiones.contenido(anterior))
+    return _cerrar(db, user, service, "revision_restored", fila.revision)
