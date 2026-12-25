@@ -113,6 +113,19 @@
 | ~~03-P-07~~ | ~~Nombre, razón social y RUC editables; alta sin correo~~ | ✅ **Implementado** (2026-12-01): `legal_name` y `tax_id` (migración `20261210_01`). Además el nombre editado no se guardaba, el alta exigía correo aunque quedara vacío, y guardaba el contacto en «tamaño» y su correo en «notas»: ahora crea el contacto |
 | ~~03-P-08~~ | ~~Consultar y crear proyectos desde la ficha del cliente~~ | ✅ Lista proyectos autorizados vinculados por el identificador exacto del cliente, con estado, enlace y estados de carga, error y vacío. Permite el alta con el cliente de la ficha cuando los accesos de Clientes y Proyectos lo autorizan; respeta solo lectura y módulo bloqueado. |
 | ~~03-P-10~~ | ~~Sedes, contactos y servicios contratados con su capa de servicios (T-72)~~ | ✅ **Implementado** (2026-12-19): la lógica salió de los tres routers a `clients/services/` y el aislamiento por organización quedó en un único `tenencia.py`. Corrige cinco fallos: estado de sede inválido y nombre vacío o `null` respondían 500, varios contactos principales por cliente, contratos con fin anterior al inicio y borrar un cliente con registros asociados respondía 500 (ahora 409, sin perder nada). El esquema OpenAPI no cambia. |
+| ~~03-P-11~~ | ~~Ver en la ficha las cotizaciones, los proyectos y los pagos del cliente~~ | ✅ **Implementado** (2026-12-24): el resumen abre con lo que falta cobrar, las cotizaciones por responder y los proyectos. Las 12 pestañas pasan a cinco secciones (Resumen, Datos, Comercial, Proyectos y Soporte) y la vista abierta se conserva en la dirección (`?vista=`). Los pagos de todos los proyectos se leen con una sola consulta, `GET /payment-milestones/clients/{id}`, que exige Clientes y Proyectos; colaborador y cliente reciben 403. `GET /quotes` y `GET /work-requests` aceptan `client_id`. Sin migraciones. |
+
+### Verificación de 03-P-11
+
+| Puerta | Resultado y evidencia |
+|---|---|
+| Backend relacionado, SQLite descartable | ✅ Pasó. `318 passed, 10 warnings in 310.87s (0:05:10)`. Incluye los 8 casos de `test_ficha_comercial_del_cliente.py`: totales por moneda, permisos por rol y módulo, otra organización y administrador limitado por línea. |
+| Pruebas del panel | ✅ Pasó. `tests 475, pass 475, fail 0`. `ficha-cliente.mjs` aporta 10. |
+| `tsc --noEmit` y `eslint . --max-warnings 0` | ✅ Pasó, código 0 y salida vacía. |
+| `next build` | ✅ Pasó. `✓ Compiled successfully in 7.1s`, `✓ Generating static pages using 13 workers (74/74)`. |
+| Chrome con backend y PostgreSQL 16 desechables | ✅ Pasó. Super admin, admin y colaborador a 1440, 390 y 360 px, en temas claro, oscuro y alto contraste. Sin desbordes y con las secciones en una fila. axe solo repite dos avisos anteriores del armazón: `label-content-name-mismatch` y `region`. |
+| Lo que encontró esa revisión | La vista de cotizaciones podía quedarse cargando si sus datos llegaban antes que las solicitudes. Corregido y con prueba. |
+| Suite backend completa, Semgrep, Trivy y contrato OpenAPI | ⏭️ No se ejecutaron en local. Los corre el CI del PR. |
 
 ### Verificación de 03-P-10
 

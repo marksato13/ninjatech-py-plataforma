@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { AlertTriangle, FileBarChart2, Server, Shield, Ticket, TrendingUp } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -15,10 +15,13 @@ import {
   exportConsolidatedReportPdf,
   getClient,
   getClientContacts,
+  getClientPayments,
+  getClientQuotes,
   getClientServices,
   getClientSites,
   getDevices,
   getIntegrations,
+  getProjects,
   getSecurityReviews,
   getServices,
   getSupportTickets,
@@ -37,6 +40,8 @@ import {
   deleteClientService,
 } from "@/lib/api";
 import { useCommercialAccess } from "@/components/commercial/access";
+import { plural } from "./cifras";
+import { CotizacionesCliente, PagosDelCliente, TarjetasComerciales } from "./panel-comercial";
 import { consolaConectada, estadoConsola, fechaCorta } from "@/lib/consolas";
 import { AvisoSimulado } from "@/components/ui/aviso-simulado";
 import { capsulaActiva } from "@/lib/capsulas";
@@ -53,38 +58,56 @@ import { SistemasLista } from "@/components/ninja-dev/sistemas-lista";
 // muestra lo que depende de ellas.
 const TELEMETRIA = capsulaActiva("telemetria");
 
-type TabKey = "resumen" | "info" | "sites" | "contacts" | "services" | "access" | "integrations" | "inventory" | "sistemas" | "projects" | "tickets" | "reviews";
+type TabKey = "resumen" | "info" | "sites" | "contacts" | "services" | "quotes" | "payments" | "access" | "integrations" | "inventory" | "sistemas" | "projects" | "tickets" | "reviews";
 
-const tabs: { key: TabKey; label: string }[] = [
-  { key: "resumen",      label: "Resumen" },
-  { key: "info",         label: "Info" },
-  { key: "sites",        label: "Sedes" },
-  { key: "contacts",     label: "Contactos" },
-  { key: "services",     label: "Servicios" },
-  { key: "projects",     label: "Proyectos" },
-  { key: "access",       label: "Acceso" },
-  ...(TELEMETRIA ? [{ key: "integrations" as TabKey, label: "Consolas" }] : []),
-  { key: "inventory",    label: "Inventario" },
-  // 35-P-01: lo que Ninja Dev le construyo o le mantiene.
-  { key: "sistemas",     label: "Sistemas" },
-  { key: "tickets",      label: "Tickets" },
-  { key: "reviews",      label: "Revisiones" },
+/** Cinco secciones en una sola fila. Las que reúnen varias vistas las muestran debajo. */
+const secciones: { label: string; vistas: { key: TabKey; label: string }[] }[] = [
+  { label: "Resumen", vistas: [{ key: "resumen", label: "Resumen" }] },
+  { label: "Datos", vistas: [
+    { key: "info",         label: "Empresa" },
+    { key: "sites",        label: "Sedes" },
+    { key: "contacts",     label: "Contactos" },
+    { key: "access",       label: "Acceso" },
+  ] },
+  { label: "Comercial", vistas: [
+    { key: "quotes",       label: "Cotizaciones" },
+    { key: "payments",     label: "Pagos" },
+    { key: "services",     label: "Servicios" },
+  ] },
+  { label: "Proyectos", vistas: [
+    { key: "projects",     label: "Proyectos" },
+    // 35-P-01: lo que Ninja Dev le construyo o le mantiene.
+    { key: "sistemas",     label: "Sistemas" },
+  ] },
+  { label: "Soporte", vistas: [
+    { key: "tickets",      label: "Tickets" },
+    { key: "inventory",    label: "Inventario" },
+    ...(TELEMETRIA ? [{ key: "integrations" as TabKey, label: "Consolas" }] : []),
+    { key: "reviews",      label: "Revisiones" },
+  ] },
 ];
 
 export default function ClientDetailPage() {
   const params = useParams();
   const clientId = Number(params?.id);
-  const [selectedTab, setActiveTab] = useState<TabKey>("resumen");
-  const { canRead, canWrite, has } = useCommercialAccess();
+  // La vista va en la dirección: al volver de una cotización o un proyecto se conserva.
+  const selectedTab = useSearchParams().get("vista") as TabKey | null;
+  const setActiveTab = (tab: TabKey) =>
+    window.history.replaceState(null, "", tab === "resumen" ? window.location.pathname : `?vista=${tab}`);
+  const { viewer, canRead, canWrite, has } = useCommercialAccess();
   const puedeEditar = canWrite("clients");
   const visible: Record<TabKey, boolean> = {
     resumen: true, info: true, sites: true, contacts: true,
-    services: canRead("services"), projects: canRead("projects"),
+    services: canRead("services"), projects: canRead("projects"), quotes: canRead("quotes"),
+    // El colaborador ve proyectos, pero no lo que cobra la empresa: el servidor responde 403.
+    payments: canRead("projects") && viewer.role !== "collaborator",
     access: puedeEditar && canWrite("users"), integrations: TELEMETRIA && canRead("integrations"),
     inventory: canRead("devices"), sistemas: canRead("systems"),
     tickets: canRead("tickets"), reviews: canRead("reviews"),
   };
-  const activeTab = visible[selectedTab] ? selectedTab : "resumen";
+  const activeTab = selectedTab && Object.hasOwn(visible, selectedTab) && visible[selectedTab] ? selectedTab : "resumen";
+  const menu = secciones.map((s) => ({ ...s, vistas: s.vistas.filter((v) => visible[v.key]) })).filter((s) => s.vistas.length);
+  const seccion = menu.find((s) => s.vistas.some((v) => v.key === activeTab));
   const canExport = has("reports.export") && canRead("reports") && canRead("integrations")
     && visible.reviews && visible.inventory && visible.tickets;
   const [exportingPdf, setExportingPdf]       = useState(false);
@@ -132,6 +155,25 @@ export default function ClientDetailPage() {
     queryKey: QK.tickets({ client_id: clientId }),
     queryFn: () => getSupportTickets({ client_id: clientId }),
     enabled: !!client && visible.tickets && (activeTab === "resumen" || activeTab === "tickets"),
+  });
+
+  const pagos = useQuery({
+    queryKey: QK.clientPayments(clientId),
+    queryFn: () => getClientPayments(clientId),
+    enabled: !!client && visible.payments && (activeTab === "resumen" || activeTab === "payments"),
+  });
+
+  const cotizaciones = useQuery({
+    queryKey: QK.clientQuotes(clientId),
+    queryFn: () => getClientQuotes(clientId),
+    enabled: !!client && visible.quotes && (activeTab === "resumen" || activeTab === "quotes"),
+  });
+
+  const proyectos = useQuery({
+    queryKey: QK.projects(),
+    queryFn: getProjects,
+    enabled: !!client && visible.projects && activeTab === "resumen",
+    select: (todos) => todos.filter((p) => p.client_id === clientId),
   });
 
   const { data: reviews = [], isError: reviewsError } = useQuery<SecurityReviewItem[]>({
@@ -306,12 +348,24 @@ export default function ClientDetailPage() {
         </div>
       </div>
 
-      <div className="tab-list">
-        {tabs.filter((tab) => visible[tab.key]).map((tab) => (
-          <button key={tab.key} className={`tab ${activeTab === tab.key ? "tab-active" : ""}`} type="button" aria-pressed={activeTab === tab.key} onClick={() => setActiveTab(tab.key)}>
-            {tab.label}
-          </button>
-        ))}
+      <div className="grid gap-2">
+        <div className="tab-list tab-list--fila" role="group" aria-label="Secciones del cliente">
+          {menu.map((s) => (
+            <button key={s.label} className={`tab ${s === seccion ? "tab-active" : ""}`} type="button" aria-pressed={s === seccion}
+              onClick={() => { if (s !== seccion) setActiveTab(s.vistas[0].key); }}>
+              {s.label}
+            </button>
+          ))}
+        </div>
+        {seccion && seccion.vistas.length > 1 ? (
+          <div className="subtab-list" role="group" aria-label={`Vistas de ${seccion.label}`}>
+            {seccion.vistas.map((v) => (
+              <button key={v.key} className="subtab" type="button" aria-pressed={activeTab === v.key} onClick={() => setActiveTab(v.key)}>
+                {v.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       {activeTab === "resumen" ? (() => {
@@ -321,26 +375,30 @@ export default function ClientDetailPage() {
         const activeIntegrations = integrations.filter(consolaConectada).length;
         const pendingDevices = (visible.inventory ? devices : []).filter((d) => d.status === "pending_review").length;
         const expiredServices = (visible.services ? activeClientServices : []).filter((s) => s.ends_at && s.ends_at < hoy).length;
-        const hasIssues = openTickets.length > 0 || pendingDevices > 0 || expiredServices > 0;
+        const avisos = [
+          openTickets.length > 0 && plural(openTickets.length, "ticket abierto", "tickets abiertos"),
+          pendingDevices > 0 && plural(pendingDevices, "activo pendiente", "activos pendientes"),
+          expiredServices > 0 && plural(expiredServices, "servicio vencido", "servicios vencidos"),
+        ].filter(Boolean);
         return (
           <>
             {fallos ? <p className="form-error" role="alert">No se pudieron cargar {fallos}. Las cifras con «—» no están disponibles.</p> : null}
-            {hasIssues && (
+            {avisos.length > 0 && (
               <div style={{
                 display: "flex", alignItems: "center", gap: 10,
                 padding: "12px 18px", borderRadius: 12,
                 background: "rgba(239,68,68,0.10)", border: "1px solid rgba(239,68,68,0.28)",
-                color: "var(--danger)", fontSize: "0.88rem", fontWeight: 600,
+                color: "var(--text)", fontSize: "0.88rem", fontWeight: 600,
               }}>
-                <AlertTriangle size={16} />
-                {openTickets.length > 0 && `${openTickets.length} ticket${openTickets.length > 1 ? "s" : ""} abierto${openTickets.length > 1 ? "s" : ""}`}
-                {openTickets.length > 0 && (pendingDevices > 0 || expiredServices > 0) && " · "}
-                {pendingDevices > 0 && `${pendingDevices} activo${pendingDevices > 1 ? "s" : ""} pendiente${pendingDevices > 1 ? "s" : ""}`}
-                {pendingDevices > 0 && expiredServices > 0 && " · "}
-                {expiredServices > 0 && `${expiredServices} servicio${expiredServices > 1 ? "s" : ""} vencido${expiredServices > 1 ? "s" : ""}`}
+                <AlertTriangle size={16} aria-hidden="true" style={{ color: "var(--danger)", flexShrink: 0 }} />
+                {avisos.join(" · ")}
               </div>
             )}
-            {!visible.inventory && !visible.tickets && !visible.services && !visible.integrations &&
+            <TarjetasComerciales onAbrir={setActiveTab}
+              pagos={visible.payments ? pagos : undefined}
+              cotizaciones={visible.quotes ? cotizaciones : undefined}
+              proyectos={visible.projects ? proyectos : undefined} />
+            {!visible.inventory && !visible.tickets && !visible.services && !visible.integrations && !visible.projects && !visible.quotes &&
               <p className="muted-small">Consulta la información del cliente, sus sedes y contactos en las pestañas.</p>}
             <div className="metrics-grid">
               {visible.inventory && <article className="metric-card panel">
@@ -495,6 +553,10 @@ export default function ClientDetailPage() {
           </div>
         </article>
       ) : null}
+
+      {activeTab === "quotes" ? <CotizacionesCliente clientId={clientId} cotizaciones={cotizaciones} /> : null}
+
+      {activeTab === "payments" ? <PagosDelCliente pagos={pagos} /> : null}
 
       {activeTab === "access" && puedeEditar ? <AccesoCliente clientId={clientId} /> : null}
 

@@ -63,6 +63,8 @@ const enviar = <T>(ruta: string, cuerpo?: unknown, method = "POST") =>
   request<T>(ruta, { method, ...(cuerpo === undefined ? {} : { body: JSON.stringify(cuerpo) }) });
 
 export const getWorkRequests = () => request<Solicitud[]>("/work-requests");
+export const getClientWorkRequests = (clientId: number) =>
+  request<Solicitud[]>(`/work-requests${buildQuery({ client_id: clientId })}`);
 export const createWorkRequest = (p: SolicitudInput) => enviar<SolicitudDetalle>("/work-requests", p);
 export const moveWorkRequest = (id: number, status: "reviewing" | "discarded", note?: string | null) =>
   enviar<SolicitudDetalle>(`/work-requests/${id}/status`, { status, note: note ?? null });
@@ -70,6 +72,8 @@ export const createQuote = (requestId: number, p: CotizacionInput) =>
   enviar<CotizacionDetalle>(`/work-requests/${requestId}/quotes`, p);
 
 export const getQuotes = () => request<Cotizacion[]>("/quotes");
+export const getClientQuotes = (clientId: number) =>
+  request<Cotizacion[]>(`/quotes${buildQuery({ client_id: clientId })}`);
 export const getQuote = (id: number) => request<CotizacionDetalle>(`/quotes/${id}`);
 export const updateQuote = (id: number, p: CotizacionInput, revision: number) =>
   enviar<CotizacionDetalle>(`/quotes/${id}${buildQuery({ revision })}`, p, "PUT");

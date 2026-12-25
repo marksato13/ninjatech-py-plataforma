@@ -55,6 +55,18 @@ class TotalOut(BaseModel):
     pending: Decimal
 
 
+class HitoClienteOut(HitoOut):
+    project_name: str
+
+
+class PagosClienteOut(BaseModel):
+    """Los pagos de todos los proyectos de un cliente, para su ficha."""
+
+    client_id: int
+    milestones: list[HitoClienteOut]
+    totals: list[TotalOut]
+
+
 class HitosOut(BaseModel):
     project_id: int
     can_manage: bool
