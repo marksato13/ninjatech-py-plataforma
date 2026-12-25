@@ -6,6 +6,7 @@ import { compileFunction } from "node:vm";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
+import { estados } from "./soporte/estados.mjs";
 
 const require = createRequire(import.meta.url);
 const compiled = new Map();
@@ -23,7 +24,7 @@ function load(file, fixtures) {
     compiled.set(file, compileFunction(outputText, ["require", "exports"]));
   }
   const exports = {};
-  compiled.get(file)(name => fixtures[name] ?? require(name), exports);
+  compiled.get(file)(name => fixtures[name] ?? estados[name] ?? require(name), exports);
   return exports;
 }
 

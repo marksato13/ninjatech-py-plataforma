@@ -43,6 +43,7 @@ import { memberLabel, TeamReadNotice } from "@/components/proyectos/project-team
 import { useMiAcceso } from "@/lib/hooks/use-mi-acceso";
 import { fechaCorta, TarjetaProyecto } from "@/components/proyectos/tarjeta-proyecto";
 import { getProjectStatusLabel } from "@/lib/labels";
+import { LoadingState } from "@/components/ui/query-state";
 
 // Clave propia: esta página guarda un objeto y QK.projects() guarda una lista. Compartirla rompía el
 // inicio al volver. Cuelga de QK.projects() para que las invalidaciones sigan llegando.
@@ -341,7 +342,7 @@ function ProjectList({ list }: { list: ReturnType<typeof useDashboardList> }) {
             );
 
             if (isLoading) {
-              return <div className="empty-state">Cargando proyectos...</div>;
+              return <LoadingState>Cargando proyectos…</LoadingState>;
             }
             if (loadError) return null;
             if (filteredItems.length === 0 && items.length > 0) {

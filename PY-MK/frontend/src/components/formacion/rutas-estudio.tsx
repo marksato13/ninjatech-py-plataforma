@@ -24,6 +24,7 @@ import {
 } from "./ruta-dialogos";
 import { MyStudyProgress, TeamStudyProgress } from "./study-progress";
 import { plataformaDe } from "./utils";
+import { LoadingState } from "@/components/ui/query-state";
 
 const LINE_FILTERS = [["", "Todas"], ...Object.entries(TECHNOLOGY_LINES)];
 const PROVIDER_FILTERS = [["", "Todas"], ["fabricante", "Fabricante"], ["ninjatech", "NinjaTech"]];
@@ -379,7 +380,7 @@ export function RutasEstudio({ userId }: { userId: number | undefined }) {
         </section>
       ) : null}
 
-      {plans.isPending ? <p className="empty-state" role="status">Cargando rutas…</p> : null}
+      {plans.isPending ? <LoadingState>Cargando rutas…</LoadingState> : null}
       {plans.isError ? <ListError message="No se pudieron cargar las rutas." retry={() => void plans.refetch()} /> : null}
       {plans.isSuccess && !visible.length ? (
         <EmptyState icon={Compass} title={filtered ? "Ninguna ruta coincide con los filtros" : "Todavía no hay rutas disponibles"}

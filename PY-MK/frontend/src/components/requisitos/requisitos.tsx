@@ -27,6 +27,7 @@ import { askReason, confirmAction, confirmApprove, confirmDelete, notifyError, n
 import { QK } from "@/lib/query-keys";
 import { EvidenceLink, useProjectEvidence } from "@/components/proyectos/evidencias";
 import { Modal } from "@/components/ui/modal";
+import { LoadingState } from "@/components/ui/query-state";
 
 /**
  * Levantamiento de requisitos. Qué botones salen lo decide la API
@@ -279,7 +280,7 @@ export function Requisitos({ projectId, modo }: { projectId: number; modo: "equi
   });
   const ocupado = accion.isPending;
 
-  if (isLoading) return <div className="empty-state">Cargando requisitos…</div>;
+  if (isLoading) return <LoadingState>Cargando requisitos…</LoadingState>;
   if (error && !vista) {
     return (
       <div className="panel" style={{ display: "grid", gap: 10, justifyItems: "start" }}>
