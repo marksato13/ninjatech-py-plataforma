@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -36,7 +36,6 @@ export function UserForm({ onCreated }: UserFormProps) {
     },
   });
 
-  const [organizationId, setOrganizationId] = useState<number | null>(null);
   const esSuperAdmin = getStoredUser()?.role === "super_admin";
   const rol = useWatch({ control, name: "role" });
   const queryClient = useQueryClient();
@@ -44,19 +43,11 @@ export function UserForm({ onCreated }: UserFormProps) {
   const jobTitleValue = useWatch({ control, name: "jobTitle" });
   const firstError = useMemo(() => Object.values(errors)[0]?.message, [errors]);
 
-  useEffect(() => {
-    getMe()
-      .then((me) => setOrganizationId(me.organization_id ?? null))
-      .catch(() => setOrganizationId(null));
-  }, []);
-
   async function onSubmit(values: UserFormValues) {
-    if (!organizationId) {
-      notifyError("No se pudo identificar tu organización");
-      return;
-    }
-
     try {
+      // Se pide al enviar: si falla, basta con volver a pulsar el botón.
+      const { organization_id: organizationId } = await getMe();
+      if (!organizationId) throw new Error("No se pudo identificar tu organización.");
       const resolvedJobTitle = values.jobTitle === "Otro" ? values.customJobTitle : values.jobTitle;
       const normalizedJobTitle = resolvedJobTitle?.trim() || undefined;
       const created = await createUser({
