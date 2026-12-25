@@ -22,6 +22,13 @@ export const API_BASE = process.env.NEXT_PUBLIC_API_URL
 /** El servidor solo acepta la cookie con esta cabecera, que otra web no puede poner. */
 export const SESSION_HEADERS = { "X-Sesion-Web": "1" };
 
+/** `detail` puede ser un texto o un objeto con su `message`. */
+function errorMessage(body: { message?: unknown; detail?: unknown }): string | undefined {
+  const detail = body.message ?? body.detail;
+  const text = detail && typeof detail === "object" ? (detail as { message?: unknown }).message : detail;
+  return typeof text === "string" ? text : undefined;
+}
+
 async function requestResponse(path: string, options?: RequestInit): Promise<Response> {
   const conSesion = hasSession();
   if (isSessionExpired()) {
@@ -53,7 +60,7 @@ async function requestResponse(path: string, options?: RequestInit): Promise<Res
     let message = `Error ${response.status}`;
     try {
       const err = await response.json();
-      message = (err.message ?? err.detail ?? message) as string;
+      message = errorMessage(err) ?? message;
     } catch { /* ignore */ }
     if (typeof window !== "undefined" && /^\/dashboard(?:\/|$)/.test(window.location.pathname)) {
       message = dashboardRoleErrors.get(message) ?? message;
@@ -90,7 +97,7 @@ export async function requestPublic<T>(path: string, options?: RequestInit): Pro
     let message = `Error ${response.status}`;
     try {
       const err = await response.json();
-      message = (err.message ?? err.detail ?? message) as string;
+      message = errorMessage(err) ?? message;
     } catch { /* ignore */ }
     throw new ApiError(message, response.status);
   }
