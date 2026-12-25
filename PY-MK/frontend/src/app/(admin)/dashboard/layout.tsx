@@ -13,7 +13,7 @@ import { Sidebar } from "@/components/dashboard/sidebar";
 import { Topbar } from "@/components/dashboard/topbar";
 import { Latido } from "@/components/oficina/latido";
 import { getMe } from "@/lib/api";
-import { getStoredToken } from "@/lib/auth";
+import { hasSession } from "@/lib/auth";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const sidebar = useSidebar();
@@ -25,7 +25,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   } | null>(null);
 
   useEffect(() => {
-    if (!getStoredToken()) return;
+    if (!hasSession()) return;
     getMe()
       .then((me) =>
         setTopbarUser({

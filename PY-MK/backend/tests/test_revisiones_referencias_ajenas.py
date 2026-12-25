@@ -191,3 +191,18 @@ def test_con_hallazgo_y_responsable_propios_se_guarda(http_client, admin_token, 
         r = http_client.post(f"{API}/security-reviews/{revision}/{ruta}",
                              json={**cuerpo, "finding_id": hallazgo}, headers=sesion)
         assert r.status_code == 201, r.text
+
+
+@pytest.mark.parametrize("severidad", ["critical", "high"])
+@pytest.mark.parametrize(("extra", "motivo"), [
+    ({}, "necesita una recomendación o un ticket"),
+    ({"recommendation": "   "}, "necesita una recomendación o un ticket"),
+    ({"create_ticket": True}, "Falta la prioridad del ticket"),
+])
+def test_un_hallazgo_grave_sin_seguimiento_se_rechaza_y_dice_por_que(
+    http_client, admin_token, revision, severidad, extra, motivo,
+):
+    r = http_client.post(f"{API}/security-reviews/{revision}/findings", headers=_auth(admin_token),
+                         json={"severity": severidad, "title": "Puerto abierto", **extra})
+    assert r.status_code == 422, r.text
+    assert motivo in r.json()["detail"]

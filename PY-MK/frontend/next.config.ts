@@ -2,8 +2,8 @@ import type { NextConfig } from "next";
 
 const BACKEND_URL = process.env.BACKEND_INTERNAL_URL ?? "http://backend:8024";
 
-// Auditoria de seguridad 2026-11-25 (B4). La sesion vive en localStorage: si algun dia
-// entra un XSS, esta politica le impide cargar scripts de otro dominio, enviar datos a
+// Auditoria de seguridad 2026-11-25 (B4). La sesion va en una cookie que JavaScript
+// no lee (ADR-011). Si aun asi entra un XSS, esta politica le impide cargar scripts de otro dominio, enviar datos a
 // otro dominio o meter la web en un iframe ajeno.
 //
 // Lo unico externo que carga la web es Google Sign-In. 'unsafe-inline' en scripts hace
