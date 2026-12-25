@@ -1,7 +1,5 @@
 """Datos del plan de un proyecto: borrador, pasos, avance y siguiente acción."""
 
-from __future__ import annotations
-
 from datetime import date, datetime
 from typing import Annotated, Literal
 
@@ -105,6 +103,10 @@ class PasoOut(BaseModel):
 
 
 class PlanOut(BaseModel):
+    # Formación tiene otro PlanOut y FastAPI los distingue por módulo. Este valor fija el nombre
+    # publicado en el contrato: cambiarlo rompe a quien lo consume.
+    __module__ = "app.modules.projects.routers.plan"
+
     id: int
     revision: int
     formality_level: str
