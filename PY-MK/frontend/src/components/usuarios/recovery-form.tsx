@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, KeyRound, Mail, MailCheck, ShieldCheck } from "lucide-react";
-import { recoverAccess, redeemBackupCode } from "@/lib/api/auth-api";
+import { cerrarSesion, recoverAccess, redeemBackupCode } from "@/lib/api/auth-api";
 import { recoveryEmailEnabled } from "@/lib/recovery-options";
-import { clearSession } from "@/lib/auth";
 import styles from "./recovery.module.css";
 
 export function RecoveryForm() {
@@ -28,7 +27,7 @@ export function RecoveryForm() {
     try {
       if (byCode) {
         await redeemBackupCode(email.trim(), String(data.get("code")), String(data.get("password")));
-        clearSession();
+        cerrarSesion();
       } else {
         await recoverAccess(email.trim());
       }

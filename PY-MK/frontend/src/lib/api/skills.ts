@@ -1,7 +1,6 @@
-import { getStoredToken, isTokenExpired } from "@/lib/auth";
-import { notifySessionExpired, SessionExpiredError } from "@/lib/session-expired";
+import { ApiError } from "@/lib/session-expired";
 
-import { request } from "./client";
+import { request, requestBlob } from "./client";
 
 export type AreaCert = "sec" | "dev" | "both";
 
@@ -65,27 +64,13 @@ export const getTeamMatrix = () => request<FilaMatriz[]>("/user-certifications/m
 export const getProjectTeamCertifications = (projectId: number) =>
   request<MiembroCertificado[]>(`/projects/${projectId}/team-certifications`);
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8024/api/v1";
-
 /**
  * Trae el certificado adjunto como blob, con la sesion. Devuelve una URL local
  * (blob:) que quien la pide debe liberar con URL.revokeObjectURL.
  */
 export async function getCertificateFileUrl(id: number): Promise<{ url: string; type: string }> {
-  const token = getStoredToken();
-  if (token && isTokenExpired(token)) {
-    notifySessionExpired();
-    throw new SessionExpiredError();
-  }
-  const response = await fetch(`${API_BASE}/user-certifications/${id}/file`, {
-    cache: "no-store",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  const blob = await requestBlob(`/user-certifications/${id}/file`).catch((error: unknown) => {
+    throw error instanceof ApiError && error.status === 404 ? new Error("El certificado no tiene archivo") : error;
   });
-  if (response.status === 401 && token) {
-    notifySessionExpired();
-    throw new SessionExpiredError();
-  }
-  if (!response.ok) throw new Error(response.status === 404 ? "El certificado no tiene archivo" : `Error ${response.status}`);
-  const blob = await response.blob();
   return { url: URL.createObjectURL(blob), type: blob.type };
 }
