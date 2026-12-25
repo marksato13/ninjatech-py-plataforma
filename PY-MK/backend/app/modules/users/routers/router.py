@@ -9,7 +9,6 @@ from app.common.deps.auth import CurrentUser, require_roles
 from app.common.deps.database import get_db
 from app.common.rate_limit import rate_limit
 from app.db.models.enums import RoleCode
-from app.modules.auth.services import recovery
 from app.modules.users.schemas import UserCreate, UserRead, UserUpdate
 from app.modules.users.schemas.user import PasswordLinkRead
 from app.modules.users.services import user_service as service
