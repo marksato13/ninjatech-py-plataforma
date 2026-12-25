@@ -31,6 +31,8 @@ SE_CONSERVAN = frozenset({
     "compliance_frameworks", "compliance_controls", "hardening_rules", "threats", "vulnerabilities", "netdoctor_issues",
     "catalog_devices", "catalog_device_links", "catalog_device_summaries", "cve_inventory_cache", "ip_reputation_cache",
     "workflow_template_versions", "workflow_template_steps", "line_module_policies",
+    # Vaciarla devolvería la validez a las sesiones cerradas de la cuenta que se queda.
+    "revoked_sessions",
 })
 
 # Se vacían. La prueba exige que toda tabla nueva entre en una de las dos listas.
