@@ -264,6 +264,8 @@ function ReviewDetail({ requested }: { requested: number | null }) {
 
   // Use local state override if available (for inline edits), otherwise use query data
   const review = activeReview;
+  // La asignación guardada, no la que se está eligiendo en el formulario.
+  const canEdit = isAdmin || (!!currentUser && reviewData?.reviewer_user_id === currentUser.id);
 
   const criticalCount = review.findings.filter((f) => f.severity === "critical" && (f.status === "open" || f.status === "in_progress")).length;
   const openFindings = review.findings.filter((f) => f.status === "open" || f.status === "in_progress").length;
@@ -278,18 +280,20 @@ function ReviewDetail({ requested }: { requested: number | null }) {
         </div>
         <div className="panel-actions">
           <Link className="button button-ghost" href="/dashboard/security-reviews">Volver</Link>
-          <button
-            className="button button-secondary"
-            type="button"
-            onClick={async () => {
-              try { await exportSecurityReviewPdf(review.id); notifySuccess("PDF descargado"); }
-              catch (err) { notifyError("No se pudo exportar PDF", err instanceof Error ? err.message : undefined); }
-            }}
-          >
-            Exportar PDF
-          </button>
+          {canEdit && (
+            <button
+              className="button button-secondary"
+              type="button"
+              onClick={async () => {
+                try { await exportSecurityReviewPdf(review.id); notifySuccess("PDF descargado"); }
+                catch (err) { notifyError("No se pudo exportar PDF", err instanceof Error ? err.message : undefined); }
+              }}
+            >
+              Exportar PDF
+            </button>
+          )}
           <span className={`badge ${getStatusBadgeClass(review.status)}`}>{getReviewStatusLabel(review.status)}</span>
-          {review.status !== "closed" && (
+          {canEdit && review.status !== "closed" && (
             <button className="button button-primary" type="button" onClick={closeReview} disabled={closing}>{closing ? "Cerrando..." : "Cerrar revisión"}</button>
           )}
           {isSuperAdmin && (
@@ -307,6 +311,10 @@ function ReviewDetail({ requested }: { requested: number | null }) {
           )}
         </div>
       </div>
+
+      {!canEdit && (
+        <p className="state-panel" role="status">Solo lectura: puedes editar las revisiones que tienes asignadas.</p>
+      )}
 
       {/* Mini KPIs */}
       {review.findings.length > 0 && (
@@ -345,13 +353,13 @@ function ReviewDetail({ requested }: { requested: number | null }) {
           <div className="entity-form">
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <label htmlFor="rev-estado" style={{ color: "var(--muted)", fontSize: "0.78rem" }}>Estado</label>
-              <select id="rev-estado" value={review.status} onChange={(e) => setReviewOverride({ ...review, status: e.target.value })}>
+              <select id="rev-estado" disabled={!canEdit} value={review.status} onChange={(e) => setReviewOverride({ ...review, status: e.target.value })}>
                 {["scheduled", "in_progress", "closed"].map((s) => <option key={s} value={s}>{getReviewStatusLabel(s)}</option>)}
               </select>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <label htmlFor="rev-revisor" style={{ color: "var(--muted)", fontSize: "0.78rem" }}>Revisor</label>
-              <select id="rev-revisor" value={review.reviewer_user_id || ""} onChange={(e) => setReviewOverride({ ...review, reviewer_user_id: e.target.value ? Number(e.target.value) : null })}>
+              <select id="rev-revisor" disabled={!canEdit} value={review.reviewer_user_id || ""} onChange={(e) => setReviewOverride({ ...review, reviewer_user_id: e.target.value ? Number(e.target.value) : null })}>
                 <option value="">Sin asignar</option>
                 {review.reviewer_user_id && !users.some((u) => u.id === review.reviewer_user_id) ? (
                   <option value={review.reviewer_user_id}>{userName(review.reviewer_user_id)}</option>
@@ -361,19 +369,21 @@ function ReviewDetail({ requested }: { requested: number | null }) {
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <label htmlFor="rev-fecha-programada" style={{ color: "var(--muted)", fontSize: "0.78rem" }}>Fecha programada</label>
-              <input id="rev-fecha-programada" type="datetime-local" value={review.scheduled_at?.slice(0, 16) || ""} onChange={(e) => setReviewOverride({ ...review, scheduled_at: e.target.value || null })} />
+              <input id="rev-fecha-programada" disabled={!canEdit} type="datetime-local" value={review.scheduled_at?.slice(0, 16) || ""} onChange={(e) => setReviewOverride({ ...review, scheduled_at: e.target.value || null })} />
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <label htmlFor="rev-fecha-ejecutada" style={{ color: "var(--muted)", fontSize: "0.78rem" }}>Fecha ejecutada</label>
-              <input id="rev-fecha-ejecutada" type="datetime-local" value={review.executed_at?.slice(0, 16) || ""} onChange={(e) => setReviewOverride({ ...review, executed_at: e.target.value || null })} />
+              <input id="rev-fecha-ejecutada" disabled={!canEdit} type="datetime-local" value={review.executed_at?.slice(0, 16) || ""} onChange={(e) => setReviewOverride({ ...review, executed_at: e.target.value || null })} />
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <label htmlFor="rev-notas" style={{ color: "var(--muted)", fontSize: "0.78rem" }}>Notas</label>
-              <textarea id="rev-notas" value={review.notes || ""} onChange={(e) => setReviewOverride({ ...review, notes: e.target.value })} rows={3} placeholder="Observaciones generales de la revisión..." />
+              <textarea id="rev-notas" disabled={!canEdit} value={review.notes || ""} onChange={(e) => setReviewOverride({ ...review, notes: e.target.value })} rows={3} placeholder="Observaciones generales de la revisión..." />
             </div>
-            <button className="button button-primary" type="button" onClick={saveInfo} disabled={savingInfo}>
-              {savingInfo ? "Guardando..." : "Guardar cambios"}
-            </button>
+            {canEdit && (
+              <button className="button button-primary" type="button" onClick={saveInfo} disabled={savingInfo}>
+                {savingInfo ? "Guardando..." : "Guardar cambios"}
+              </button>
+            )}
           </div>
         </article>
       )}
@@ -384,18 +394,20 @@ function ReviewDetail({ requested }: { requested: number | null }) {
           <div className="panel-head">
             <div><p className="eyebrow">Control</p><h3>Checklist de revisión</h3></div>
           </div>
-          <div className="entity-form" style={{ marginBottom: 12 }}>
-            <input aria-label="Criterio" placeholder="Criterio de evaluación" value={newCheck.criteria} onChange={(e) => setNewCheck((c) => ({ ...c, criteria: e.target.value }))} />
-            <select aria-label="Resultado" value={newCheck.result} onChange={(e) => setNewCheck((c) => ({ ...c, result: e.target.value }))}>
-              <option value="">Sin resultado</option>
-              {Object.entries(RESULT_LABEL).map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}
-            </select>
-            <input aria-label="Notas" placeholder="Observaciones (opcional)" value={newCheck.notes} onChange={(e) => setNewCheck((c) => ({ ...c, notes: e.target.value }))} />
-            <button className="button button-primary" type="button" onClick={addChecklist} disabled={addingCheck || !newCheck.criteria.trim()}>
-              <Plus size={14} /> {addingCheck ? "Agregando..." : "Agregar criterio"}
-            </button>
-            <p className="form-status">Un criterio agregado no se puede editar: registra el resultado al agregarlo.</p>
-          </div>
+          {canEdit && (
+            <div className="entity-form" style={{ marginBottom: 12 }}>
+              <input aria-label="Criterio" placeholder="Criterio de evaluación" value={newCheck.criteria} onChange={(e) => setNewCheck((c) => ({ ...c, criteria: e.target.value }))} />
+              <select aria-label="Resultado" value={newCheck.result} onChange={(e) => setNewCheck((c) => ({ ...c, result: e.target.value }))}>
+                <option value="">Sin resultado</option>
+                {Object.entries(RESULT_LABEL).map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}
+              </select>
+              <input aria-label="Notas" placeholder="Observaciones (opcional)" value={newCheck.notes} onChange={(e) => setNewCheck((c) => ({ ...c, notes: e.target.value }))} />
+              <button className="button button-primary" type="button" onClick={addChecklist} disabled={addingCheck || !newCheck.criteria.trim()}>
+                <Plus size={14} /> {addingCheck ? "Agregando..." : "Agregar criterio"}
+              </button>
+              <p className="form-status">Un criterio agregado no se puede editar: registra el resultado al agregarlo.</p>
+            </div>
+          )}
           {review.checklist_items.length === 0 ? (
             <div className="empty-state">Sin criterios en el checklist.</div>
           ) : (
@@ -425,16 +437,18 @@ function ReviewDetail({ requested }: { requested: number | null }) {
 
           {requested && !destination && <p role="alert">El hallazgo solicitado ya no está disponible.</p>}
           {/* Add finding form */}
-          <div className="campos-linea">
-            <select aria-label="Severidad" value={newFinding.severity} onChange={(e) => setNewFinding((f) => ({ ...f, severity: e.target.value }))} style={{ minWidth: 110 }}>
-              {["critical","high","medium","low","info"].map((s) => <option key={s} value={s}>{getSeverityLabel(s)}</option>)}
-            </select>
-            <input value={newFinding.title} onChange={(e) => setNewFinding((f) => ({ ...f, title: e.target.value }))} placeholder="Título del hallazgo" aria-label="Título del hallazgo" style={{ flex: "1 1 200px", minWidth: 0 }} />
-            <input value={newFinding.evidence_url} onChange={(e) => setNewFinding((f) => ({ ...f, evidence_url: e.target.value }))} placeholder="URL evidencia (opcional)" aria-label="URL de la evidencia" style={{ flex: "1 1 160px", minWidth: 0 }} />
-            <button className="button button-primary button-sm" type="button" onClick={addFinding} disabled={addingFinding || !newFinding.title}>
-              <Plus size={14} /> Agregar
-            </button>
-          </div>
+          {canEdit && (
+            <div className="campos-linea">
+              <select aria-label="Severidad" value={newFinding.severity} onChange={(e) => setNewFinding((f) => ({ ...f, severity: e.target.value }))} style={{ minWidth: 110 }}>
+                {["critical","high","medium","low","info"].map((s) => <option key={s} value={s}>{getSeverityLabel(s)}</option>)}
+              </select>
+              <input value={newFinding.title} onChange={(e) => setNewFinding((f) => ({ ...f, title: e.target.value }))} placeholder="Título del hallazgo" aria-label="Título del hallazgo" style={{ flex: "1 1 200px", minWidth: 0 }} />
+              <input value={newFinding.evidence_url} onChange={(e) => setNewFinding((f) => ({ ...f, evidence_url: e.target.value }))} placeholder="URL evidencia (opcional)" aria-label="URL de la evidencia" style={{ flex: "1 1 160px", minWidth: 0 }} />
+              <button className="button button-primary button-sm" type="button" onClick={addFinding} disabled={addingFinding || !newFinding.title}>
+                <Plus size={14} /> Agregar
+              </button>
+            </div>
+          )}
 
           {review.findings.length === 0 ? (
             <div className="empty-state">Sin hallazgos registrados.</div>
@@ -452,7 +466,7 @@ function ReviewDetail({ requested }: { requested: number | null }) {
                     <span><span className={`badge ${SEVERITY_BADGE[finding.severity] ?? "badge-draft"}`}>{getSeverityLabel(finding.severity)}</span></span>
                     <span style={{ fontWeight: 500, fontSize: "0.88rem" }}>#{finding.id} · {finding.title}</span>
                     <span>
-                      <select aria-label={`Estado de ${finding.title}`} value={finding.status} onChange={(e) => {
+                      <select aria-label={`Estado de ${finding.title}`} disabled={!canEdit} value={finding.status} onChange={(e) => {
                         const updated = { ...finding, status: e.target.value };
                         editReview((r) => ({ ...r, findings: r.findings.map((f) => f.id === finding.id ? updated : f) }));
                         patchFinding(updated, finding.status);
@@ -489,20 +503,22 @@ function ReviewDetail({ requested }: { requested: number | null }) {
           <div className="panel-head"><div><p className="eyebrow">Remediación</p><h3>Recomendaciones</h3></div></div>
 
           {/* Add recommendation form */}
-          <div className="campos-linea">
-            <input value={newRec.recommendation} onChange={(e) => setNewRec((r) => ({ ...r, recommendation: e.target.value }))} placeholder="Descripción de la recomendación" aria-label="Recomendación" style={{ flex: "1 1 240px", minWidth: 0 }} />
-            <select aria-label="Responsable" style={{ flex: "1 1 160px", minWidth: 0, maxWidth: "100%" }} value={newRec.owner_user_id} onChange={(e) => setNewRec((r) => ({ ...r, owner_user_id: e.target.value }))}>
-              <option value="">Responsable</option>
-              {users.map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
-            </select>
-            <input type="date" aria-label="Fecha límite" value={newRec.due_date} onChange={(e) => setNewRec((r) => ({ ...r, due_date: e.target.value }))} />
-            <button className="button button-primary button-sm" type="button" onClick={addRecommendation} disabled={addingRec || !newRec.recommendation}>
-              <Plus size={14} /> Agregar
-            </button>
-          </div>
+          {canEdit && (
+            <div className="campos-linea">
+              <input value={newRec.recommendation} onChange={(e) => setNewRec((r) => ({ ...r, recommendation: e.target.value }))} placeholder="Descripción de la recomendación" aria-label="Recomendación" style={{ flex: "1 1 240px", minWidth: 0 }} />
+              <select aria-label="Responsable" style={{ flex: "1 1 160px", minWidth: 0, maxWidth: "100%" }} value={newRec.owner_user_id} onChange={(e) => setNewRec((r) => ({ ...r, owner_user_id: e.target.value }))}>
+                <option value="">Responsable</option>
+                {users.map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
+              </select>
+              <input type="date" aria-label="Fecha límite" value={newRec.due_date} onChange={(e) => setNewRec((r) => ({ ...r, due_date: e.target.value }))} />
+              <button className="button button-primary button-sm" type="button" onClick={addRecommendation} disabled={addingRec || !newRec.recommendation}>
+                <Plus size={14} /> Agregar
+              </button>
+            </div>
+          )}
 
           {review.recommendations.length === 0 ? (
-            <div className="empty-state">Sin recomendaciones. Agrega acciones de remediación.</div>
+            <div className="empty-state">Sin recomendaciones.{canEdit && " Agrega acciones de remediación."}</div>
           ) : (
             <div className="table-like">
               <div className="table-row table-head table-row-wide">
@@ -528,16 +544,18 @@ function ReviewDetail({ requested }: { requested: number | null }) {
         <article className="panel">
           <div className="panel-head"><div><p className="eyebrow">Evidencia</p><h3>Archivos adjuntos</h3></div></div>
 
-          <div className="campos-linea">
-            <input value={newAttach.filename} onChange={(e) => setNewAttach((a) => ({ ...a, filename: e.target.value }))} placeholder="Nombre del archivo" aria-label="Nombre del archivo" style={{ flex: "1 1 180px", minWidth: 0 }} />
-            <input value={newAttach.file_url} onChange={(e) => setNewAttach((a) => ({ ...a, file_url: e.target.value }))} placeholder="URL (https://...)" aria-label="URL del archivo" style={{ flex: "1 1 240px", minWidth: 0 }} />
-            <button className="button button-primary button-sm" type="button" onClick={addAttachment} disabled={addingAttach || !newAttach.file_url || !newAttach.filename}>
-              <Plus size={14} /> Agregar
-            </button>
-          </div>
+          {canEdit && (
+            <div className="campos-linea">
+              <input value={newAttach.filename} onChange={(e) => setNewAttach((a) => ({ ...a, filename: e.target.value }))} placeholder="Nombre del archivo" aria-label="Nombre del archivo" style={{ flex: "1 1 180px", minWidth: 0 }} />
+              <input value={newAttach.file_url} onChange={(e) => setNewAttach((a) => ({ ...a, file_url: e.target.value }))} placeholder="URL (https://...)" aria-label="URL del archivo" style={{ flex: "1 1 240px", minWidth: 0 }} />
+              <button className="button button-primary button-sm" type="button" onClick={addAttachment} disabled={addingAttach || !newAttach.file_url || !newAttach.filename}>
+                <Plus size={14} /> Agregar
+              </button>
+            </div>
+          )}
 
           {review.attachments.length === 0 ? (
-            <div className="empty-state">Sin evidencia adjunta. Agrega URLs de archivos o capturas.</div>
+            <div className="empty-state">Sin evidencia adjunta.{canEdit && " Agrega URLs de archivos o capturas."}</div>
           ) : (
             <div className="table-like">
               <div className="table-row table-head table-row-wide"><span>Archivo</span><span>URL</span><span>Fecha</span><span>Acción</span></div>

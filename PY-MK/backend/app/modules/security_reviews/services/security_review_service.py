@@ -111,6 +111,17 @@ def _validar_enlaces(
             raise HTTPException(status_code=404, detail="Usuario no encontrado")
 
 
+def _revision_editable(db: Session, current_user: CurrentUser, review_id: int) -> SecurityReview:
+    """404 si no la puede ver; 403 si es de un colaborador que no la tiene asignada."""
+    review = Repository(db).get_by_id(SecurityReview, review_id)
+    if (not review or review.organization_id != current_user.organization_id
+            or not ve_cliente(db, current_user, review.client_id)):
+        raise HTTPException(status_code=404, detail="Revisión no encontrada")
+    if current_user.role == RoleCode.COLLABORATOR.value and review.reviewer_user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Solo puedes editar las revisiones que tienes asignadas")
+    return review
+
+
 def _build_reviews_workbook(reviews: list) -> openpyxl.Workbook:
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.utils import get_column_letter
@@ -491,12 +502,7 @@ def update_review(
     review_id: int,
     payload: SecurityReviewUpdate,
 ) -> SecurityReviewRead:
-    review = Repository(db).get_by_id(SecurityReview, review_id)
-    if (not review or review.organization_id != current_user.organization_id
-            or not ve_cliente(db, current_user, review.client_id)):
-        raise HTTPException(status_code=404, detail="Revisión no encontrada")
-    if current_user.role == RoleCode.COLLABORATOR.value and review.reviewer_user_id != current_user.id:
-        raise HTTPException(status_code=403, detail="Solo puedes editar las revisiones que tienes asignadas")
+    review = _revision_editable(db, current_user, review_id)
     data = payload.model_dump(exclude_unset=True)
     _validar_referencias(db, current_user.organization_id, reviewer_user_id=data.get("reviewer_user_id"))
     # Validar: cerrar requiere reviewer asignado
@@ -523,10 +529,7 @@ def add_checklist_item(
     review_id: int,
     payload: ChecklistItemCreate,
 ) -> ChecklistItemRead:
-    review = Repository(db).get_by_id(SecurityReview, review_id)
-    if (not review or review.organization_id != current_user.organization_id
-            or not ve_cliente(db, current_user, review.client_id)):
-        raise HTTPException(status_code=404, detail="Revisión no encontrada")
+    review = _revision_editable(db, current_user, review_id)
     item = ReviewChecklistItem(review_id=review_id, **payload.model_dump())
     db.add(item)
     db.commit()
@@ -540,10 +543,7 @@ def add_finding(
     review_id: int,
     payload: FindingCreate,
 ) -> FindingRead:
-    review = Repository(db).get_by_id(SecurityReview, review_id)
-    if (not review or review.organization_id != current_user.organization_id
-            or not ve_cliente(db, current_user, review.client_id)):
-        raise HTTPException(status_code=404, detail="Revisión no encontrada")
+    review = _revision_editable(db, current_user, review_id)
     severity = FindingSeverity(payload.severity)
     requires_follow_up = severity in {
         FindingSeverity.CRITICAL,
@@ -655,10 +655,7 @@ def add_recommendation(
     review_id: int,
     payload: RecommendationCreate,
 ) -> RecommendationRead:
-    review = Repository(db).get_by_id(SecurityReview, review_id)
-    if (not review or review.organization_id != current_user.organization_id
-            or not ve_cliente(db, current_user, review.client_id)):
-        raise HTTPException(status_code=404, detail="Revisión no encontrada")
+    review = _revision_editable(db, current_user, review_id)
     _validar_enlaces(db, review, finding_id=payload.finding_id, responsable_id=payload.owner_user_id)
     rec = ReviewRecommendation(
         review_id=review_id,
@@ -680,10 +677,7 @@ def add_attachment(
     review_id: int,
     payload: AttachmentCreate,
 ) -> AttachmentRead:
-    review = Repository(db).get_by_id(SecurityReview, review_id)
-    if (not review or review.organization_id != current_user.organization_id
-            or not ve_cliente(db, current_user, review.client_id)):
-        raise HTTPException(status_code=404, detail="Revisión no encontrada")
+    review = _revision_editable(db, current_user, review_id)
     _validar_enlaces(db, review, finding_id=payload.finding_id)
     attachment = ReviewAttachment(
         review_id=review_id,
