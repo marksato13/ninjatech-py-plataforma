@@ -15,6 +15,19 @@ test("un super_admin entra al dashboard", async ({ page }) => {
   await expect(page).toHaveURL(/\/dashboard/);
 });
 
+test("el token no queda al alcance de JavaScript", async ({ page, context }) => {
+  await iniciarSesion(page, CUENTAS.superAdmin);
+  const sesion = (await context.cookies()).find(({ name }) => name.endsWith("nt_sesion"));
+  expect(sesion).toMatchObject({ httpOnly: true, sameSite: "Strict" });
+  const visible = await page.evaluate(() => document.cookie + JSON.stringify({ ...localStorage, ...sessionStorage }));
+  expect(visible).not.toContain(sesion!.value);
+
+  // La cookie sola, sin la cabecera de la web, no abre nada.
+  const consulta = (headers?: Record<string, string>) => page.request.get("/api/v1/auth/me", { headers });
+  expect((await consulta()).status()).toBe(401);
+  expect((await consulta({ "X-Sesion-Web": "1" })).status()).toBe(200);
+});
+
 test("credenciales incorrectas no dejan entrar", async ({ page }) => {
   await page.goto("/login");
   await page.locator('input[type="email"]').fill(CUENTAS.superAdmin.email);

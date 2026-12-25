@@ -63,7 +63,7 @@ necesita un corte antes. Medido sobre `develop` el 2026-12-20, después del
 | Proveedores | `src/components/providers/app-providers.tsx` | A | TanStack Query |
 | Componentes base | `src/components/ui/` | A en su mayoría | Sin dominio: `button`, `card`, `modal`, `pagination`, `skeleton`, `empty-state`, `error-vista`, `dropdown-menu`, `markdown-seguro`, `stat-card`, `severity-badge`, `date-label`, `chip-picker`, `scale-picker`, `bulk-action-bar`, `view-mode-toggle`, `accordion`, `grafico-barras`, `icon-container`. **No van:** `service-card`, `user-card`, `report-card`, `marca-icono` (importan la API o datos de NinjaSec) y la mascota |
 | Selección en lote | `src/lib/hooks/use-bulk-selection.ts` | A | |
-| Sesión en el navegador | `src/lib/auth.ts` | B | Guarda el token en `localStorage`. Ver «Lo que la plantilla debería mejorar» |
+| Sesión en el navegador | `src/lib/auth.ts` y `backend/app/common/sesion_cookie.py` | A | El token va en una cookie `httpOnly` (ADR-011) |
 | Claves de consulta | `src/lib/query-keys.ts` | C, patrón A | El patrón de un único `QK` sí; las claves son de NinjaSec |
 | Resto de `lib/` y pantallas | `src/app/(admin)/…`, `lib/api/*.ts` | C | |
 
@@ -87,17 +87,13 @@ Es la parte que más se reutiliza y la que más tiempo ahorra.
 
 ## Lo que la plantilla debería mejorar al copiar
 
-Copiar no obliga a copiar tal cual. Tres cosas que en py-00 cuestan cambiar
+Copiar no obliga a copiar tal cual. Dos cosas que en py-00 cuestan cambiar
 porque ya hay datos y usuarios, y que en un proyecto nuevo salen gratis:
 
-1. **El token en una cookie `httpOnly`, no en `localStorage`.** Hoy un
-   script inyectado en la página podría leerlo. En py-00 el cambio toca el
-   login, el cliente de la API y el E2E; en la plantilla se hace desde el
-   primer día.
-2. **`organization_id` en un mixin del modelo base**, con la regla de la
+1. **`organization_id` en un mixin del modelo base**, con la regla de la
    prueba de `filtro_lineas` desde la primera tabla. En py-00 se añadió
    tabla por tabla.
-3. **Nombres sin prefijo de marca** en variables de entorno, servicios y
+2. **Nombres sin prefijo de marca** en variables de entorno, servicios y
    contenedores, para que el mismo script despliegue cualquier proyecto.
 
 Estas mejoras son para la plantilla. Cambiar py-00 en producción es otra

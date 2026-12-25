@@ -4,16 +4,16 @@ import { useRouter } from "next/navigation";
 import { ReactNode, useEffect, useRef, useState } from "react";
 
 import { SesionExpiradaListener } from "@/components/auth/sesion-expirada-listener";
-import { getMe } from "@/lib/api";
-import { clearSession, getStoredToken, isTokenExpired } from "@/lib/auth";
+import { cerrarSesion, getMe } from "@/lib/api";
+import { clearSession, hasSession, isSessionExpired } from "@/lib/auth";
 import { esRechazoDeSesion, LOGIN_EXPIRED_PATH, SessionExpiredError } from "@/lib/session-expired";
 
 const DASHBOARD_ROLES = ["super_admin", "admin", "collaborator"];
 
 export function DashboardGuard({ children }: { children: ReactNode }) {
   const router = useRouter();
-  // En desarrollo, StrictMode corre el efecto dos veces: la segunda ya no ve el
-  // token caducado (lo borró la primera) y cambiaba /login?expired=1 por /login.
+  // En desarrollo, StrictMode corre el efecto dos veces: la segunda ya no ve la
+  // sesión caducada (la borró la primera) y cambiaba /login?expired=1 por /login.
   const caducada = useRef(false);
   const [allowed, setAllowed] = useState(false);
   // Sin respuesta del servidor no se deja pasar, pero tampoco se cierra la sesión.
@@ -23,12 +23,11 @@ export function DashboardGuard({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (caducada.current) return;
-    const token = getStoredToken();
-    if (!token) {
+    if (!hasSession()) {
       router.replace("/login");
       return;
     }
-    if (isTokenExpired(token)) {
+    if (isSessionExpired()) {
       caducada.current = true;
       clearSession();
       router.replace(LOGIN_EXPIRED_PATH);
@@ -47,7 +46,7 @@ export function DashboardGuard({ children }: { children: ReactNode }) {
           return;
         }
         if (!DASHBOARD_ROLES.includes(me.role)) {
-          clearSession();
+          cerrarSesion();
           router.replace("/login");
           return;
         }

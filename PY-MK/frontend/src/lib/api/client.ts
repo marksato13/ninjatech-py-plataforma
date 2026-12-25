@@ -1,4 +1,4 @@
-import { getStoredToken, isTokenExpired } from "@/lib/auth";
+import { hasSession, isSessionExpired } from "@/lib/auth";
 import { ApiError, notifySessionExpired, SessionExpiredError } from "@/lib/session-expired";
 
 // Mensajes de sistema del servidor mostrados en el dashboard. Se traducen por
@@ -12,7 +12,15 @@ const dashboardRoleErrors = new Map([
   ["Esta ruta es solo para colaboradores", "Esta ruta es solo para carnalitos"],
 ]);
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8024/api/v1";
+/**
+ * Sin configurar (desarrollo), la API se busca en el mismo host de la página: el
+ * navegador no manda la cookie de sesión de `localhost` a `127.0.0.1`, ni al revés.
+ */
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL
+  ?? `http://${typeof window === "undefined" ? "127.0.0.1" : window.location.hostname}:8024/api/v1`;
+
+/** El servidor solo acepta la cookie con esta cabecera, que otra web no puede poner. */
+export const SESSION_HEADERS = { "X-Sesion-Web": "1" };
 
 /** `detail` puede ser un texto o un objeto con su `message`. */
 function errorMessage(body: { message?: unknown; detail?: unknown }): string | undefined {
@@ -22,8 +30,8 @@ function errorMessage(body: { message?: unknown; detail?: unknown }): string | u
 }
 
 async function requestResponse(path: string, options?: RequestInit): Promise<Response> {
-  const token = getStoredToken();
-  if (token && isTokenExpired(token)) {
+  const conSesion = hasSession();
+  if (isSessionExpired()) {
     notifySessionExpired();
     throw new SessionExpiredError();
   }
@@ -31,18 +39,19 @@ async function requestResponse(path: string, options?: RequestInit): Promise<Res
 
   const response = await fetch(`${API_BASE}${path}`, {
     cache: "no-store",
+    credentials: "include",
     ...options,
     headers: {
       ...(isFormData ? {} : { "Content-Type": "application/json" }),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(conSesion ? SESSION_HEADERS : {}),
       ...(options?.headers ?? {}),
     },
   });
 
-  // 401 con token enviado: el servidor ya no lo acepta (revocado, usuario
-  // desactivado, clave rotada). Es lo mismo que caducar. Sin token, el 401 es de
+  // 401 con sesión: el servidor ya no la acepta (revocada, usuario
+  // desactivado, clave rotada). Es lo mismo que caducar. Sin sesión, el 401 es de
   // la propia ruta y se trata como cualquier otro error.
-  if (response.status === 401 && token) {
+  if (response.status === 401 && conSesion) {
     notifySessionExpired();
     throw new SessionExpiredError();
   }
