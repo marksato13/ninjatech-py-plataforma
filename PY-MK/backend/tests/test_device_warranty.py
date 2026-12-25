@@ -13,7 +13,7 @@ from app.db.models.organization import Organization
 from tests.test_critical_device_alerts import API, _auth, _integration
 
 
-alerts = import_module("app.modules.alerts.routers.router")
+alerts = import_module("app.modules.alerts.services.active_alerts_service")
 
 
 def warranties(http_client, token, client_id=None):
