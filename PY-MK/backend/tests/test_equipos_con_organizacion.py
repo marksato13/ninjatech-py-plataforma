@@ -17,7 +17,7 @@ from app.db.models.organization import Organization
 from app.db.models.role import Role
 from app.db.models.user import User
 from app.modules.collection.services.collection_service import CollectionService
-from app.modules.device_catalog.routers.router import _instance_count
+from app.modules.device_catalog.services.device_catalog_service import _instance_count
 from tests.conftest import API
 from tests.test_fuga_multitenant_equipos_hallazgos import _auth, _org_con_datos, ajena, propia  # noqa: F401
 from tests.work_orders_util import usuario
