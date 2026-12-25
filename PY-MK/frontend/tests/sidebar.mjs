@@ -82,6 +82,7 @@ function panel({
     "./selector-modo": selector ?? { SelectorModo: () => null },
   };
   fixtures["@/lib/query-keys"] = load("lib/query-keys.ts", fixtures);
+  fixtures["@/lib/secciones"] = load("lib/secciones.ts", fixtures);
   fixtures["@/lib/hooks/use-pending-approvals"] = load("lib/hooks/use-pending-approvals.ts", fixtures);
   const { Sidebar } = load("components/dashboard/sidebar.tsx", fixtures);
   const html = renderToStaticMarkup(h(Sidebar, { isCollapsed: collapsed }));
@@ -99,6 +100,11 @@ function panel({
       return renderToStaticMarkup(h(Page));
     },
     hrefs: [...html.matchAll(/href="([^"]*)"/g)].map((item) => item[1]),
+    tabs() {
+      const { PestanasSeccion } = load("components/dashboard/pestanas-seccion.tsx", fixtures);
+      const markup = renderToStaticMarkup(h(PestanasSeccion));
+      return { markup, hrefs: [...markup.matchAll(/href="([^"]*)"/g)].map((item) => item[1]) };
+    },
     topbar() {
       const { Topbar } = load("components/dashboard/topbar.tsx", fixtures);
       return renderToStaticMarkup(h(Topbar, { user: { role }, expanded: !collapsed }));
@@ -110,13 +116,26 @@ function panel({
   };
 }
 
-test("La gerencia conserva la secuencia completa sin duplicar destinos ni las órdenes del técnico", () => {
-  const { html, hrefs, calls } = panel({ role: "super_admin" });
-  assert.deepEqual(hrefs, staff.filter((path) => !path.endsWith("/mis-ordenes")));
+// Lo que nace fuera del menú: el super admin puede volver a mostrarlo desde Menús por rol.
+const hidden = ["vulnerabilities", "catalog-devices", "netdoctor", "architecture", "integrations", "hardening", "soc-report"]
+  .map((suffix) => "/dashboard/" + suffix);
+
+test("La gerencia ve 19 opciones y llega a cada pantalla por el menú o por sus pestañas", () => {
+  const daily = [...staff, "/dashboard/oficina"].filter((path) => !hidden.includes(path));
+  const { html, hrefs, calls } = panel({ role: "super_admin", paths: daily });
+  assert.deepEqual(hrefs.map((path) => path.replace("/dashboard", "")), [
+    "", "/mis-tareas", "/leads", "/clients", "/work-requests", "/services",
+    "/projects", "/work-orders", "/work-windows", "/support-tickets", "/sistemas",
+    "/audits", "/risks", "/devices", "/collaborators", "/formacion", "/applications", "/reports", "/settings",
+  ]);
+  const reachable = hrefs.flatMap((path) => [path, ...panel({ role: "super_admin", paths: daily, path }).tabs().hrefs]);
+  assert.deepEqual([...new Set(reachable)].sort(), daily.filter((path) => !path.endsWith("/mis-ordenes")).sort());
   const sections = [...html.matchAll(/class="sidebar-group-title">([^<]*)/g)].map((match) => match[1]);
-  assert.deepEqual(sections, ["Inicio", "Comercial", "Proyectos y trabajo", "Ninja Dev", "Ninja Sec", "Equipo", "Control"]);
-  assert.match(html, /Cartera.*Posibles clientes.*Clientes.*Catálogo.*Soluciones.*Servicios.*Solicitudes y cotizaciones/);
-  assert.match(html, /Proyectos y trabajo.*Ideas de proyecto.*Agenda de trabajo.*Tickets/);
+  assert.deepEqual(sections, ["Inicio", "Comercial", "Proyectos y trabajo", "Ninja Dev", "Ninja Sec", "Personas", "Control"]);
+  assert.match(html, /Posibles clientes.*Clientes.*Solicitudes y cotizaciones.*Catálogo.*Proyectos.*Auditorías.*SGSI.*Equipo.*Configuración/);
+  assert.doesNotMatch(html, /Soluciones|Ideas de proyecto|Revisiones|Guía|Oficina/);
+  const restored = panel({ role: "super_admin" }).hrefs;
+  assert.ok(hidden.every((path) => restored.includes(path)));
   assert.match(html, /aria-label="Formación, 4 habilidades y certificaciones por validar"/);
   assert.deepEqual(calls, ["nav", "pending"]);
 });
@@ -193,13 +212,14 @@ test("Ocultar un hijo mantiene a sus hermanos y elimina los encabezados vacíos"
     blocked: ["/dashboard/leads", "/dashboard/services"],
   });
   assert.deepEqual(hrefs, ["/dashboard/clients"]);
-  assert.match(html, /Cartera/);
-  assert.doesNotMatch(html, /Catálogo|Control|certificaciones|Proyectos y trabajo/);
+  assert.doesNotMatch(html, /Catálogo|Servicios|Control|certificaciones|Proyectos y trabajo/);
   assert.deepEqual(calls, ["nav"]);
   const catalog = panel({ paths: ["/dashboard/services"] });
   assert.deepEqual(catalog.hrefs, ["/dashboard/services"]);
-  assert.match(catalog.html, /Catálogo/);
-  assert.doesNotMatch(catalog.html, /Cartera/);
+  // Con una sola pantalla la opción lleva su nombre y no hay pestañas.
+  assert.match(catalog.html, /aria-label="Servicios"/);
+  assert.doesNotMatch(catalog.html, /Catálogo/);
+  assert.equal(panel({ paths: ["/dashboard/services"], path: "/dashboard/services" }).tabs().markup, "");
   assert.deepEqual(panel({ role: "super_admin", blocked: ["/dashboard/formacion"] }).calls, ["nav"]);
 });
 
@@ -236,15 +256,12 @@ test("La línea de cada opción prevalece sobre su grupo y se conservan las ruta
   const lines = { [client]: "dev", [service]: "sec", [project]: "comun", [guide]: "comun", [review]: "sec" };
   const options = { paths: Object.keys(lines), navigation: { lines } };
   const sec = panel({ ...options, mode: "sec", families: ["sec"] });
-  assert.deepEqual(sec.hrefs, [service, project, guide, review]);
-  assert.match(sec.html, /Catálogo/);
-  assert.doesNotMatch(sec.html, /Cartera/);
+  assert.deepEqual(sec.hrefs, [service, project, review, guide]);
   const dev = panel({ ...options, mode: "dev", path: project + "/17" });
   assert.deepEqual(dev.hrefs, [client, project, guide]);
-  assert.match(dev.html, /Cartera/);
   assert.match(dev.html, /aria-current="location" href="\/dashboard\/projects"/);
-  assert.doesNotMatch(dev.html, /Catálogo|staff-nav-sec-tools/);
-  assert.deepEqual(panel(options).hrefs, [client, service, project, guide, review]);
+  assert.doesNotMatch(dev.html, /Servicios|staff-nav-sec-tools/);
+  assert.deepEqual(panel(options).hrefs, [client, service, project, review, guide]);
   assert.deepEqual(panel({ ...options, families: [] }).hrefs, [project, guide]);
 });
 
@@ -297,6 +314,8 @@ test("Desde un detalle se activa solo el destino del perfil, incluso con la barr
     ["admin", "/dashboard/work-orders/63", "work-orders", "Órdenes de trabajo"],
     ["collaborator", "/dashboard/work-orders/63", "mis-ordenes", "Mis órdenes"],
     ["super_admin", "/dashboard/settings/menus", "settings", "Configuración"],
+    ["super_admin", "/dashboard/audit", "settings", "Configuración"],
+    ["admin", "/dashboard/security-reviews/9", "audits", "Auditorías"],
   ]) {
     const { html } = panel({ role, path, collapsed: true });
     const links = [...html.matchAll(/<a [^>]*aria-current="location"[^>]*>/g)];
@@ -304,12 +323,27 @@ test("Desde un detalle se activa solo el destino del perfil, incluso con la barr
     assert.ok(links[0][0].includes(`href="/dashboard/${expected}"`));
     assert.ok(links[0][0].includes(`aria-label="${label}"`));
     assert.ok(links[0][0].includes(`title="${label}"`));
-    assert.doesNotMatch(html, /sidebar-subtitle/);
   }
   assert.doesNotMatch(panel({ path: "/dashboard/projects-extra" }).html, /aria-current=/);
   assert.match(panel({ path: "/dashboard/settings/menus" }).html, /aria-expanded="true" aria-controls="staff-nav-control"/);
   assert.match(panel({ path: "/dashboard/work-windows" }).topbar(), /Inicio \/ Agenda de trabajo/);
   assert.match(panel({ path: "/dashboard/work-requests" }).topbar(), /Solicitudes y cotizaciones/);
+});
+
+test("Las pestañas marcan la pantalla abierta y respetan rol, bloqueo, línea y cápsula", () => {
+  const reviews = panel({ path: "/dashboard/security-reviews" }).tabs();
+  assert.deepEqual(reviews.hrefs, ["/dashboard/audits", "/dashboard/security-reviews"]);
+  assert.match(reviews.markup, /aria-label="Secciones de Auditorías"/);
+  assert.equal((reviews.markup.match(/aria-current="page"/g) ?? []).length, 1);
+  assert.match(reviews.markup, /aria-current="page"[^>]*>Revisiones</);
+  const guides = { path: "/dashboard/formacion" };
+  assert.deepEqual(panel({ ...guides, mode: "sec" }).tabs().hrefs, ["/dashboard/formacion", "/dashboard/sgsi"]);
+  assert.deepEqual(panel({ ...guides, families: ["dev"] }).tabs().hrefs, ["/dashboard/formacion", "/dashboard/ninja-dev"]);
+  assert.equal(panel({ path: "/dashboard/settings" }).tabs().markup, "", "el registro es solo del super admin");
+  assert.equal(panel({ role: "collaborator", path: "/dashboard/projects" }).tabs().markup, "");
+  for (const extra of [{ blocked: ["/dashboard/audits"] }, { disabled: ["/dashboard/audits"] }, { pending: true },
+    { error: true }, { path: "/dashboard/security-reviews/9" }, { path: "/dashboard/clients" }])
+    assert.equal(panel({ path: "/dashboard/security-reviews", ...extra }).tabs().markup, "");
 });
 
 test("El editor reúne grupos intercalados sin fusionar los controles por rol", () => {
@@ -498,15 +532,15 @@ test("Encargos de auditoría respeta el acceso de Ninja Sec y tiene una cabecera
 });
 
 test("Controles SGSI respeta el acceso de Ninja Sec y tiene una cabecera propia", () => {
-  const path = "/dashboard/compliance";
+  const path = "/dashboard/compliance", risks = "/dashboard/risks";
   for (const role of ["super_admin", "admin", "collaborator"]) {
     const page = panel({ role, path });
-    assert.equal(page.hrefs.filter((href) => href === path).length, 1);
+    assert.equal(page.tabs().hrefs.filter((href) => href === path).length, 1);
     assert.match(page.topbar(), /Controles SGSI/);
   }
-  assert.equal(panel({ paths: staff.filter((item) => item !== path) }).hrefs.includes(path), false);
-  assert.equal(panel({ blocked: [path] }).hrefs.includes(path), false);
-  assert.equal(panel({ mode: "dev" }).hrefs.includes(path), false);
+  assert.equal(panel({ path: risks, paths: staff.filter((item) => item !== path) }).tabs().hrefs.includes(path), false);
+  assert.equal(panel({ path: risks, blocked: [path] }).tabs().hrefs.includes(path), false);
+  assert.equal(panel({ path: risks, mode: "dev" }).tabs().hrefs.includes(path), false);
 });
 
 test("Arquitectura empresarial respeta el acceso de Ninja Sec y tiene una cabecera propia", () => {

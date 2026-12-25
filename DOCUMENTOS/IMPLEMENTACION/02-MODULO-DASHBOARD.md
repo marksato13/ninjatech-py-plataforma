@@ -305,3 +305,16 @@ RUTAS=34 CAMBIOS_DE_AUDIENCIA_FIJAS_O_CAPSULA=0
 ```
 
 ⏭️ Esta prueba de componente no cubre la aplicación hidratada con sesión real. La compilación completa y las verificaciones de seguridad corresponden al CI del PR. Producción fuera del alcance de este cambio.
+
+## Menú agrupado
+
+**DIS-01 · 24 de diciembre de 2026.** El super admin pasa de 31 a 19 opciones. Las pantallas que se usan juntas comparten opción y se recorren con pestañas; el reparto está en [Menús por rol](../ESTRATEGIA/12-MENUS-POR-ROL.md#una-opción-varias-pantallas). No cambian direcciones, permisos ni datos.
+
+- Inicio deja de repetir el menú y la elección de línea, que queda en la barra superior.
+- Revisiones queda como consulta con la telemetría apagada: cada una exige una consola del cliente. Las evaluaciones nuevas se crean como encargo de auditoría.
+
+✅ `npm test`: 463 de 463. TypeScript y ESLint sin avisos. ✅ `test_menus_por_rol.py`, `test_menu_por_linea.py` y `test_navegacion_registro.py`: 51 de 51.
+
+✅ Chrome con PostgreSQL y datos de demostración, con super admin, admin y colaborador: sin respuestas de error, y sin desbordes a 390 px en las 21 rutas agrupadas del super admin.
+
+⏭️ No se ejecutó la suite completa del servidor en local: la corre el CI.
