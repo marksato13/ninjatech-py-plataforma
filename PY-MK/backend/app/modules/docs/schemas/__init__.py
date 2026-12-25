@@ -4,6 +4,7 @@ from app.modules.docs.schemas.doc_type import (
     DocTypeUpdate,
 )
 from app.modules.docs.schemas.project_doc import (
+    DesdePlantillaIn,
     ProjectDocClientDecision,
     ProjectDocCreate,
     ProjectDocRead,
@@ -13,6 +14,7 @@ from app.modules.docs.schemas.project_doc import (
 )
 
 __all__ = [
+    "DesdePlantillaIn",
     "DocTypeCreate",
     "DocTypeRead",
     "DocTypeUpdate",
