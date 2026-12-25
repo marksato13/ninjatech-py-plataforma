@@ -266,6 +266,30 @@ def test_no_puede_abrirse_la_puerta(db, http_client, esc):
     assert not ve_cliente(db, yo, x.id)
 
 
+def test_solo_se_edita_la_revision_asignada(db, http_client, esc):
+    """El colaborador ve la revisión de su cliente, pero solo añade contenido a la que tiene asignada."""
+    from app.db.models.security_review import ReviewAttachment, ReviewChecklistItem, ReviewRecommendation
+
+    u = esc.u[RoleCode.COLLABORATOR]
+    ajena, suya = _trabajo(db, esc, esc.mio), _trabajo(db, esc, esc.mio, u.id)
+    altas = [
+        ("checklist", {"criteria": "c"}, ReviewChecklistItem),
+        ("findings", {"severity": "low", "title": "Hallazgo nuevo"}, ReviewFinding),
+        ("recommendations", {"recommendation": "Hazlo"}, ReviewRecommendation),
+        ("attachments", {"file_url": "https://e.invalid/a", "filename": "a"}, ReviewAttachment),
+    ]
+    assert http_client.get(f"{API}/security-reviews/{ajena.r}", headers=_h(u)).status_code == 200
+    for ruta, cuerpo, tabla in altas:
+        def alta(revision, rol):
+            return http_client.post(f"{API}/security-reviews/{revision}/{ruta}", json=cuerpo, headers=_h(esc.u[rol])).status_code
+
+        antes = db.query(tabla).filter_by(review_id=ajena.r).count()
+        assert alta(ajena.r, RoleCode.COLLABORATOR) == 403, ruta
+        assert db.query(tabla).filter_by(review_id=ajena.r).count() == antes, ruta
+        assert alta(suya.r, RoleCode.COLLABORATOR) == 201, ruta
+        assert alta(ajena.r, RoleCode.ADMIN) == 201, ruta
+
+
 def test_listados_de_trabajo(db, http_client, esc):
     u = esc.u[RoleCode.COLLABORATOR]
     mio, otro = _trabajo(db, esc, esc.mio, u.id), _trabajo(db, esc, esc.otro)
