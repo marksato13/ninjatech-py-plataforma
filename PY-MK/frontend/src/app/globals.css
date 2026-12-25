@@ -1221,6 +1221,14 @@ button.metric-card[aria-pressed="true"] .inline-meta { color: var(--brand-text);
 
 .tab:hover { color: var(--text); }
 
+/* Pestañas en una sola fila: si no caben, se deslizan en vez de partirse. */
+.tab-list--fila { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.tab-list--fila .tab { flex: none; margin-bottom: 0; }
+@media (max-width: 480px) {
+  .tab-list--fila { gap: 0; }
+  .tab-list--fila .tab { padding-inline: 6px; }
+}
+
 .tab-active {
   color: var(--brand-text);
   border-bottom-color: currentColor;
@@ -1229,6 +1237,22 @@ button.metric-card[aria-pressed="true"] .inline-meta { color: var(--brand-text);
 
 /* Pantallas de una misma opción del menú, encima del título de cada una. */
 .section-tabs .tab { text-decoration: none; }
+
+/* Vistas dentro de una pestaña: un nivel por debajo, sin otra línea que compita. */
+.subtab-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.subtab {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.subtab:hover { color: var(--text); }
+.subtab[aria-pressed="true"] { background: var(--row-hover); color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 
 .checkbox-row {
   display: inline-flex;
@@ -1709,7 +1733,7 @@ button.metric-card[aria-pressed="true"] .inline-meta { color: var(--brand-text);
 /* El tono puro sobre su propio tinte no llega a 4,5:1 en claro. */
 .badge-pending { color: color-mix(in srgb, var(--warning) 80%, var(--text)); background: color-mix(in srgb, var(--warning) 10%, transparent); }
 .badge-active, .badge-approved { color: var(--success); background: color-mix(in srgb, var(--success) 10%, transparent); }
-.badge-rejected { color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, transparent); }
+.badge-rejected { color: color-mix(in srgb, var(--danger) 85%, var(--text)); background: color-mix(in srgb, var(--danger) 8%, transparent); }
 
 /* 21-P-02 — certificación caducada.
    Gris deliberado, no rojo: no es un rechazo ni un error del colaborador,
