@@ -22,6 +22,13 @@ class AuthService:
 
     def authenticate(self, email: str, password: str) -> User | None:
         user = self.user_repository.get_by_email(email)
+        if user is None:
+            # El correo no distingue mayúsculas. Si hay dos cuentas antiguas que solo
+            # difieren en eso, no se elige por la persona.
+            iguales = self.db.scalars(
+                select(User).where(func.lower(User.email) == email.strip().lower()).limit(2)
+            ).all()
+            user = iguales[0] if len(iguales) == 1 else None
         if not user or not verify_password(password, user.password_hash):
             raise AppError("Correo o contraseña incorrectos", 401)
         user.last_login_at = utcnow()

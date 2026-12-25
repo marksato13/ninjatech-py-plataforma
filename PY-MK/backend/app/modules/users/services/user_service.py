@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC
 from secrets import token_urlsafe
 
@@ -31,11 +32,15 @@ from app.modules.auth.services import recovery
 from app.modules.auth.services.clave_service import crear_enlace
 from app.modules.users.schemas import UserCreate, UserRead, UserUpdate
 from app.modules.users.schemas.user import PasswordLinkRead
+from app.modules.users.services.user_rules import comprobar_ficha
 
 _CON_DATOS = HTTPException(
     status.HTTP_409_CONFLICT,
     "Este usuario tiene actividad o datos asociados. Desactívalo o usa Archivar cuenta para conservar su historial.",
 )
+
+
+_CORREO_REPETIDO = HTTPException(status.HTTP_400_BAD_REQUEST, "Ese correo ya está registrado")
 
 
 def _protege_ultimo_super_admin(db: Session, user: User) -> None:
@@ -114,9 +119,11 @@ def create_user(db: Session, current_user: CurrentUser, payload: UserCreate) -> 
         # Dejaría una cuenta que ni quien la creó podría ver.
         raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes ninguna línea asignada.")
 
-    repository = UserRepository(db)
-    if repository.get_by_email(payload.email):
-        raise HTTPException(status_code=400, detail="Ese correo ya está registrado")
+    # En minúsculas: «Ana@» y «ana@» son el mismo buzón y no pueden ser dos cuentas.
+    email = payload.email.lower()
+    comprobar_ficha({"full_name": payload.full_name, "email": email, "job_title": payload.job_title})
+    if db.scalar(select(User.id).where(func.lower(User.email) == email).limit(1)) is not None:
+        raise _CORREO_REPETIDO
 
     role = db.scalar(select(Role).where(Role.code == payload.role_code))
     if not role:
@@ -127,16 +134,21 @@ def create_user(db: Session, current_user: CurrentUser, payload: UserCreate) -> 
         role_id=role.id,
         role_code=RoleCode(payload.role_code),
         full_name=payload.full_name,
-        email=payload.email,
+        email=email,
         password_hash=hash_password(payload.password),
         status=UserStatus.ACTIVE,
-        job_title=payload.job_title,
+        job_title=payload.job_title or None,
         is_active=True,
         must_change_password=True,  # la contraseña la puso otra persona
     )
     db.add(user)
-    if user.role_code == RoleCode.COLLABORATOR:
+    try:
         db.flush()
+    except IntegrityError:
+        # Otra persona registró el mismo correo a la vez.
+        db.rollback()
+        raise _CORREO_REPETIDO from None
+    if user.role_code == RoleCode.COLLABORATOR:
         db.add(CollaboratorProfile(user_id=user.id, position_title=payload.job_title))
         if lim is not None:
             # Quien crea un colaborador con líneas limitadas se lo lleva a las suyas.
@@ -153,6 +165,18 @@ def create_user(db: Session, current_user: CurrentUser, payload: UserCreate) -> 
         metadata_json=f'{{"role_code":"{payload.role_code}","privileged":{str(is_privileged).lower()}}}' if is_privileged else None,
     )
     return UserRead.model_validate(user)
+
+
+def _que_cambio(antes: dict, user: User) -> str | None:
+    """Rol y estado con su antes y después; de los datos personales, solo qué campo cambió."""
+    cambios = {k: v for k, v in antes.items() if getattr(user, k) != v}
+    if not cambios:
+        return None
+    detalle: dict = {"fields": sorted(cambios)}
+    for campo in ("role_code", "is_active"):
+        if campo in cambios:
+            detalle[campo] = {"before": cambios[campo], "after": getattr(user, campo)}
+    return json.dumps(detalle)
 
 
 def update_user(
@@ -180,12 +204,18 @@ def update_user(
 
     # Estos campos no admiten vacío: enviarlos en nulo equivale a no tocarlos.
     data = {k: v for k, v in data.items() if v is not None or k == "job_title"}
+    if data.get("job_title") == "":
+        data["job_title"] = None
+    comprobar_ficha(data)
+    antes = {k: getattr(user, k) for k in data}
 
     if user.role_code == RoleCode.SUPER_ADMIN and (
         data.get("is_active") is False
         or data.get("role_code", RoleCode.SUPER_ADMIN.value) != RoleCode.SUPER_ADMIN.value
     ):
         _protege_ultimo_super_admin(db, user)
+    if data.get("is_active") is False and user.id == current_user.id:
+        raise HTTPException(status.HTTP_409_CONFLICT, "No puedes desactivar tu propia cuenta.")
 
     changing_role = data.get("role_code", user.role_code.value) != user.role_code.value
     if user.archived_at is not None:
@@ -228,6 +258,7 @@ def update_user(
         "users",
         str(user.id),
         current_user.id,
+        metadata_json=_que_cambio(antes, user),
     )
     return UserRead.model_validate(user)
 

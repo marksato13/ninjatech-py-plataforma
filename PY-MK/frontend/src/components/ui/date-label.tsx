@@ -3,7 +3,8 @@ const stamp = new Intl.DateTimeFormat("es-PE", {
 });
 
 export function DateLabel({ value, fallback = "—" }: { value?: string | null; fallback?: string }) {
-  if (!value || !Number.isFinite(Date.parse(value))) return <>{fallback}</>;
-  const date = new Date(value);
-  return <time dateTime={value} title={date.toLocaleString("es-PE", { timeZone: "America/Lima" })}>{stamp.format(date)}</time>;
+  // El servidor manda UTC sin zona; leído tal cual, el navegador lo toma por hora local.
+  const date = new Date(value && /T[\d:.]+$/.test(value) ? `${value}Z` : value ?? "");
+  if (Number.isNaN(date.getTime())) return <>{fallback}</>;
+  return <time dateTime={date.toISOString()} title={date.toLocaleString("es-PE", { timeZone: "America/Lima" })}>{stamp.format(date)}</time>;
 }

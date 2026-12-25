@@ -23,8 +23,8 @@ export function getAccessLabel(role: string) {
   const normalized = role?.toLowerCase?.() ?? "";
   const map: Record<string, string> = {
     super_admin: "Control total",
-    admin: "Administracion",
-    collaborator: "Operacion",
+    admin: "Administración",
+    collaborator: "Operación",
     client: "Cliente",
     partner: "Aliado",
   };

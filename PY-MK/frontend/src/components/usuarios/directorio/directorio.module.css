@@ -1,0 +1,41 @@
+.filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 12px;
+}
+
+.pastillas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 12px;
+}
+
+.pastilla {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid var(--line-active);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: .8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pastilla:hover { background: var(--bg-soft); }
+
+.pastilla[aria-pressed="true"] {
+  border-color: var(--primary-strong);
+  background: var(--primary-strong);
+  color: var(--on-primary);
+}
+
+.fechas { margin-top: 12px; }
+
+.fechas > div { margin-top: 12px; }
+
+@media (pointer: coarse) {
+  .pastilla { min-height: 44px; }
+}

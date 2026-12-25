@@ -38,7 +38,7 @@ export function EnlaceClave({ user, manual = false, onClose }: {
         setLink(`${window.location.origin}/clave#${token}`);
       }
     } catch (e) {
-      notifyError("No se pudo generar el enlace", e instanceof Error ? e.message : undefined);
+      notifyError(viaMail ? "No se pudo enviar el correo" : "No se pudo generar el enlace", e instanceof Error ? e.message : undefined);
     } finally {
       setBusy(false);
     }
