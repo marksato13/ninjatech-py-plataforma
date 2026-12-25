@@ -3588,7 +3588,7 @@ button.metric-card[aria-pressed="true"] .inline-meta { color: var(--brand-text);
   --sev-none: #4A6080;
   --sev-low: #047857;
   --sev-medium: #854D0E;
-  --sev-high: #C2410C;
+  --sev-high: #B0390A;
   --sev-critical: #B91C1C;
 }
 :root[data-theme="medianoche"] {

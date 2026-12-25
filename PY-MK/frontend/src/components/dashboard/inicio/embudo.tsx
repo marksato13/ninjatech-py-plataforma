@@ -60,7 +60,7 @@ export function Embudo({ board, mode }: { board: Management; mode: Modo }) {
     add(sec?.reviews ?? null, "Revisiones abiertas", ShieldCheck, "/dashboard/security-reviews", (data) => ({
       count: data.length, detail: `${data.filter((r) => r.status === "scheduled").length} programadas`,
     }));
-    add(sec?.risks ?? null, "Riesgos altos", TriangleAlert, "/dashboard/risks", (data) => ({
+    add(sec?.risks ?? null, "Riesgos altos", TriangleAlert, "/dashboard/risks?ver=altos", (data) => ({
       count: data.length, detail: "Altos o críticos abiertos", tone: data.length ? "danger" : "success",
     }));
   }
