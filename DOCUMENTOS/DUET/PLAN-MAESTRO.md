@@ -1,6 +1,6 @@
 # Plan maestro para Claude Duet
 
-**Corte: 25 de diciembre de 2026.** Son 34 tareas para mejorar NinjaTech Plataforma, la herramienta con la que NinjaTech lleva clientes, cotizaciones, proyectos, trabajo y equipo.
+**Corte: 25 de diciembre de 2026.** Son 48 tareas para mejorar NinjaTech Plataforma, la herramienta con la que NinjaTech lleva clientes, cotizaciones, proyectos, trabajo y equipo.
 
 Duet coordina. El código lo escriben sesiones de Claude Code sobre este repositorio, una por tarea. Cada sesión entrega un PR a `develop`. Claude, en la sesión principal de la plataforma, revisa y fusiona.
 
@@ -13,26 +13,26 @@ Duet coordina. El código lo escriben sesiones de Claude Code sobre este reposit
 | 3 | Las fechas son correctas | Toda hora se muestra en `America/Lima`, aunque el equipo use otra zona | D-01, D-13, D-17, D-21, D-23 |
 | 4 | Todos pueden usar los formularios | Cada campo tiene una etiqueta visible o un nombre accesible | D-11, D-13, D-14 |
 | 5 | El código se mantiene con facilidad | Las pantallas grandes quedan en piezas, sin estilos en línea fijos | D-02, D-07, D-11, D-12, D-15 a D-20, D-22 |
-| 6 | La plataforma hace más cosas | Mark, el equipo y el cliente resuelven sin salir de ella lo que hoy no pueden | D-25 a D-33 |
+| 6 | La plataforma hace más cosas | Mark, el equipo y el cliente resuelven sin salir de ella lo que hoy no pueden | D-25 a D-33, D-40 a D-46 |
 
 ## Las cinco reglas
 
 1. **Nada de producción, pagos ni fusiones.** Se entrega un PR a `develop`. La sesión principal lo revisa y lo fusiona.
 2. **Nada de secretos ni datos reales.** No se abren `.env`, claves ni datos de clientes. Se prueba con datos inventados.
-3. **El acceso no se cambia.** Se usan los controles existentes de sesión, rol y organización. Si una tarea exige cambiarlos, o crear una migración, se deja propuesto en el PR.
+3. **Lo delicado va señalado.** Mark autorizó el 25/12/2026 que estas sesiones de Claude Code también programen permisos, sesión, organizaciones, migraciones y CI. Ese cambio va en su propio PR, con «[revisión especial]» en el título. Incluye pruebas por rol y con otra organización. Una migración añade sin borrar datos y se puede revertir. Ninguna comprobación se desactiva para que pase.
 4. **Una tarea, un PR.** El título lleva su código, por ejemplo `fix(portal): ... (D-03)`. Antes de empezar se comprueba que nadie la tenga: `gh pr list --state all --search "D-03 in:title"`.
 5. **Se dice la verdad sobre las pruebas:** pasó, falló o no se ejecutó, con el motivo.
 
 ## Lo demás lo decide la sesión
 
-- Puede programar interfaz y servidor, crear componentes, rutas y pruebas, y rediseñar la pantalla de su tarea.
-- Los archivos de cada ficha son el punto de partida. Puede tocar los que necesite, también los comunes, si explica por qué en el PR.
+- Tiene acceso a todo el repositorio: interfaz, servidor, base de datos, pruebas, estilos comunes, dependencias y documentación.
+- Los archivos de cada ficha son el punto de partida. Puede tocar todos los que necesite.
 - Las cifras de líneas son una guía, no un límite.
 - Puede corregir otros fallos que encuentre en la misma pantalla.
 - Si la ficha está equivocada o hay una solución mejor, aplica la mejor y lo explica.
 - Las dudas pequeñas las resuelve sin preguntar. Solo se detiene por las cinco reglas.
 
-**Ocupado por otras sesiones, por ahora:** `dashboard/services`, `dashboard/settings`, Cobros y pagos, y el menú (`sidebar.tsx`, `topbar.tsx`).
+**Para no hacer dos veces lo mismo:** la sesión principal lleva `dashboard/services`. Antes de tocar Cobros o el menú, revisa si hay un PR abierto sobre ellos: `gh pr list`. Si no lo hay, adelante.
 
 ### Consejos
 
@@ -58,8 +58,8 @@ Para el servidor, desde `PY-MK/backend`: `PYTHONPATH=. pytest -q` con las prueba
 ## Ritmo
 
 1. **Prueba:** D-01. Con su PR en verde y el visto bueno de Mark, empieza todo lo demás.
-2. **Después:** hasta cuatro sesiones a la vez. Conviene alternar una función nueva (D-25 a D-33) con una mejora (D-02 a D-23).
-3. Con ocho PR abiertos se terminan esos antes de empezar otros, porque se fusionan de uno en uno.
+2. **Después:** hasta seis sesiones a la vez. Conviene repartirlas: tres en funciones nuevas y tres en mejoras. Solo una puede llevar migración, para que no choquen.
+3. Con doce PR abiertos se terminan esos antes de empezar otros, porque se fusionan de uno en uno.
 4. Al acabar la lista, D-24 y D-34 generan la siguiente.
 
 Un PR abierto indica que la tarea está en curso. Uno fusionado, que terminó. Este archivo no se edita para marcar avance.
@@ -281,10 +281,95 @@ Las rutas parten de `PY-MK/frontend/src/`, salvo que se indique otra. «Líneas�
 - **Hacer:** automatizar solicitud, cotización, aprobación del cliente, orden, ejecución y conformidad, con los roles de administrador, colaborador y cliente.
 - **Aceptación:** crea sus propios datos, pasa tres veces seguidas y no usa esperas fijas.
 
+#### D-40 · Cotización en PDF
+
+- **Punto de partida:** `PY-MK/backend/app/modules/work_orders/`, `app/(admin)/dashboard/quotes/[id]/`, `app/(portal)/portal/quotes/[id]/`.
+- **Falta:** no hay ninguna descarga de cotizaciones.
+- **Hacer:** PDF con marca NinjaTech, número, versión, cliente, detalle, impuestos, total, moneda y vigencia. Descarga para el equipo y para el cliente.
+- **Aceptación:** los importes coinciden con la pantalla. Un borrador sale marcado como tal y el cliente no puede descargarlo. Un texto largo pasa de página sin cortarse.
+
+#### D-41 · Buscador general
+
+- **Punto de partida:** `components/dashboard/topbar.tsx` y una ruta nueva en el servidor.
+- **Hacer:** buscar clientes, proyectos, tickets, órdenes y cotizaciones desde cualquier pantalla, también con Ctrl+K.
+- **Aceptación:** cada persona encuentra solo lo que ya puede abrir, probado por rol y con otra organización. Se maneja entero con teclado y descarta las respuestas atrasadas.
+
+#### D-42 · Calendario de trabajo
+
+- **Punto de partida:** ventanas de trabajo, órdenes, etapas de proyecto y revisiones de seguridad.
+- **Hacer:** vista de mes, semana y lista con esas fechas, filtros por persona y línea, y enlace a cada ficha. En móvil abre como lista.
+- **Aceptación:** los días son los de Lima, incluidos los trabajos que cruzan medianoche. Cada persona ve lo que ya podía ver.
+
+#### D-43 · Registro de horas `[revisión especial]`
+
+- **Punto de partida:** `mis-tareas`, `work_orders`, `projects`.
+- **Hacer:** anotar horas en una tarea u orden, con fecha y nota. Mostrar el total por persona y proyecto a quien lo administra.
+- **Aceptación:** cada persona corrige solo lo suyo. No admite horas negativas ni más de 24 en un día. El cliente no ve las horas internas.
+
+#### D-44 · Valoración del cliente al terminar `[revisión especial]`
+
+- **Espera a:** D-03. **Punto de partida:** órdenes del portal y `work_orders`.
+- **Hacer:** tras dar la conformidad, ofrecer una nota de 1 a 5 y un comentario opcional. Mostrar el promedio y los comentarios en Gestión.
+- **Aceptación:** es una por orden, solo de la empresa de esa orden, y nunca bloquea la conformidad. Sin valoraciones no se muestra un promedio.
+
+#### D-45 · Avisos del cliente
+
+- **Espera a:** D-31. **Punto de partida:** `components/dashboard/alerts-widget.tsx`, `components/dashboard/portal-shell.tsx`.
+- **Hacer:** un centro de avisos en el portal con lo que cambió desde su última visita: avances, documentos, respuestas y cotizaciones.
+- **Aceptación:** marcar como leído funciona y cada aviso abre su ficha. No se envían correos.
+
+#### D-46 · Plataforma instalable en el celular
+
+- **Punto de partida:** `PY-MK/frontend/src/app/`.
+- **Hacer:** permitir instalarla con su icono y nombre, y mostrar una página clara cuando no hay conexión.
+- **Aceptación:** no se guardan en el equipo respuestas de la API ni datos de clientes. Una versión nueva reemplaza a la anterior sin quedarse atascada.
 #### D-34 · Mejora continua
 
 - **Espera a:** D-24. **Hacer:** con los hallazgos de D-24, elegir los cinco de más valor y convertir cada uno en un PR propio: D-34a, D-34b y siguientes.
 - **Aceptación:** cada PR explica qué problema resuelve y para quién. Los hallazgos grandes se proponen a Mark con una recomendación.
+### Más mejoras
+
+#### D-35 · Configuración
+
+- **Punto de partida:** `app/(admin)/dashboard/settings/page.tsx` (572 líneas) y `settings/accesos/page.tsx` (544).
+- **Hacer:** separar cada apartado en su pieza. Los avisos que solo dicen «Error» pasan a explicar qué falló. Conservar lo escrito si falla el guardado.
+- **Aceptación:** cada apartado carga, falla y se guarda por su cuenta. No cambia quién puede editar qué.
+
+#### D-36 · Líneas, menús y procedimientos
+
+- **Punto de partida:** `app/(admin)/dashboard/settings/lineas/`, `menus/` y `procedimientos/`.
+- **Hacer:** añadir reintentos, avisar de cambios sin guardar y mostrar cómo quedará el menú de cada rol antes de aplicarlo.
+- **Aceptación:** salir con cambios pide confirmación. La vista previa coincide con el menú real.
+
+#### D-37 · Formación
+
+- **Espera a:** D-08. **Punto de partida:** `study-progress.tsx` (513 líneas), `validar.tsx` (412) y `rutas-estudio.tsx` (407), en `components/formacion/`.
+- **Hacer:** separar en piezas y dejar claro qué toca hacer ahora, qué está en revisión y qué falta.
+- **Aceptación:** inscribirse, avanzar, validar y aprobar en lote funcionan igual. Pasan las pruebas de formación.
+
+#### D-38 · Listado de clientes e informes
+
+- **Punto de partida:** `app/(admin)/dashboard/clients/page.tsx` (364 líneas) y `app/(admin)/dashboard/reports/page.tsx` (346).
+- **Hacer:** separar filtros, resultados y acciones. Los informes muestran qué incluyen antes de generarse.
+- **Aceptación:** los filtros se mantienen en la dirección y las descargas los respetan. Un error no se muestra como cero.
+
+#### D-39 · Estilos comunes ordenados
+
+- **Espera a:** que no haya PR abiertos de diseño. **Punto de partida:** `app/globals.css` (4166 líneas).
+- **Hacer:** separar variables, base, piezas y pantallas. Quitar lo que no usa nadie, comprobándolo en el código.
+- **Aceptación:** capturas antes y después de diez pantallas, en ambos temas y a 390 y 1440 px, sin diferencias no buscadas.
+
+#### D-47 · Velocidad de las fichas
+
+- **Punto de partida:** ficha de proyecto, ficha de cliente e Inicio, con sus rutas del servidor.
+- **Hacer:** medir primero cuántas peticiones y consultas hace cada una. Reducir las repetidas y las que no se ven al abrir.
+- **Aceptación:** tabla con el antes y el después, medidos con los mismos datos. Una prueba impide que las consultas crezcan con cada fila.
+
+#### D-48 · Accesibilidad de extremo a extremo
+
+- **Punto de partida:** portal, Mis tareas, Tickets y Proyectos.
+- **Hacer:** recorrerlos con teclado y una herramienta automática. Corregir contraste, orden del foco, títulos, diálogos y avisos.
+- **Aceptación:** sin fallos graves de la herramienta en esas pantallas, en ambos temas. Lo no probado con lector de pantalla se declara.
 ### Cierre
 
 #### D-24 · Recorrido por rol y siguiente lista
