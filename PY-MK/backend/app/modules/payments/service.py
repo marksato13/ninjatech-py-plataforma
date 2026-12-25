@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterable
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 from fastapi import HTTPException, status
@@ -19,8 +19,11 @@ from app.db.models.enums import RoleCode
 from app.db.models.payment_milestone import PaymentMilestone
 from app.db.models.project import Project
 from app.modules.audit.services.audit_service import AuditService
+from app.modules.alerts.services.schedule import LIMA
 from app.modules.auth.schemas import CurrentUser
 from app.modules.payments.schemas import (
+    CobroOut,
+    CobrosOut,
     HitoClienteOut,
     HitoIn,
     HitoOut,
@@ -70,6 +73,11 @@ def _hito_gestionable(db: Session, user: CurrentUser, milestone_id: int) -> Paym
 # --------------------------------------------------------------------------
 
 
+def _hoy() -> date:
+    """El día de Lima. En UTC, un pago que vence hoy salía vencido desde las siete de la noche."""
+    return datetime.now(LIMA).date()
+
+
 def _out(h: PaymentMilestone, hoy: date) -> HitoOut:
     return HitoOut(
         id=h.id, project_id=h.project_id, title=h.title, amount=h.amount, currency=h.currency,
@@ -98,7 +106,7 @@ def _vista(db: Session, p: Project, puede: bool) -> HitosOut:
         .where(PaymentMilestone.project_id == p.id)
         .order_by(PaymentMilestone.due_date.is_(None), PaymentMilestone.due_date, PaymentMilestone.id)
     ).all()
-    hoy = utcnow().date()
+    hoy = _hoy()
     return HitosOut(project_id=p.id, can_manage=puede, milestones=[_out(h, hoy) for h in hitos],
                     totals=_totales(hitos))
 
@@ -149,12 +157,35 @@ def ver_pagos_del_cliente(db: Session, user: CurrentUser, client_id: int) -> Pag
                PaymentMilestone.organization_id == user.organization_id)
         .order_by(PaymentMilestone.due_date.is_(None), PaymentMilestone.due_date, PaymentMilestone.id)
     ).all()
-    hoy = utcnow().date()
+    hoy = _hoy()
     return PagosClienteOut(
         client_id=client_id,
         milestones=[HitoClienteOut(**_out(h, hoy).model_dump(), project_name=nombre) for h, nombre in filas],
         totals=_totales(h for h, _ in filas),
     )
+
+
+def ver_cobros(db: Session, user: CurrentUser) -> CobrosOut:
+    """Los hitos de todos los proyectos, en una sola consulta. Solo super admin y admin con Proyectos.
+
+    El nombre del cliente sale aunque no tenga Clientes: ese módulo apagado sigue sirviendo nombres
+    (`SOLO_NOMBRE`). El filtro por línea se aplica en la sesión.
+    """
+    exigir_destino(db, user, "projects")
+    filas = db.execute(
+        select(PaymentMilestone, Project.name, Project.line_id, Project.client_id, Client.company_name)
+        .join(Project, Project.id == PaymentMilestone.project_id)
+        .outerjoin(Client, Client.id == Project.client_id)
+        .where(Project.organization_id == user.organization_id,
+               PaymentMilestone.organization_id == user.organization_id)
+        .order_by(PaymentMilestone.due_date.is_(None), PaymentMilestone.due_date, PaymentMilestone.id)
+    ).all()
+    hoy = _hoy()
+    return CobrosOut(milestones=[
+        CobroOut(**_out(h, hoy).model_dump(), project_name=proyecto, line_id=linea,
+                 client_id=cliente, client_name=empresa)
+        for h, proyecto, linea, cliente, empresa in filas
+    ])
 
 
 def crear_hito(db: Session, user: CurrentUser, project_id: int, payload: HitoIn) -> HitosOut:

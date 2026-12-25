@@ -4,14 +4,14 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import type { AlertItem } from "@/lib/api";
-import { getStoredToken, isTokenExpired } from "@/lib/auth";
+import { API_BASE } from "@/lib/api/client";
+import { hasSession, isSessionExpired } from "@/lib/auth";
 import { QK } from "@/lib/query-keys";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8024/api/v1";
 const INITIAL_RECONNECT_MS = 1_000;
 const MAX_RECONNECT_MS = 30_000;
 const INITIAL_SNAPSHOT_TIMEOUT_MS = 10_000;
-// El servidor no aceptó el token: reintentar con el mismo no sirve.
+// El servidor no aceptó la sesión: reintentar con la misma no sirve.
 const CLOSE_UNAUTHORIZED = 4401;
 
 function buildWsUrl(): string {
@@ -23,7 +23,6 @@ function buildWsUrl(): string {
     base = `${protocol}://${window.location.host}${API_BASE}`;
   }
 
-  // El token nunca va en la URL: queda en registros e historiales.
   return `${base}/alerts/ws`;
 }
 
@@ -54,8 +53,7 @@ export function useAlertsSocket() {
     }
 
     function connect() {
-      const token = getStoredToken();
-      if (!token || isTokenExpired(token)) return;
+      if (!hasSession() || isSessionExpired()) return;
 
       let ws: WebSocket;
       try {
@@ -70,7 +68,8 @@ export function useAlertsSocket() {
       snapshotTimeout = setTimeout(disconnect, INITIAL_SNAPSHOT_TIMEOUT_MS);
 
       ws.onopen = () => {
-        ws.send(JSON.stringify({ type: "auth", token }));
+        // La sesión va en la cookie con la que se abrió el socket.
+        ws.send(JSON.stringify({ type: "auth" }));
       };
 
       ws.onmessage = (event) => {

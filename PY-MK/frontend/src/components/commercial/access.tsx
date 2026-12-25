@@ -11,12 +11,14 @@ import { QK } from "@/lib/query-keys";
 
 const sections = {
   leads: "leads", soluciones: "solutions", services: "services", ideas: "ideas",
-  clients: "clients", "work-requests": "quotes", quotes: "quotes",
+  clients: "clients", "work-requests": "quotes", quotes: "quotes", cobros: "payments",
 } as const;
 const paths: Record<string, string> = {
   systems: "sistemas", solutions: "soluciones", quotes: "work-requests", tickets: "support-tickets",
-  reviews: "security-reviews", tasks: "mis-tareas",
+  reviews: "security-reviews", tasks: "mis-tareas", payments: "cobros",
 };
+// Cobros tiene pantalla propia, pero su permiso es el de Proyectos.
+const modules: Record<string, string> = { payments: "projects" };
 
 export function commercialRoute(pathname: string) {
   const [, root, slug] = pathname.split("/");
@@ -34,13 +36,13 @@ export function commercialScope(viewer: AuthUser, menus: MisMenus, permissions?:
         "systems", "tickets", "reviews"].includes(code)))) return false;
     const path = `/dashboard/${paths[code] ?? code}`;
     if (!menus.staff?.includes(path) || menus.blocked.includes(path)) return false;
-    const level = permissions?.modules[code];
+    const level = permissions?.modules[modules[code] ?? code];
     return superAdmin || level === "write" || level === "read";
   }
   return {
     viewer, canRead,
     canWrite: (code: string) => canRead(code) && (superAdmin ||
-      (viewer.role === "admin" && permissions?.modules[code] === "write")),
+      (viewer.role === "admin" && permissions?.modules[modules[code] ?? code] === "write")),
     has: (capability: string) => verified && (superAdmin || permissions?.capabilities.includes(capability) === true),
   };
 }

@@ -67,6 +67,19 @@ class PagosClienteOut(BaseModel):
     totals: list[TotalOut]
 
 
+class CobroOut(HitoOut):
+    project_name: str
+    client_id: int | None
+    client_name: str | None
+    line_id: int | None
+
+
+class CobrosOut(BaseModel):
+    """Los pagos de todos los proyectos. Sin totales: la pantalla los suma según lo que filtra."""
+
+    milestones: list[CobroOut]
+
+
 class HitosOut(BaseModel):
     project_id: int
     can_manage: bool

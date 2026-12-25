@@ -21,7 +21,7 @@ frontend/src/
 │   │   ├── users.ts
 │   │   ├── clients.ts
 │   │   └── ...
-│   ├── auth.ts                    ← Auth helpers (token, sesión)
+│   ├── auth.ts                    ← Sesión (usuario y caducidad; el token va en cookie)
 │   ├── query-keys.ts              ← TanStack Query key constants
 │   ├── role-utils.ts              ← Formateo de roles y badges
 │   ├── alerts.ts                  ← SweetAlert2 helpers
@@ -39,20 +39,20 @@ frontend/src/
 
 ### `lib/api/client.ts`
 ```typescript
-import { getStoredToken } from "@/lib/auth";
+import { hasSession } from "@/lib/auth";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8024/api/v1";
 
 export async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const token = getStoredToken();
   const isFormData = options?.body instanceof FormData;
 
   const response = await fetch(`${API_URL}${path}`, {
+    credentials: "include", // la cookie de sesión, que JavaScript no lee (ADR-011)
     cache: "no-store",
     ...options,
     headers: {
       ...(isFormData ? {} : { "Content-Type": "application/json" }),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(hasSession() ? { "X-Sesion-Web": "1" } : {}),
       ...(options?.headers ?? {}),
     },
   });
@@ -72,7 +72,7 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
 
 ### Funciones de API — sin token como parámetro
 ```typescript
-// ✅ CORRECTO — el token se inyecta internamente
+// ✅ CORRECTO — la sesión la pone `request`
 export async function getUsers(): Promise<DashboardUser[]> {
   return request<DashboardUser[]>("/users/");
 }
@@ -109,13 +109,12 @@ const { data: users = [], isLoading } = useQuery({
   queryFn: getUsers,
 });
 
-// ❌ INCORRECTO — string literal, token manual
+// ❌ INCORRECTO — string literal, sesión comprobada a mano
 const { data } = useQuery({
   queryKey: ["users"],
   queryFn: async () => {
-    const token = getStoredToken();
-    if (!token) throw new Error("Sin sesión");
-    return getUsers(token);
+    if (!hasSession()) throw new Error("Sin sesión");
+    return getUsers();
   },
 });
 ```
@@ -152,7 +151,7 @@ const { data: tickets = [] } = useQuery({ queryKey: QK.tickets(), queryFn: getTi
 // ❌ INCORRECTO
 const [tickets, setTickets] = useState([]);
 useEffect(() => {
-  getStoredToken() && getTickets(token).then(setTickets);
+  getTickets().then(setTickets);
 }, []);
 ```
 

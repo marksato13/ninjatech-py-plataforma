@@ -28,6 +28,7 @@ import {
   Ticket,
   UserCheck,
   X,
+  Wallet,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -77,6 +78,7 @@ const navGroups: NavGroup[] = [
       { label: "Posibles clientes", href: "/dashboard/leads", icon: IC(Target), audience: "admin" },
       { label: "Clientes", href: "/dashboard/clients", icon: IC(Building2) },
       { label: "Solicitudes y cotizaciones", href: "/dashboard/work-requests", icon: IC(Inbox), audience: "admin" },
+      { label: "Cobros", href: "/dashboard/cobros", icon: IC(Wallet), audience: "admin" },
       { label: "Catálogo", href: "/dashboard/services", icon: IC(Layers) },
     ],
   },

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Request, Response, UploadFile
 from sqlalchemy.orm import Session
 
-from app.common import sesiones
+from app.common import sesion_cookie, sesiones
 from app.common.deps.auth import get_current_user, token_de
 from app.common.rate_limit import rate_limit
 from app.common.deps.database import get_db
@@ -66,10 +66,12 @@ login_limit = rate_limit(max_requests=settings.login_rate_limit_max, window_seco
 
 
 @router.post("/login", response_model=LoginResponse, dependencies=[Depends(login_limit)])
-def login(payload: LoginRequest, db: Session = Depends(get_db)) -> LoginResponse:
+def login(payload: LoginRequest, response: Response, db: Session = Depends(get_db)) -> LoginResponse:
     service = AuthService(db)
     user = service.authenticate(payload.email, payload.password)
-    return LoginResponse.model_validate(service.build_login_response(user))
+    datos = LoginResponse.model_validate(service.build_login_response(user))
+    sesion_cookie.poner(response, datos.access_token)
+    return datos
 
 
 @router.get("/google/config", response_model=GoogleConfigResponse)
@@ -86,10 +88,14 @@ google_limit = rate_limit(max_requests=settings.login_rate_limit_max, window_sec
 
 
 @router.post("/google", response_model=LoginResponse, dependencies=[Depends(google_limit)])
-def login_with_google(payload: GoogleLoginRequest, db: Session = Depends(get_db)) -> LoginResponse:
+def login_with_google(
+    payload: GoogleLoginRequest, response: Response, db: Session = Depends(get_db),
+) -> LoginResponse:
     service = AuthService(db)
     user = service.authenticate_google(payload.credential)
-    return LoginResponse.model_validate(service.build_login_response(user))
+    datos = LoginResponse.model_validate(service.build_login_response(user))
+    sesion_cookie.poner(response, datos.access_token)
+    return datos
 
 
 @router.get("/me", response_model=CurrentUser)
@@ -139,10 +145,12 @@ def quitar_avatar(
 @router.post("/change-password")
 def change_password(
     payload: PasswordChange,
+    response: Response,
     current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     token = account_service.change_password(db, current_user, payload)
+    sesion_cookie.poner(response, token)
     return {"message": "Contraseña actualizada", "access_token": token}
 
 
@@ -157,9 +165,11 @@ def use_password_link(
 
 
 @router.post("/logout")
-def logout(request: Request, db: Session = Depends(get_db)) -> dict[str, str]:
+def logout(request: Request, response: Response, db: Session = Depends(get_db)) -> dict[str, str]:
     """Anula el token de esta sesión. Responde igual sin él: cerrar sesión nunca falla."""
     token = token_de(request)
     if token:
         sesiones.cerrar(db, token)
+        if token == sesion_cookie.leer(request):
+            sesion_cookie.quitar(response)
     return {"message": "Sesión cerrada"}
