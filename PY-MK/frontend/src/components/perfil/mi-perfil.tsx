@@ -20,6 +20,7 @@ import { QK } from "@/lib/query-keys";
 import { ConMarca } from "@/components/ui/marca-icono";
 import { Modal } from "@/components/ui/modal";
 import { EditorAvatar } from "@/components/perfil/editor-avatar";
+import { ErrorState, LoadingState } from "@/components/ui/query-state";
 
 const ROLES: Record<string, string> = {
   client: "Cliente",
@@ -118,7 +119,7 @@ export function MiPerfil({ children, dashboard = false }: { children?: ReactNode
   const [savingEdit, setSavingEdit] = useState(false);
 
   const queryClient = useQueryClient();
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: QK.myProfile(),
     queryFn: async () => {
       const me = await getMe();
@@ -187,9 +188,9 @@ export function MiPerfil({ children, dashboard = false }: { children?: ReactNode
             </button>
           </div>
         </div>
-        {error ? <p className="form-error">{error instanceof Error ? error.message : "No se pudo cargar el perfil"}</p> : null}
+        {error ? <ErrorState onRetry={() => void refetch()} retrying={isFetching}>{error instanceof Error ? error.message : "No se pudo cargar el perfil"}</ErrorState> : null}
         {isLoading ? (
-          <div className="empty-state">Cargando perfil…</div>
+          <LoadingState>Cargando perfil…</LoadingState>
         ) : user ? (
           <>
             <EditorAvatar user={user} onCambio={() => queryClient.invalidateQueries({ queryKey: QK.myProfile() })} />
@@ -200,9 +201,7 @@ export function MiPerfil({ children, dashboard = false }: { children?: ReactNode
               <li><strong>Cargo:</strong> {user.job_title || "Sin cargo"}</li>
             </ul>
           </>
-        ) : (
-          <div className="empty-state">No hay información disponible.</div>
-        )}
+        ) : null}
       </article>
 
       {user && user.role !== "client" && <ResumenFormacion skills={userSkills} certifications={certifications} />}

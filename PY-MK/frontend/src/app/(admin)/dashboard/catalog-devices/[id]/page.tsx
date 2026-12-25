@@ -19,6 +19,7 @@ import { confirmDelete, notifyError, notifySuccess } from "@/lib/alerts";
 import { getStoredUser } from "@/lib/auth";
 import { fecha, fechaHora } from "@/components/portal/etiquetas";
 import { QK } from "@/lib/query-keys";
+import { LoadingState } from "@/components/ui/query-state";
 
 const LINK_TYPES = ["datasheet", "config_manual", "firmware", "eol_notice", "security_advisory"];
 
@@ -120,7 +121,7 @@ export default function CatalogDeviceDetailPage() {
     }
   }
 
-  if (isLoading) return <div className="empty-state">Cargando ficha...</div>;
+  if (isLoading) return <LoadingState>Cargando ficha…</LoadingState>;
   if (!device) return <div className="state-panel state-error" role="alert">{error ? `No se pudo cargar el modelo: ${error.message}` : "Modelo no encontrado."}</div>;
 
   const editingSummary = summaryDraft !== null;

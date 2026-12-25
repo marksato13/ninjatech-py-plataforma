@@ -14,6 +14,7 @@ import { QK } from "@/lib/query-keys";
 
 import { quoteStatus, requestQueue } from "../../work-requests/queue";
 import { pagadosAlFinal, plural, proyectosPorEstado, resumenDeCotizaciones, resumenDePagos } from "./cifras";
+import { LoadingState } from "@/components/ui/query-state";
 
 type Consulta<T> = Pick<UseQueryResult<T>, "data" | "isError" | "refetch">;
 
@@ -104,7 +105,7 @@ export function CotizacionesCliente({ clientId, cotizaciones }: { clientId: numb
           if (solicitudes.isError) void solicitudes.refetch();
           if (sinCotizaciones) void cotizaciones.refetch();
         }} />
-      ) : !filas ? <p className="empty-state" role="status">Cargando cotizaciones…</p>
+      ) : !filas ? <LoadingState>Cargando cotizaciones…</LoadingState>
         : filas.length === 0 ? <p className="empty-state">Este cliente todavía no tiene solicitudes ni cotizaciones.</p> : (
           <div className="table-like">
             <div className={`table-row table-head ${FILA_COTIZACION} max-[900px]:!hidden`}>
@@ -147,7 +148,7 @@ export function PagosDelCliente({ pagos }: { pagos: Consulta<PagosCliente> }) {
         </div>
       </div>
       {pagos.isError ? <Fallo texto="No se pudieron cargar los pagos." onReintentar={() => void pagos.refetch()} />
-        : !data ? <p className="empty-state" role="status">Cargando pagos…</p>
+        : !data ? <LoadingState>Cargando pagos…</LoadingState>
           : data.milestones.length === 0 ? <p className="empty-state">Ningún proyecto de este cliente tiene pagos registrados.</p> : (
             <div className="grid gap-4">
               <ul className="m-0 grid list-none gap-1 p-0">

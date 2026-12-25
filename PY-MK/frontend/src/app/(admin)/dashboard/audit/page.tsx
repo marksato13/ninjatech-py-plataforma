@@ -8,6 +8,9 @@ import { GraficoBarras } from "@/components/ui/grafico-barras";
 import { QK } from "@/lib/query-keys";
 import { notifyError } from "@/lib/alerts";
 import { getAuditActionLabel, getAuditEntityLabel } from "@/lib/audit-labels";
+import { History } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState, LoadingState } from "@/components/ui/query-state";
 
 const ACTION_BADGE: Record<string, string> = {
   "client.created":       "badge-active",
@@ -115,7 +118,7 @@ function AuditPageInner() {
     entity_id: filterEntityId || undefined,
     ...dateAuthorFilters,
   };
-  const { data: items = [], error: itemsError, isLoading, isFetching } = useQuery<AuditItem[]>({
+  const { data: items = [], error: itemsError, isLoading, isFetching, refetch } = useQuery<AuditItem[]>({
     queryKey: [...QK.auditLogs(PAGE_SIZE + 1), { ...filters, offset }],
     queryFn: () => getAuditLogs(PAGE_SIZE + 1, { ...filters, offset }),
     placeholderData: () => undefined,
@@ -175,7 +178,6 @@ function AuditPageInner() {
         </div>
       </div>
 
-      {!filtersInvalid && error && <p className="form-error">{error instanceof Error ? error.message : "No se pudo cargar auditoría"}</p>}
 
       <search className="panel filters-panel" aria-label="Filtros de auditoría">
         <div className="filters-grid !grid-cols-1 sm:!grid-cols-3 [&_input:focus-visible]:outline [&_select:focus-visible]:outline">
@@ -245,11 +247,11 @@ function AuditPageInner() {
         {filtersInvalid ? (
           <div className="empty-state">Corrige los filtros para ver o exportar los eventos.</div>
         ) : isLoading ? (
-          <div className="empty-state">Cargando eventos…</div>
+          <LoadingState>Cargando eventos…</LoadingState>
         ) : error ? (
-          <div className="empty-state">Sin datos: la consulta falló.</div>
+          <ErrorState onRetry={() => void refetch()} retrying={isFetching}>No se pudo cargar el registro de auditoría{error instanceof Error ? `: ${error.message}` : "."}</ErrorState>
         ) : filtered.length === 0 ? (
-          <div className="empty-state">{page > 1 ? "No hay eventos en esta página. Vuelve a la página anterior." : hasFilters ? "Sin eventos para los filtros seleccionados." : "No hay eventos registrados."}</div>
+          <EmptyState icon={History} title={page > 1 ? "No hay eventos en esta página. Vuelve a la página anterior." : hasFilters ? "Sin eventos para los filtros seleccionados." : "No hay eventos registrados."} />
         ) : (
           <div className="table-like">
             <div className="table-row table-head !grid-cols-[140px_200px_minmax(0,1fr)_70px_160px] max-[900px]:!hidden">

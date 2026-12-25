@@ -16,6 +16,8 @@ import { ORDEN } from "@/components/ordenes/etiquetas";
 import { Insignia } from "@/components/ordenes/piezas";
 import { fechaCorta, mensajeError } from "@/components/ninja-dev/etiquetas";
 import s from "@/components/ordenes/ordenes.module.css";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState, LoadingState } from "@/components/ui/query-state";
 
 const ImportDialog = lazy(() => import("./import-dialog"));
 
@@ -30,7 +32,7 @@ export default function OrdenesPage() {
   const canImport = (access.viewer.role === "admin" || access.viewer.role === "super_admin") &&
     access.canWrite("work-orders") && access.canRead("quotes") && access.canRead("clients");
   return (
-    <Suspense fallback={<p role="status">Cargando órdenes…</p>}>
+    <Suspense fallback={<LoadingState>Cargando órdenes…</LoadingState>}>
       <OrderList key={access.viewer.id} canImport={canImport} />
     </Suspense>
   );
@@ -113,13 +115,14 @@ function OrderList({ canImport }: { canImport: boolean }) {
         )}
       </div>
       <article className="panel">
-        {error ? <p className="form-error" role="alert">No se pudieron cargar las órdenes: {mensajeError(error)}</p>
-          : loading ? <p role="status">Cargando órdenes…</p>
+        {error ? <ErrorState onRetry={() => { if (items.isError) void items.refetch(); if (lines.isError) void lines.refetch(); }} retrying={items.isFetching || lines.isFetching}>No se pudieron cargar las órdenes: {mensajeError(error)}</ErrorState>
+          : loading ? <LoadingState>Cargando órdenes…</LoadingState>
           : visibles.length === 0 ? (
-            <div className="empty-state">
-              <ClipboardList size={24} aria-hidden="true" />
-              {todas.length ? "Ninguna orden con estos filtros." : "Todavía no hay órdenes. Se crean al aprobar una cotización."}
-            </div>
+            <EmptyState
+              icon={ClipboardList}
+              title={todas.length ? "Ninguna orden con estos filtros." : "Todavía no hay órdenes."}
+              description={todas.length ? undefined : "Se crean al aprobar una cotización."}
+            />
           ) : (
             <div className={s.tarjetas}>
               {visibles.map((o) => (

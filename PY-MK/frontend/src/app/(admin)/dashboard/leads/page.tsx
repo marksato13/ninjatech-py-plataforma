@@ -2,7 +2,7 @@
 
 import { Suspense, useMemo, useState, type CSSProperties } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Plus, RotateCcw } from "lucide-react";
+import { ChevronLeft, ChevronRight, Inbox, Plus, RotateCcw } from "lucide-react";
 
 import { useCommercialAccess } from "@/components/commercial/access";
 import { AvisoModo } from "@/components/dashboard/chip-linea";
@@ -18,6 +18,7 @@ import { QK } from "@/lib/query-keys";
 import { LeadDetail } from "./lead-detail";
 import { canConvert, pipeline, stageOf, STAGES } from "./pipeline";
 import styles from "./leads.module.css";
+import { EmptyState } from "@/components/ui/empty-state";
 
 const filters = ["open", ...STAGES.map(({ key }) => key)];
 const loading = <Skeleton label="Cargando oportunidades" />;
@@ -101,7 +102,7 @@ function Pipeline() {
       </div>
 
       {failed ? (
-        <div className="state-panel" role="alert">
+        <div className="state-panel state-error" role="alert">
           <p>{leads.isError ? "No se pudieron cargar los posibles clientes." : "No se pudo comprobar la línea seleccionada."}</p>
           <Button variant="secondary" onClick={() => {
             if (leads.isError) void leads.refetch();
@@ -109,7 +110,7 @@ function Pipeline() {
           }}>Reintentar</Button>
         </div>
       ) : !ready ? loading : !scoped.length ? (
-        <div className="state-panel">Todavía no hay posibles clientes en esta vista.</div>
+        <EmptyState icon={Inbox} title="Todavía no hay posibles clientes en esta vista." />
       ) : (
         <>
           <div className={`panel ${styles.follow}`}>
@@ -153,7 +154,7 @@ function Pipeline() {
           <div className={styles.results}>
             <p role="status">{notice} {visible} de {scoped.length} oportunidades. Las más antiguas primero.</p>
             {!visible ? (
-              <div className="state-panel">No hay coincidencias. Cambia la etapa o limpia los filtros.</div>
+              <EmptyState icon={Inbox} title="No hay coincidencias." description="Cambia la etapa o limpia los filtros." />
             ) : (
               <div className={styles.board} data-single={columns.length === 1} role="region" aria-label="Seguimiento por etapa" tabIndex={0}>
                 {columns.map(column => {

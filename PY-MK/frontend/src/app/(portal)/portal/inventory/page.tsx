@@ -12,6 +12,7 @@ import { AlertTriangle, Archive, CheckCircle, Monitor, Network, Router, Server }
 import { DeviceItem, getAllClientSites, getDevices } from "@/lib/api";
 import { getDeviceStatusLabel } from "@/lib/labels";
 import { QK } from "@/lib/query-keys";
+import { ErrorState } from "@/components/ui/query-state";
 
 // ── Config ───────────────────────────────────────────────────────────────────
 const STATUS_COLOR: Record<string, string> = {
@@ -57,7 +58,7 @@ export default function PortalInventoryPage() {
     queryFn:  () => getAllClientSites(),
   });
 
-  const { data: allDevices = [], isLoading, error } = useQuery<DeviceItem[]>({
+  const { data: allDevices = [], isLoading, isFetching, error, refetch } = useQuery<DeviceItem[]>({
     queryKey: QK.devices(filterSite ? { site_id: Number(filterSite) } : {}),
     queryFn:  () => getDevices(filterSite ? { site_id: Number(filterSite) } : {}),
   });
@@ -193,7 +194,7 @@ export default function PortalInventoryPage() {
       {/* Table */}
       <article className="panel">
         {error ? (
-          <div className="empty-state state-error" role="alert">No se pudo cargar el inventario.</div>
+          <ErrorState onRetry={() => void refetch()} retrying={isFetching}>No se pudo cargar el inventario.</ErrorState>
         ) : isLoading ? (
           <Skeleton label="Cargando inventario" />
         ) : devices.length === 0 ? (

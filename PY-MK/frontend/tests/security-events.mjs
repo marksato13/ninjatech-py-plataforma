@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 import { compileFunction } from "node:vm";
+import { estados } from "./soporte/estados.mjs";
 
 const require = createRequire(import.meta.url);
 const React = require("react");
@@ -75,7 +76,7 @@ function pantalla(result, { disponible = true, summary = {} } = {}) {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
   });
   const exports = {};
-  compileFunction(outputText, ["require", "exports"])((name) => fixtures[name] ?? require(name), exports);
+  compileFunction(outputText, ["require", "exports"])((name) => fixtures[name] ?? estados[name] ?? require(name), exports);
   const draw = () => { index = 0; return renderToStaticMarkup(h(exports.default)); };
   return { html: draw(), draw, controls, consulta: () => consulta, consultaResumen: () => consultaResumen };
 }

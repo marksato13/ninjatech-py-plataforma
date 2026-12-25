@@ -12,6 +12,7 @@ import { FormSolicitud } from "@/components/ordenes/form-solicitud";
 import { Insignia } from "@/components/ordenes/piezas";
 import { fechaCorta, mensajeError } from "@/components/ninja-dev/etiquetas";
 import s from "@/components/ordenes/ordenes.module.css";
+import { ErrorState, LoadingState } from "@/components/ui/query-state";
 
 export default function TrabajosPage() {
   const [nueva, setNueva] = useState(false);
@@ -44,8 +45,8 @@ export default function TrabajosPage() {
       {bloques.map((b) => (
         <article className="panel" key={b.titulo} style={{ display: "grid", gap: 12 }}>
           <h3 style={{ margin: 0 }}>{b.titulo}</h3>
-          {b.q.isLoading ? <div className="empty-state">Cargando…</div>
-            : b.q.error ? <p className="form-error" role="alert">No se pudo cargar: {mensajeError(b.q.error)}</p>
+          {b.q.isLoading ? <LoadingState>Cargando…</LoadingState>
+            : b.q.error ? <ErrorState onRetry={() => void b.q.refetch()} retrying={b.q.isFetching}>No se pudo cargar: {mensajeError(b.q.error)}</ErrorState>
             : b.filas.length === 0 ? <p className="muted-small" style={{ margin: 0 }}>{b.vacio}</p>
             : (
               <div className={s.tarjetas}>

@@ -15,6 +15,7 @@ import { COTIZACION, diaDeLima } from "@/components/ordenes/etiquetas";
 import { Historial, Insignia, ItemsDeCotizacion } from "@/components/ordenes/piezas";
 import { fechaCorta, mensajeError } from "@/components/ninja-dev/etiquetas";
 import s from "@/components/ordenes/ordenes.module.css";
+import { LoadingState } from "@/components/ui/query-state";
 
 export default function CotizacionPage() {
   const id = Number(useParams<{ id: string }>().id);
@@ -74,7 +75,7 @@ export default function CotizacionPage() {
     if (ok) version.mutate();
   }
 
-  if (isLoading) return <div className="empty-state">Cargando cotización…</div>;
+  if (isLoading) return <LoadingState>Cargando cotización…</LoadingState>;
   if (error || !q) return (
     <section className="page-stack">
       <p className="form-error" role="alert">No se pudo cargar la cotización. {mensajeError(error)}</p>
