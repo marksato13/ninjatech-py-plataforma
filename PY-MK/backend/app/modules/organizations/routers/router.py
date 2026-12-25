@@ -1,12 +1,15 @@
+"""La organización de quien consulta."""
+
+from __future__ import annotations
+
 from fastapi import APIRouter, Depends
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.common.deps.auth import CurrentUser, require_roles
 from app.common.deps.database import get_db
 from app.db.models.enums import RoleCode
-from app.db.models.organization import Organization
 from app.modules.organizations.schemas import OrganizationRead
+from app.modules.organizations.services import organization_service as service
 
 router = APIRouter(prefix="/organizations", tags=["organizations"])
 
@@ -18,9 +21,4 @@ def list_organizations(
     ),
     db: Session = Depends(get_db),
 ) -> list[OrganizationRead]:
-    return [
-        OrganizationRead.model_validate(item)
-        for item in db.scalars(
-            select(Organization).where(Organization.id == current_user.organization_id)
-        ).all()
-    ]
+    return service.list_organizations(db, current_user)

@@ -1,16 +1,18 @@
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+"""Guía de diagnóstico y catálogo de problemas de red."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.common.deps.auth import CurrentUser, require_roles
 from app.common.deps.database import get_db
-from app.db.models.enums import RoleCode
-from app.db.models.netdoctor import NetdoctorIssue
 from app.modules.netdoctor.guided_tree import GUIDED_TREE
 from app.modules.netdoctor.schemas import NetdoctorIssueRead
+from app.modules.netdoctor.services import netdoctor_service as service
+from app.modules.netdoctor.services.netdoctor_service import ROLES
 
 router = APIRouter(prefix="/netdoctor", tags=["netdoctor"])
-ROLES = (RoleCode.SUPER_ADMIN.value, RoleCode.ADMIN.value, RoleCode.COLLABORATOR.value)
 
 
 @router.get("/guided-tree")
@@ -25,18 +27,9 @@ def list_issues(
     user: CurrentUser = Depends(require_roles(*ROLES)),
     db: Session = Depends(get_db),
 ):
-    stmt = select(NetdoctorIssue).order_by(NetdoctorIssue.code)
-    if category:
-        stmt = stmt.where(NetdoctorIssue.category == category)
-    issues = list(db.scalars(stmt))
-    if vendor:
-        issues = [i for i in issues if vendor in i.diagnostic_commands]
-    return issues
+    return service.list_issues(db, category, vendor)
 
 
 @router.get("/issues/{code}", response_model=NetdoctorIssueRead)
 def get_issue(code: str, user: CurrentUser = Depends(require_roles(*ROLES)), db: Session = Depends(get_db)):
-    issue = db.scalar(select(NetdoctorIssue).where(NetdoctorIssue.code == code.upper()))
-    if not issue:
-        raise HTTPException(404, "Problema no encontrado en el catálogo")
-    return issue
+    return service.get_issue(db, code)
