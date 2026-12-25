@@ -50,7 +50,7 @@ def test_avisos_de_resolucion_solo_para_el_declarante(db, http_client, owner):
 
 def test_no_anticipa_ni_repite_resoluciones_caducadas_o_revocadas(db, http_client, monkeypatch):
     now = datetime(2026, 12, 14, 16)
-    monkeypatch.setattr(import_module("app.modules.alerts.routers.router"), "utcnow", lambda: now)
+    monkeypatch.setattr(import_module("app.modules.alerts.services.active_alerts_service"), "utcnow", lambda: now)
     e = _escenario(db)
     skill, cert = _pending_items(db, e.u[CO], "ventana")
     skill.status, cert.status = SkillStatus.REJECTED, CertificationStatus.APPROVED
