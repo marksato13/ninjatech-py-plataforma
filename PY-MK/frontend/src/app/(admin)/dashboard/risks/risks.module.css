@@ -1,0 +1,30 @@
+.filtros { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.filtros button { min-width: 0; padding: 14px 16px; gap: 4px; }
+.filtros button > span { color: var(--muted); font-size: .875rem; }
+.filtros button[aria-pressed="true"] { background: var(--primary-soft); box-shadow: inset 0 -3px var(--primary); }
+.filtros button[aria-pressed="true"] > span { color: var(--text); }
+.filtros button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.filtros strong[data-alerta], .aviso { color: color-mix(in srgb, var(--danger) 85%, var(--text)); }
+
+.fila.fila { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 96px; align-items: start; }
+.item { scroll-margin-top: 80px; }
+.riesgo, .nivel { display: grid; gap: 4px; justify-items: start; }
+.aviso { font-size: .875rem; }
+.detalle { display: grid; gap: 16px; padding: 16px; border-bottom: 1px solid var(--line); background: var(--panel-strong); }
+
+/* En pantallas estrechas: el riesgo arriba; debajo, su decisión a la izquierda y el botón a la derecha. */
+@media (max-width: 900px) {
+  .fila.cabecera { display: none; }
+  .fila.fila { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
+  .nivel { justify-items: end; text-align: right; }
+  .tratamiento, .estado { grid-column: 1; }
+  .tratamiento::before { content: "Tratamiento: "; color: var(--muted); }
+  .estado::before { content: "Estado: "; color: var(--muted); }
+  .accion { grid-column: 2; grid-row: 2 / span 2; place-self: end; }
+}
+@media (max-width: 640px) {
+  .filtros { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .filtros button { padding: 10px 12px; }
+  .filtros button:first-child { grid-column: 1 / -1; }
+  .filtros strong { font-size: 1.25rem; }
+}

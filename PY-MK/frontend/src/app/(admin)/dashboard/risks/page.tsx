@@ -1,40 +1,45 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { type FormEvent, Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   HostScore,
   RiskAsset,
   RiskCatalogItem,
-  RiskItem,
   createRiskThreat,
   createRiskVulnerability,
   getClients,
   getHostScores,
   getRiskAssets,
-  getRiskHeatmap,
   getRiskThreats,
   getRiskVulnerabilities,
+  getRisks,
   updateRiskFactors,
 } from "@/lib/api";
 import { capsulaActiva } from "@/lib/capsulas";
 import { notifyError, notifySuccess } from "@/lib/alerts";
 import { QK } from "@/lib/query-keys";
-import { Plus } from "lucide-react";
+import { Plus, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState, LoadingState } from "@/components/ui/query-state";
 import { SeverityBadge } from "@/components/ui/severity-badge";
 import { riskTone, SEVERITY_LABEL } from "@/components/ui/severity";
 import { getStoredUser } from "@/lib/auth";
 import { AssetDialog } from "./asset-dialog";
 import { AssetList } from "./asset-list";
 import { RiskDialog } from "./risk-dialog";
+import { FILTROS } from "./riesgos";
+import { RiskList } from "./risk-list";
 import { RiskThreshold } from "./risk-threshold";
-import { RiskTreatment } from "./risk-treatment";
 
 // Las consolas (integrations) y la puntuacion por host son de la capsula de
 // telemetria. Apagada, sus rutas no existen en el backend: no se consultan ni se
 // muestra lo que depende de ellas.
 const TELEMETRIA = capsulaActiva("telemetria");
+
+const VISTAS = [["", "Registro"], ["mapa", "Mapa"], ["activos", "Activos"], ["catalogos", "Catálogos"]] as const;
 
 const LEVELS = [1, 2, 3, 4, 5];
 
@@ -45,38 +50,50 @@ function errorText(error: unknown) {
 }
 
 export default function RisksPage() {
+  return <Suspense fallback={<LoadingState>Cargando riesgos…</LoadingState>}><Risks /></Suspense>;
+}
+
+function Risks() {
+  const router = useRouter();
+  const params = useSearchParams();
   const queryClient = useQueryClient();
-  const [clientFilter, setClientFilter] = useState<number | "">("");
   const [dialog, setDialog] = useState<"asset" | "risk" | RiskAsset | null>(null);
   const [threatForm, setThreatForm] = useState(emptyCatalogForm);
   const [vulnForm, setVulnForm] = useState(emptyCatalogForm);
 
-  const activeClientId = clientFilter === "" ? undefined : clientFilter;
+  // Vista, filtros y riesgo abierto van en la dirección: se conservan al volver y se pueden enlazar.
+  const vista = VISTAS.find(([clave]) => clave === params.get("vista"))?.[0] ?? "";
+  const filtro = FILTROS.find(([clave]) => clave === params.get("ver"))?.[0] ?? "abiertos";
+  const abierto = Number(params.get("riesgo")) || null;
+  const activeClientId = Number(params.get("cliente")) || undefined;
+  function ir(cambios: Record<string, string | number | null>) {
+    const siguiente = new URLSearchParams(params.toString());
+    for (const [clave, valor] of Object.entries(cambios)) {
+      if (valor) siguiente.set(clave, String(valor));
+      else siguiente.delete(clave);
+    }
+    router.replace(`/dashboard/risks${siguiente.size ? `?${siguiente}` : ""}`, { scroll: false });
+  }
   const role = getStoredUser()?.role;
   const isAdmin = role === "admin" || role === "super_admin";
 
   const clientQuery = useQuery({ queryKey: QK.clients(), queryFn: getClients });
   const clients = clientQuery.isSuccess ? clientQuery.data : [];
   const selectedClient = clients.find(client => client.id === activeClientId);
-  const assets = useQuery({ queryKey: QK.riskAssets(activeClientId), queryFn: () => getRiskAssets(activeClientId) });
-  const mapQuery = useQuery({ queryKey: QK.riskHeatmap(activeClientId), queryFn: () => getRiskHeatmap(activeClientId) });
-  const heatmap = mapQuery.isSuccess ? mapQuery.data : [];
+  const assets = useQuery({ queryKey: QK.riskAssets(activeClientId), queryFn: () => getRiskAssets(activeClientId), enabled: vista === "activos" });
+  const risksQuery = useQuery({ queryKey: QK.risks(), queryFn: () => getRisks() });
+  const risks = (risksQuery.data ?? []).filter((risk) => activeClientId === undefined || risk.client_id === activeClientId);
   const { data: hostScores = [] } = useQuery({
     queryKey: QK.hostScores(activeClientId),
     queryFn: () => getHostScores(activeClientId as number),
-    enabled: activeClientId !== undefined && TELEMETRIA,
+    enabled: vista === "activos" && activeClientId !== undefined && TELEMETRIA,
   });
   const { data: threats = [] } = useQuery({ queryKey: QK.riskThreats(), queryFn: getRiskThreats });
   const { data: vulnerabilities = [] } = useQuery({ queryKey: QK.riskVulnerabilities(), queryFn: getRiskVulnerabilities });
 
-  const invalidateRisks = () => {
-    queryClient.invalidateQueries({ queryKey: QK.riskHeatmap(activeClientId) });
-    queryClient.invalidateQueries({ queryKey: QK.risks(activeClientId) });
-  };
-
   const moveFactors = useMutation({
     mutationFn: ({ id, likelihood, impact }: { id: number; likelihood: number; impact: number }) => updateRiskFactors(id, likelihood, impact),
-    onSuccess: () => invalidateRisks(),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: QK.risks() }),
     onError: (error) => notifyError("No se pudo mover el riesgo", errorText(error)),
   });
 
@@ -95,10 +112,7 @@ export default function RisksPage() {
   const submitThreat = (event: FormEvent) => { event.preventDefault(); if (threatForm.code && threatForm.name && threatForm.category) saveThreat.mutate(); };
   const submitVulnerability = (event: FormEvent) => { event.preventDefault(); if (vulnForm.code && vulnForm.name && vulnForm.category) saveVulnerability.mutate(); };
 
-  const totalRisks = heatmap.reduce((sum, cell) => sum + (cell.risks?.length ?? 0), 0);
-
-  const risksOf = (assetId: number) =>
-    heatmap.reduce((sum, cell) => sum + cell.risks.filter((risk) => risk.asset_id === assetId).length, 0);
+  const risksOf = (assetId: number) => risks.filter((risk) => risk.asset_id === assetId).length;
   const clientName = (id: number) => clients.find((client) => client.id === id)?.company_name ?? `Cliente #${id}`;
 
   return (
@@ -113,39 +127,54 @@ export default function RisksPage() {
         </div>
       </div>
 
-      <div className="filter-bar">
-        <label className="form-field">
-          <span className="form-label">Ver riesgos de</span>
-          <select className="input" value={clientFilter} onChange={(e) => setClientFilter(e.target.value ? Number(e.target.value) : "")}>
-            <option value="">Todos los clientes</option>
-            {activeClientId !== undefined && !selectedClient && <option value={activeClientId}>Cliente no disponible</option>}
-            {clients.map((client) => <option key={client.id} value={client.id}>{client.company_name}</option>)}
-          </select>
-        </label>
+      <div className="stack-row items-end">
+        <div className="subtab-list" role="group" aria-label="Vistas de riesgos">
+          {VISTAS.map(([clave, titulo]) => (
+            <button type="button" key={titulo} className="subtab" aria-pressed={vista === clave}
+              onClick={() => ir({ vista: clave, riesgo: null })}>{titulo}</button>
+          ))}
+        </div>
+        {vista !== "catalogos" ? (
+          <label className="form-field">
+            <span className="form-label">Cliente</span>
+            <select className="input" value={activeClientId ?? ""} onChange={(e) => ir({ cliente: e.target.value, riesgo: null })}>
+              <option value="">Todos los clientes</option>
+              {activeClientId !== undefined && !selectedClient && <option value={activeClientId}>Cliente no disponible</option>}
+              {clients.map((client) => <option key={client.id} value={client.id}>{client.company_name}</option>)}
+            </select>
+          </label>
+        ) : null}
       </div>
 
-      {clientQuery.isError ? (
-        <div className="state-panel stack-row" role="alert">
-          No se pudieron cargar los clientes.
-          <Button variant="secondary" onClick={() => void clientQuery.refetch()}>Reintentar</Button>
-        </div>
-      ) : selectedClient ? (
-        <RiskThreshold client={selectedClient} heatmap={mapQuery.isSuccess ? heatmap : undefined} />
+      {clientQuery.isError ? <ErrorState onRetry={() => void clientQuery.refetch()}>No se pudieron cargar los clientes.</ErrorState> : null}
+
+      {vista === "" || vista === "mapa" ? (
+        risksQuery.isPending ? <LoadingState>Cargando riesgos…</LoadingState>
+          : risksQuery.isError ? <ErrorState onRetry={() => void risksQuery.refetch()}>No se pudieron cargar los riesgos.</ErrorState> : null
+      ) : null}
+
+      {vista === "" && risksQuery.isSuccess ? (
+        risks.length === 0 ? (
+          <EmptyState icon={ShieldAlert} title="Aún no hay riesgos"
+            description={activeClientId === undefined ? "Registra primero un activo y después lo que le puede pasar." : "Este cliente todavía no tiene riesgos registrados."} />
+        ) : (
+          <RiskList risks={risks} filtro={filtro} abierto={abierto} isAdmin={isAdmin} clientName={clientName}
+            onFiltro={(clave) => ir({ ver: clave === "abiertos" ? null : clave, riesgo: null })} onAbrir={(id) => ir({ riesgo: id })} />
+        )
+      ) : null}
+
+      {vista !== "" ? null : selectedClient ? (
+        <RiskThreshold client={selectedClient} risks={risksQuery.isSuccess ? risks : undefined} />
       ) : clients.length > 0 && (
         <p className="muted-small m-0">Selecciona un cliente para consultar su umbral de aceptación del riesgo residual.</p>
       )}
 
+      {vista === "mapa" && risksQuery.isSuccess ? (
       <article className="panel">
         <header className="form-card__head">
           <h3>Mapa de calor del riesgo inherente</h3>
-          {mapQuery.isSuccess && <p>{totalRisks === 0 ? "Aún no hay riesgos registrados para esta vista." : `${totalRisks} riesgo${totalRisks === 1 ? "" : "s"}. Cambia probabilidad o impacto desde cada tarjeta para moverlo.`}</p>}
+          <p>{risks.length === 0 ? "Aún no hay riesgos registrados para esta vista." : `${risks.length} riesgo${risks.length === 1 ? "" : "s"}. Cambia probabilidad o impacto desde cada tarjeta para moverlo.`}</p>
         </header>
-        {mapQuery.isPending ? <p className="muted-small" role="status">Cargando el mapa…</p> : mapQuery.isError ? (
-          <div className="stack-row" role="alert">
-            No se pudieron cargar los riesgos del mapa ni sus puntajes residuales.
-            <Button variant="secondary" onClick={() => void mapQuery.refetch()}>Reintentar</Button>
-          </div>
-        ) : (
           <div className="heatmap" tabIndex={0} role="table" aria-label="Riesgos por probabilidad e impacto">
             <span className="heatmap__axis heatmap__axis--y" aria-hidden="true">Probabilidad</span>
             <div className="heatmap__grid" role="rowgroup">
@@ -153,14 +182,13 @@ export default function RisksPage() {
                 <div className="heatmap__row" role="row" key={likelihood}>
                   <span className="heatmap__tick" role="rowheader">{likelihood}</span>
                   {LEVELS.map((impact) => {
-                    const cell = heatmap.find((c) => c.likelihood === likelihood && c.impact === impact);
-                    const risks = cell?.risks ?? [];
+                    const cell = risks.filter((risk) => risk.likelihood === likelihood && risk.impact === impact);
                     const score = likelihood * impact;
                     const tone = riskTone(score);
                     return (
-                      <div key={impact} role="cell" className={`heatmap__cell sev-${tone}${risks.length ? " has-risks" : ""}`} aria-label={`Probabilidad ${likelihood}, impacto ${impact}: ${SEVERITY_LABEL[tone]}, ${risks.length} riesgos`}>
+                      <div key={impact} role="cell" className={`heatmap__cell sev-${tone}${cell.length ? " has-risks" : ""}`} aria-label={`Probabilidad ${likelihood}, impacto ${impact}: ${SEVERITY_LABEL[tone]}, ${cell.length} riesgos`}>
                         <span className="heatmap__score">{score}</span>
-                        {risks.map((risk: RiskItem) => (
+                        {cell.map((risk) => (
                           <div key={risk.id} className="heatmap__risk">
                             <span className="heatmap__risk-title">{risk.title}</span>
                             <div className="heatmap__risk-factors">
@@ -187,11 +215,10 @@ export default function RisksPage() {
             </div>
             <span className="heatmap__axis heatmap__axis--x" aria-hidden="true">Impacto</span>
           </div>
-        )}
       </article>
+      ) : null}
 
-      {selectedClient ? <RiskTreatment clientId={selectedClient.id} isAdmin={isAdmin} /> : null}
-
+      {vista === "activos" ? (
       <article className="panel">
         <header className="form-card__head">
           <h3>Activos</h3>
@@ -201,10 +228,11 @@ export default function RisksPage() {
             No se pudieron cargar los activos.
             <Button variant="secondary" onClick={() => void assets.refetch()}>Reintentar</Button>
           </div>
-        ) : <AssetList assets={assets.data} clientName={clientName} risksOf={mapQuery.isSuccess ? risksOf : undefined} onEdit={setDialog} />}
+        ) : <AssetList assets={assets.data} clientName={clientName} risksOf={risksQuery.isSuccess ? risksOf : undefined} onEdit={setDialog} />}
       </article>
+      ) : null}
 
-      {activeClientId !== undefined && hostScores.length > 0 && (
+      {vista === "activos" && activeClientId !== undefined && hostScores.length > 0 && (
         <article className="panel" style={{ overflowX: "auto" }}>
           <header className="form-card__head">
             <h3>Prioridad de hosts</h3>
@@ -227,9 +255,8 @@ export default function RisksPage() {
         </article>
       )}
 
-      <details className="panel">
-        <summary className="cursor-pointer font-semibold">Catálogos de amenazas y vulnerabilidades</summary>
-        <div className="risk-forms mt-4">
+      {vista === "catalogos" ? (
+        <div className="risk-forms">
         {([
           { title: "Catálogo de amenazas", items: threats, form: threatForm, setForm: setThreatForm, submit: submitThreat, pending: saveThreat.isPending, cta: "Agregar amenaza", codeHint: "T-DEL-06" },
           { title: "Catálogo de vulnerabilidades", items: vulnerabilities, form: vulnForm, setForm: setVulnForm, submit: submitVulnerability, pending: saveVulnerability.isPending, cta: "Agregar vulnerabilidad", codeHint: "V-TEC-04" },
@@ -266,7 +293,7 @@ export default function RisksPage() {
           </article>
         ))}
         </div>
-      </details>
+      ) : null}
 
       {dialog === "risk" ? (
         <RiskDialog clients={clients} clientId={activeClientId} threats={threats} vulnerabilities={vulnerabilities} onClose={() => setDialog(null)} />

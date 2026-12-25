@@ -179,7 +179,6 @@ export const QK = {
   risks:           (clientId?: number)         => ["risks", clientId]             as const,
   riskThreats:     ()                          => ["risk-threats"]                as const,
   riskVulnerabilities: ()                      => ["risk-vulnerabilities"]        as const,
-  riskHeatmap:     (clientId?: number)         => ["risk-heatmap", clientId]      as const,
   hostScores:      (clientId?: number)         => ["host-scores", clientId]       as const,
 
   // Hardening

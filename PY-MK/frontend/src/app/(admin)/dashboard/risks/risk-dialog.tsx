@@ -37,7 +37,6 @@ export function RiskDialog({ clients, clientId, threats, vulnerabilities, onClos
   const save = useMutation({
     mutationFn: () => createRisk(form),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["risk-heatmap"] });
       void queryClient.invalidateQueries({ queryKey: ["risks"] });
       notifySuccess("Riesgo registrado");
       onClose();

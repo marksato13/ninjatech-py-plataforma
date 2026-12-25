@@ -26,7 +26,7 @@ export function AssetList({ assets, clientName, risksOf, onEdit }: Props) {
   const remove = useMutation({
     mutationFn: deleteRiskAsset,
     onSuccess: () => {
-      for (const key of ["risk-assets", "risk-heatmap", "risks"]) void queryClient.invalidateQueries({ queryKey: [key] });
+      for (const key of ["risk-assets", "risks"]) void queryClient.invalidateQueries({ queryKey: [key] });
       notifySuccess("Activo eliminado");
     },
     onError: (error) => notifyError("No se pudo eliminar el activo", error.message),

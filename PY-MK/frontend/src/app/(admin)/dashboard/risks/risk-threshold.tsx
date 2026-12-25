@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { notifyError, notifySuccess } from "@/lib/alerts";
-import { getMe, type DashboardClient, type HeatmapCell } from "@/lib/api";
+import { getMe, type DashboardClient, type RiskItem } from "@/lib/api";
 import {
   getRiskThreshold, riskThresholdSchema, updateRiskThreshold, type RiskThresholdInput,
 } from "@/lib/api/risks";
@@ -14,10 +14,10 @@ import { ApiError } from "@/lib/session-expired";
 
 type ThresholdProps = {
   client: Pick<DashboardClient, "id" | "company_name">;
-  heatmap?: HeatmapCell[];
+  risks?: RiskItem[];
 };
 
-export function RiskThreshold({ client, heatmap }: ThresholdProps) {
+export function RiskThreshold({ client, risks }: ThresholdProps) {
   const profile = useQuery({ queryKey: QK.me(), queryFn: getMe, staleTime: 60_000, retry: false });
   const { nivelDeRuta, cargado } = useMiAcceso();
   const loading = useIsFetching({ queryKey: QK.myAccess() });
@@ -39,11 +39,11 @@ export function RiskThreshold({ client, heatmap }: ThresholdProps) {
   if (!id || (!admin && role !== "collaborator") || (level !== "read" && level !== "write")) {
     return <p role="alert">No tienes acceso al umbral de este cliente.</p>;
   }
-  return <ClientThreshold key={`${id}-${client.id}`} client={client} heatmap={heatmap}
+  return <ClientThreshold key={`${id}-${client.id}`} client={client} risks={risks}
     userId={id} canEdit={admin && level === "write"} />;
 }
 
-function ClientThreshold({ client, heatmap, userId, canEdit }: ThresholdProps & { userId: number; canEdit: boolean }) {
+function ClientThreshold({ client, risks: all, userId, canEdit }: ThresholdProps & { userId: number; canEdit: boolean }) {
   const queryKey = QK.riskThreshold(client.id, userId);
   const query = useQuery({
     queryKey, queryFn: () => getRiskThreshold(client.id), retry: false, refetchOnMount: "always",
@@ -58,7 +58,7 @@ function ClientThreshold({ client, heatmap, userId, canEdit }: ThresholdProps & 
   );
 
   const { threshold } = query.data;
-  const risks = heatmap?.flatMap(cell => cell.risks.filter(risk => risk.client_id === client.id));
+  const risks = all?.filter(risk => risk.client_id === client.id);
   return (
     <section className="panel form-card" aria-labelledby="risk-threshold-title">
       <div className="stack-row">
