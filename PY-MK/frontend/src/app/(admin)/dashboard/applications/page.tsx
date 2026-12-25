@@ -15,6 +15,8 @@ import {
 import { getStoredUser, isAdminRole } from "@/lib/auth";
 import { notifyError } from "@/lib/alerts";
 import { QK } from "@/lib/query-keys";
+import { fecha } from "@/components/portal/etiquetas";
+import { ESTADOS, textoEstado } from "@/components/postulaciones/textos";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getStatusBadgeClass } from "@/lib/role-utils";
 import { LoadingState } from "@/components/ui/query-state";
@@ -35,35 +37,7 @@ const defaultFilters: FilterState = {
   dateTo: "",
 };
 
-const statusOptions = [
-  { value: "", label: "Todos los estados" },
-  { value: "new", label: "Nuevo" },
-  { value: "screening", label: "Revisión inicial" },
-  { value: "interview", label: "Entrevista" },
-  { value: "offer", label: "Oferta" },
-  { value: "hired", label: "Contratado" },
-  { value: "rejected", label: "Rechazado" },
-  { value: "withdrawn", label: "Retirado" },
-  { value: "on_hold", label: "En espera" },
-];
-
-const statusLabelMap = new Map(statusOptions.map((option) => [option.value, option.label]));
-
-function formatStatus(value?: string | null) {
-  if (!value) return "Sin estado";
-  return statusLabelMap.get(value) || value.replaceAll("_", " ");
-}
-
-function formatDate(value?: string | null) {
-  if (!value) return "-";
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.valueOf())) return value;
-  return parsed.toLocaleDateString("es-PE", {
-    year: "numeric",
-    month: "short",
-    day: "2-digit",
-  });
-}
+const statusOptions = [{ value: "", label: "Todos los estados" }, ...ESTADOS];
 
 const scoreFormatter = new Intl.NumberFormat("es-ES", {
   minimumFractionDigits: 1,
@@ -217,7 +191,7 @@ export default function DashboardApplicationsPage() {
                   </div>
                   <div className="card-badges">
                     <span className={`badge ${getStatusBadgeClass(item.status)}`}>
-                      {formatStatus(item.status)}
+                      {textoEstado(item.status)}
                     </span>
                   </div>
                 </div>
@@ -240,7 +214,7 @@ export default function DashboardApplicationsPage() {
                   </div>
                   <div>
                     <span className="card-label">Fecha</span>
-                    <span>{formatDate(item.created_at)}</span>
+                    <span>{fecha(item.created_at)}</span>
                   </div>
                   <div>
                     <span className="card-label">Puntaje</span>

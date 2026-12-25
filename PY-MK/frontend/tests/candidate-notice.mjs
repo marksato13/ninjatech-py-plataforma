@@ -7,6 +7,8 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 
+import { cargarPostulacion } from "./soporte/postulacion.mjs";
+
 const require = createRequire(import.meta.url);
 const { QueryClient, QueryClientProvider } = require("@tanstack/react-query");
 
@@ -71,15 +73,17 @@ function detail(role) {
   client.setQueryData(QK.jobApplication(42), {
     application: { id: 42, status: "new", full_name: "Perfil de prueba", email: "perfil@example.invalid" },
     assignments: [{ id: 9, reviewer_user_id: 7, role: "reviewer" }],
-    users: [], timeline: [], notes: [], reviews: [], attachments: [],
+    timeline: [], notes: [], reviews: [], attachments: [],
   });
-  const { default: Page } = load("app/(admin)/dashboard/applications/[applicationId]/page.tsx", {
+  const { page: Page } = cargarPostulacion(load, {
     "next/link": "a", "next/navigation": { useParams: () => ({ applicationId: "42" }) },
     "@/lib/auth": { getStoredUser: () => ({ id: 7, role }), isAdminRole: (value) => ["admin", "super_admin"].includes(value) },
     "@/lib/api": recruitment(() => assert.fail("La consulta inicial no debe cambiar el estado")),
     "@/lib/alerts": {}, "@/lib/query-keys": { QK }, "@/lib/role-utils": load("lib/role-utils.ts"),
     "@/components/ui/marca-icono": { ListaMarcas: () => null }, "@/components/ui/modal": { Modal: () => null },
-    "./candidate-notice.module.css": {},
+    "@/components/portal/etiquetas": load("components/portal/etiquetas.ts"), "@/lib/api/client": {},
+    "@/lib/session-expired": load("lib/session-expired.ts", { "@/lib/auth": {} }),
+    "@/components/ui/query-state": { ErrorState: "div", LoadingState: "div" },
   });
   return renderToStaticMarkup(React.createElement(QueryClientProvider, { client }, React.createElement(Page)));
 }
@@ -87,7 +91,7 @@ function detail(role) {
 test("antes de elegir otro estado, la ficha no ofrece avisar ni permite guardar", () => {
   for (const role of ["admin", "super_admin"]) {
     const html = detail(role);
-    assert.match(html, /<select aria-label="Estado"/);
+    assert.match(html, /<select [^>]*aria-label="Estado"/);
     assert.match(html, /<button [^>]*disabled=""[^>]*>Actualizar estado<\/button>/);
     assert.doesNotMatch(html, /type="checkbox"|Actualizar y avisar/);
   }
@@ -96,6 +100,6 @@ test("antes de elegir otro estado, la ficha no ofrece avisar ni permite guardar"
 test("el colaborador asignado ve la postulación sin controles de cambio ni aviso", () => {
   const html = detail("collaborator");
   assert.match(html, /Perfil de prueba/);
-  assert.match(html, /Solo administradores pueden cambiar estado/);
-  assert.doesNotMatch(html, /aria-label="Estado"|Actualizar estado|Actualizar y avisar|type="checkbox"/);
+  assert.match(html, /Solo administración puede cambiar el estado/);
+  assert.doesNotMatch(html, /aria-label="Estado"|Asignar revisor|Actualizar estado|Actualizar y avisar|type="checkbox"/);
 });
