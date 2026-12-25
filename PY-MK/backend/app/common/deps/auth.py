@@ -4,7 +4,7 @@ from jwt import ExpiredSignatureError, InvalidTokenError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.common import accesos, filtro_lineas, modulos_persona
+from app.common import accesos, filtro_lineas, modulos_persona, sesiones
 from app.common.deps.database import get_db
 from app.core.config import settings
 from app.core.security import decode_access_token, email_fingerprint
@@ -43,6 +43,9 @@ def get_current_user(
         ) from exc
     except InvalidTokenError as exc:
         raise credentials_error from exc
+
+    if sesiones.esta_cerrada(db, token):
+        raise credentials_error
 
     user = UserRepository(db).get_by_email(email)
     # Un token sin versión es anterior a este control y vale como versión 0.
@@ -98,6 +101,11 @@ def get_current_user(
     return actual
 
 
+def token_de(request: Request) -> str | None:
+    esquema, _, token = request.headers.get("authorization", "").partition(" ")
+    return (token.strip() or None) if esquema.lower() == "bearer" else None
+
+
 def get_current_user_optional(
     request: Request, db: Session = Depends(get_db)
 ) -> CurrentUser | None:
@@ -110,10 +118,9 @@ def get_current_user_optional(
     con este ultimo, OpenAPI publica la ruta como si exigiera sesion y el
     contrato (oasdiff) la marca como "ya no admite acceso anonimo".
     """
-    esquema, _, token = request.headers.get("authorization", "").partition(" ")
-    if esquema.lower() != "bearer" or not token.strip():
+    token = token_de(request)
+    if token is None:
         return None
-    token = token.strip()
     try:
         return get_current_user(token=token, db=db, request=request)
     except HTTPException as exc:

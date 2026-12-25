@@ -171,4 +171,4 @@ Para desarrollo activo de frontend, considerar correr `npm run dev` fuera de Doc
 
 | ID | Decisión pendiente | Fecha límite |
 |----|-------------------|--------------|
-| ADR-011 | Migrar la sesión a cookies httpOnly e invalidar el token al cerrar sesión | Sin fecha |
+| ADR-011 | Migrar la sesión a cookies httpOnly. Cerrar sesión ya anula el token en el servidor (`revoked_sessions`) | Sin fecha |
