@@ -20,6 +20,8 @@ import { Modal } from "@/components/ui/modal";
 import { ENTORNO, RESULTADO, fechaCorta, mensajeError } from "./etiquetas";
 import { EntornoMarca } from "./entorno-marca";
 import s from "./ninja-dev.module.css";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState, LoadingState } from "@/components/ui/query-state";
 
 const VACIO = {
   system_id: "",
@@ -56,7 +58,7 @@ export function DesplieguesBoard({ systemId }: Props) {
   const sistema = systemId ?? (filtroSistema ? Number(filtroSistema) : undefined);
   const filtros = useMemo(() => ({ system_id: sistema }), [sistema]);
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: QK.deployments(filtros),
     queryFn: () => getDeployments(filtros),
   });
@@ -185,15 +187,16 @@ export function DesplieguesBoard({ systemId }: Props) {
       </div>
 
       {isLoading ? (
-        <div className="empty-state">Cargando…</div>
+        <LoadingState>Cargando…</LoadingState>
       ) : error ? (
-        <div className="empty-state" role="alert">No se pudieron cargar los despliegues: {mensajeError(error)}</div>
+        <ErrorState onRetry={() => void refetch()} retrying={isFetching}>No se pudieron cargar los despliegues: {mensajeError(error)}</ErrorState>
       ) : despliegues.length === 0 ? (
-        <div className="empty-state">
-          {filtroResultado || filtroSistema
+        <EmptyState
+          icon={Rocket}
+          title={filtroResultado || filtroSistema
             ? "Ningún despliegue con estos filtros."
             : `No hay despliegues registrados${systemId ? " para este sistema" : ""}.`}
-        </div>
+        />
       ) : (
         <div className={`table-like ${s.lista}`}>
           <div className={`table-row table-head ${s.fila} ${s.despliegues} ${s.sinClic} ${s.cabecera}`}>

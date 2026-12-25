@@ -21,6 +21,8 @@ import { useCommercialAccess } from "@/components/commercial/access";
 import { matchesRequest, quoteStatus, requestQueue, type Queue } from "./queue";
 import { ReviewSettings } from "./review-policy";
 import styles from "./queue.module.css";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState, LoadingState } from "@/components/ui/query-state";
 
 const filters: [Queue, string][] = [
   ["all", "Todas"], ["new", "Por revisar"], ["draft", "Borradores"], ["review", "En gerencia"],
@@ -56,7 +58,7 @@ function QuoteLine({ quote, today, queue, showOrder }: {
 }
 
 export default function SolicitudesPage() {
-  return <Suspense fallback={<p role="status">Cargando solicitudes…</p>}><RequestInbox /></Suspense>;
+  return <Suspense fallback={<LoadingState>Cargando solicitudes…</LoadingState>}><RequestInbox /></Suspense>;
 }
 
 function RequestInbox() {
@@ -106,12 +108,9 @@ function RequestInbox() {
     if (note !== null) mover.mutate({ id, status: "discarded", note });
   }
 
-  if (requests.isPending) return <p role="status">Cargando solicitudes…</p>;
+  if (requests.isPending) return <LoadingState>Cargando solicitudes…</LoadingState>;
   if (requests.isError) return (
-    <div className={s.fila} role="alert">
-      <span className="form-error">No se pudieron cargar las solicitudes. {mensajeError(requests.error)}</span>
-      <button className="button button-secondary" type="button" onClick={() => requests.refetch()}>Reintentar</button>
-    </div>
+    <ErrorState onRetry={() => void requests.refetch()} retrying={requests.isFetching}>No se pudieron cargar las solicitudes. {mensajeError(requests.error)}</ErrorState>
   );
 
   const today = diaDeLima();
@@ -178,12 +177,9 @@ function RequestInbox() {
           <button type="button" className="button button-ghost" onClick={clearFilters}>Limpiar filtros</button>
         ) : null}
       </div>
-      {quotes.isPending ? <p role="status">Cargando cotizaciones…</p> : null}
+      {quotes.isPending ? <LoadingState>Cargando cotizaciones…</LoadingState> : null}
       {quotes.isError ? (
-        <div className={s.fila} role="alert">
-          <span className="form-error">No se pudieron cargar las cotizaciones.</span>
-          <button className="button button-secondary" type="button" onClick={() => quotes.refetch()}>Reintentar</button>
-        </div>
+        <ErrorState onRetry={() => void quotes.refetch()} retrying={quotes.isFetching}>No se pudieron cargar las cotizaciones.</ErrorState>
       ) : null}
       {readClients && clients.isError ? <p role="alert">No se pudieron cargar los nombres de clientes. Mostramos sus códigos.</p> : null}
       {all.length >= 500 || loadedQuotes.length >= 500 ? (
@@ -191,11 +187,12 @@ function RequestInbox() {
       ) : null}
       <div className={styles.list}>
         {!visible.length && quotes.isSuccess ? (
-          <div className="empty-state" role="status">
-            <Inbox size={24} aria-hidden="true" />
-            {requestId ? "La solicitud no aparece en esta vista. Revisa la línea y los filtros." :
+          <EmptyState
+            icon={Inbox}
+            title={requestId ? "La solicitud no aparece en esta vista." :
               all.length ? "Ninguna solicitud con estos filtros." : "Todavía no hay solicitudes."}
-          </div>
+            description={requestId ? "Revisa la línea y los filtros." : undefined}
+          />
         ) : null}
         {visible.map(({ request: r, versions, queue: category, open }) => (
           <article className={styles.item} key={r.id}>

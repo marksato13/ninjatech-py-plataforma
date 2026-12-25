@@ -13,6 +13,7 @@ import { notifyError, notifySuccess } from "@/lib/alerts";
 import { QK } from "@/lib/query-keys";
 import { Modal } from "@/components/ui/modal";
 import { claseSolicitud, estadoSolicitud, fecha } from "@/components/portal/etiquetas";
+import { ErrorState } from "@/components/ui/query-state";
 
 export default function PortalServicesPage() {
   const [requestOpen, setRequestOpen] = useState(false);
@@ -21,7 +22,7 @@ export default function PortalServicesPage() {
   const [saving, setSaving] = useState(false);
   const queryClient = useQueryClient();
 
-  const { data: services = [], isLoading, error } = useQuery<ServiceItem[]>({
+  const { data: services = [], isLoading, isFetching, error, refetch } = useQuery<ServiceItem[]>({
     queryKey: QK.services(),
     queryFn: getServices,
   });
@@ -102,7 +103,7 @@ export default function PortalServicesPage() {
       )}
 
       {error ? (
-        <div className="empty-state state-error" role="alert">No se pudo cargar el catálogo de servicios.</div>
+        <ErrorState onRetry={() => void refetch()} retrying={isFetching}>No se pudo cargar el catálogo de servicios.</ErrorState>
       ) : isLoading ? (
         <Skeleton label="Cargando servicios" />
       ) : services.length === 0 ? (

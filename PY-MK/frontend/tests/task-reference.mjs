@@ -6,6 +6,7 @@ import { compileFunction } from "node:vm";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
+import { estados } from "./soporte/estados.mjs";
 
 const require = createRequire(import.meta.url);
 const { MutationCache, QueryClient, QueryClientProvider, QueryObserver } = require("@tanstack/react-query");
@@ -22,7 +23,7 @@ function load(file, fixtures, createElement = React.createElement) {
   });
   const exports = {};
   compileFunction(outputText, ["exports", "require", "createElement", "React"])(
-    exports, (name) => fixtures[name] ?? require(name), createElement, React);
+    exports, (name) => fixtures[name] ?? estados[name] ?? require(name), createElement, React);
   return exports;
 }
 
