@@ -73,7 +73,8 @@ def test_el_revisor_ve_nombres_y_no_numeros(http_client, e):
 
 
 def test_no_se_nombra_a_nadie_de_otra_organizacion(http_client, db, e):
-    otra = Organization(name="Otra", slug=f"o-{uuid4().hex[:8]}")
+    x = uuid4().hex[:8]
+    otra = Organization(name=f"Otra {x}", slug=f"o-{x}")
     db.add(otra)
     db.flush()
     ajena = _persona(db, otra.id, RoleCode.COLLABORATOR, "Persona Ajena")
