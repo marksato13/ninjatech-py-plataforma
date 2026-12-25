@@ -180,6 +180,8 @@ select.control:disabled {
   color: var(--muted);
 }
 
+.chip b { font-weight: inherit; }
+
 .limpiar {
   min-height: 30px;
   padding: 0 8px;
@@ -280,6 +282,36 @@ select.control:disabled {
   border-radius: 50%;
   background: var(--estado, var(--muted));
 }
+
+.disponibilidad[data-estado="available"] { --estado: var(--success); }
+.disponibilidad[data-estado="busy"] { --estado: var(--danger); }
+.disponibilidad[data-estado="partial"] { --estado: var(--warning); }
+
+/* Certificaciones y skills: `.directorio` delante para ganar a `.tag` global. */
+.certTotal { display: inline-flex; align-items: center; gap: 6px; color: var(--success); }
+.certTotal small { color: var(--muted); font-size: inherit; }
+.directorio .cert {
+  gap: 8px;
+  border: 1px solid color-mix(in srgb, var(--success) 30%, transparent);
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+  color: var(--success);
+}
+.directorio .cert[data-vencida] {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.directorio .resto { color: var(--muted); }
+.directorio .desplegar { border: 1px solid var(--line-active); background: var(--primary-soft); font-family: inherit; cursor: pointer; }
+.directorio .desplegar:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* ── Lista: tabla ────────────────────────────────────────────────────── */
+.nombre { font-size: 0.85rem; font-weight: 600; }
+.correo { color: var(--muted); font-size: 0.75rem; }
+.cargo { font-size: 0.82rem; }
+.skills { display: flex; flex-wrap: wrap; gap: 4px; }
+.skills small { color: var(--muted); font-size: 0.75rem; }
 
 .viewProfile {
   min-height: var(--dir-control);
