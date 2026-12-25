@@ -1,8 +1,13 @@
 import os
+import tempfile
+from pathlib import Path
+
+# Cada ejecución tiene su propia base: dos a la vez no se borran los datos.
+_CARPETA = tempfile.TemporaryDirectory(prefix="nt-pruebas-", ignore_cleanup_errors=True)
 
 # Debe ir ANTES de cualquier import de la app para que pydantic-settings
 # lea estos valores al instanciar Settings().
-os.environ["DATABASE_URL"] = "sqlite:///./tests/test.db"
+os.environ["DATABASE_URL"] = f"sqlite:///{(Path(_CARPETA.name) / 'test.db').as_posix()}"
 os.environ["SEED_ON_STARTUP"] = "false"
 os.environ["APP_ENV"] = "testing"
 
@@ -52,8 +57,7 @@ def setup_db():
     yield
     Base.metadata.drop_all(bind=engine)
     engine.dispose()  # libera el archivo antes de borrarlo (necesario en Windows)
-    import pathlib
-    pathlib.Path("./tests/test.db").unlink(missing_ok=True)
+    _CARPETA.cleanup()
 
 
 # ---------------------------------------------------------------------------
