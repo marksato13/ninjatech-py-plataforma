@@ -85,6 +85,32 @@ def _validar_referencias(
             raise HTTPException(status_code=404, detail="Revisor no encontrado")
 
 
+def _validar_enlaces(
+    db: Session,
+    review: SecurityReview,
+    finding_id: int | None = None,
+    responsable_id: int | None = None,
+    asignado_id: int | None = None,
+) -> None:
+    """El hallazgo debe ser de esta revisión y las personas, de su organización.
+
+    Un ticket se asigna solo al equipo, igual que en Tickets.
+    """
+    from app.db.models.user import User
+
+    if finding_id is not None:
+        hallazgo = db.get(ReviewFinding, finding_id)
+        if not hallazgo or hallazgo.review_id != review.id:
+            raise HTTPException(status_code=404, detail="Hallazgo no encontrado")
+    for user_id, solo_equipo in ((responsable_id, False), (asignado_id, True)):
+        if user_id is None:
+            continue
+        persona = db.get(User, user_id)
+        if (not persona or persona.organization_id != review.organization_id
+                or (solo_equipo and persona.role_code == RoleCode.CLIENT)):
+            raise HTTPException(status_code=404, detail="Usuario no encontrado")
+
+
 def _build_reviews_workbook(reviews: list) -> openpyxl.Workbook:
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.utils import get_column_letter
@@ -541,6 +567,11 @@ def add_finding(
                 "action_required": True,
             },
         )
+    _validar_enlaces(
+        db, review,
+        responsable_id=payload.recommendation_owner_user_id if has_recommendation else None,
+        asignado_id=payload.ticket_assigned_to if has_ticket else None,
+    )
     finding = ReviewFinding(
         review_id=review_id,
         severity=severity,
@@ -628,6 +659,7 @@ def add_recommendation(
     if (not review or review.organization_id != current_user.organization_id
             or not ve_cliente(db, current_user, review.client_id)):
         raise HTTPException(status_code=404, detail="Revisión no encontrada")
+    _validar_enlaces(db, review, finding_id=payload.finding_id, responsable_id=payload.owner_user_id)
     rec = ReviewRecommendation(
         review_id=review_id,
         finding_id=payload.finding_id,
@@ -652,6 +684,7 @@ def add_attachment(
     if (not review or review.organization_id != current_user.organization_id
             or not ve_cliente(db, current_user, review.client_id)):
         raise HTTPException(status_code=404, detail="Revisión no encontrada")
+    _validar_enlaces(db, review, finding_id=payload.finding_id)
     attachment = ReviewAttachment(
         review_id=review_id,
         finding_id=payload.finding_id,
