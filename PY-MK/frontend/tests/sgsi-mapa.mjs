@@ -27,6 +27,11 @@ for (const vista of guia.VISTAS) {
   test(`«${vista.titulo}»: la lista tiene todo lo que muestra el mapa`, async () => {
     const p = await montar("components/sgsi/lista.tsx", { api: {}, reales: ["components/sgsi", "lib/sgsi"], exportar: "StepList", props: { vista } });
     const html = sinEntidades(p.render());
+    // La leyenda del mapa también incluye capas sin pasos en este recorrido.
+    for (const capa of datos.ORDEN_CAPA) {
+      assert.ok(html.includes(guia.CAPAS[capa].titulo), "falta el nombre de " + capa);
+      assert.ok(html.includes(guia.CAPAS[capa].descripcion), "falta la descripción de " + capa);
+    }
     for (const nodo of vista.nodos) {
       for (const texto of [nodo.titulo, nodo.resumen, guia.CAPAS[nodo.capa].titulo, guia.CAPAS[nodo.capa].descripcion, ...nodo.detalle.split("\n\n"), nodo.norma, ...(nodo.entregables ?? [])]) {
         if (texto) assert.ok(html.includes(texto), `falta «${texto.slice(0, 60)}» de ${nodo.id}`);

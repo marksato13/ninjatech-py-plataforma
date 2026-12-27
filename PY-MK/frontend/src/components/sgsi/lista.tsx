@@ -1,6 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { CAPAS, type VistaGuia } from "@/lib/sgsi/guia-datos";
-import { relacionados } from "./datos";
+import { ORDEN_CAPA, relacionados } from "./datos";
 import { StepDetail } from "./detalle";
 import s from "./mapa-guia.module.css";
 
@@ -9,7 +9,8 @@ import s from "./mapa-guia.module.css";
  * la descripción de cada capa y las etiquetas de las flechas. Se maneja con teclado.
  */
 export function StepList({ vista, grande = false }: { vista: VistaGuia; grande?: boolean }) {
-  return (
+  const otrasCapas = ORDEN_CAPA.filter((capa) => !vista.nodos.some((nodo) => nodo.capa === capa));
+  const pasos = (
     <ol className={s.steps} role="list" aria-label={vista.titulo}>
       {vista.nodos.map((step) => {
         const links = relacionados(vista, step.id);
@@ -37,5 +38,20 @@ export function StepList({ vista, grande = false }: { vista: VistaGuia; grande?:
         );
       })}
     </ol>
+  );
+
+  if (!otrasCapas.length) return pasos;
+  return (
+    <>
+      {pasos}
+      <section className={s.detail} aria-label="Otras capas del mapa">
+        <h4>Otras capas del mapa</h4>
+        {otrasCapas.map((capa) => (
+          <p className={s.capaDescripcion} key={capa}>
+            <strong>{CAPAS[capa].titulo}</strong>: {CAPAS[capa].descripcion}
+          </p>
+        ))}
+      </section>
+    </>
   );
 }
