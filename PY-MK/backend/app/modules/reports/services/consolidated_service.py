@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.common.modulos_persona import exigir_fuentes_consolidado
 from app.common.nombre_archivo import nombre_archivo
 from app.core.time_utils import utcnow
+from app.modules.reports.services.hora_lima import ahora_en_lima, en_lima, generado_en_lima
 from app.db.models.client import Client
 from app.db.models.device import Device
 from app.db.models.enums import TicketStatus
@@ -69,14 +70,17 @@ def _build_consolidated_workbook(
     label_font  = Font(bold=True, name="Calibri", size=10, color=COLOR_ACCENT)
 
     def _header_row(ws, columns: list[tuple[str, int]]) -> None:
+        # Una hoja nueva dice max_row = 1 aunque esté vacía. La fila se calcula una vez,
+        # para que todos los títulos queden en la misma fila (antes bajaban en escalera).
+        fila = 1 if ws.max_row == 1 and ws["A1"].value is None else ws.max_row + 1
         for col_num, (name, width) in enumerate(columns, start=1):
-            c = ws.cell(row=ws.max_row + 1 if ws.max_row else 1, column=col_num, value=name)
+            c = ws.cell(row=fila, column=col_num, value=name)
             c.font = header_font
             c.fill = header_fill
             c.border = border
             c.alignment = Alignment(horizontal="center", vertical="center")
             ws.column_dimensions[get_column_letter(col_num)].width = width
-        ws.row_dimensions[ws.max_row].height = 22
+        ws.row_dimensions[fila].height = 22
 
     def _data_row(ws, values: list, wrap_cols: set[int] | None = None) -> None:
         row_num = ws.max_row + 1
@@ -137,7 +141,7 @@ def _build_consolidated_workbook(
     _kv("Tamaño",    client.size or "—")
     _kv("Estado",    str(client.commercial_status))
     _kv("Período",   period_label)
-    _kv("Generado",  utcnow().strftime("%Y-%m-%d %H:%M UTC"))
+    _kv("Generado",  generado_en_lima())
 
     # KPIs calculados
     total_rev   = len(reviews)
@@ -232,8 +236,8 @@ def _build_consolidated_workbook(
         ("Estado",        14),
         ("Días abierto",  12),
         ("Asignado a",    12),
-        ("Fecha apertura",20),
-        ("Fecha cierre",  20),
+        ("Apertura (hora de Lima)", 22),
+        ("Cierre (hora de Lima)",   22),
         ("Resolución",    45),
     ]
     _header_row(ws4, tkt_cols)
@@ -251,8 +255,8 @@ def _build_consolidated_workbook(
             str(t.status),
             days_open,
             t.assigned_to or "",
-            t.opened_at.strftime("%Y-%m-%d %H:%M") if t.opened_at else "",
-            t.closed_at.strftime("%Y-%m-%d %H:%M") if t.closed_at else "",
+            en_lima(t.opened_at).strftime("%Y-%m-%d %H:%M") if t.opened_at else "",
+            en_lima(t.closed_at).strftime("%Y-%m-%d %H:%M") if t.closed_at else "",
             t.resolution or "",
         ], wrap_cols={9})
 
@@ -262,12 +266,12 @@ def _build_consolidated_workbook(
     ws5 = wb.create_sheet("Inventario")
     inv_cols = [
         ("ID",          7),
-        ("Hostname",   22),
+        ("Nombre del equipo", 22),
         ("Tipo",       14),
-        ("Vendor",     14),
+        ("Fabricante", 14),
         ("IP",         16),
         ("S/N",        16),
-        ("Asset Tag",  14),
+        ("Código de activo", 14),
         ("Sede",       18),
         ("Consola",    22),
         ("Estado",     12),
@@ -346,7 +350,8 @@ def _datos(
 
 
 def _nombre(client: Client, extension: str) -> str:
-    return f"informe_consolidado_{nombre_archivo(client.company_name)}_{utcnow().strftime('%Y%m%d')}.{extension}"
+    # La fecha del nombre es la de Lima: a las 21:00 de Lima ya es el día siguiente en UTC.
+    return f"informe_consolidado_{nombre_archivo(client.company_name)}_{ahora_en_lima():%Y%m%d}.{extension}"
 
 
 def export_consolidated_xlsx(
