@@ -1,0 +1,84 @@
+.caja {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-strong);
+}
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bloque {
+  display: grid;
+  gap: 4px;
+}
+
+.horas {
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.texto {
+  margin: 0;
+}
+
+.insignia {
+  gap: 4px;
+  justify-self: start;
+}
+
+.campo {
+  display: grid;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.destinos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 0.85rem;
+}
+
+.destinos legend {
+  padding: 0;
+  margin-bottom: 6px;
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* `.entity-form input` estira todos los campos; un radio va a su tamaño. */
+.opcion input[type="radio"] {
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.enlace {
+  justify-self: start;
+}
+
+.espera {
+  margin: 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
