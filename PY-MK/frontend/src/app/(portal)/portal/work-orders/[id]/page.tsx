@@ -10,6 +10,7 @@ import { QK } from "@/lib/query-keys";
 import { ORDEN } from "@/components/ordenes/etiquetas";
 import { DatosDeOrden, Historial, Insignia } from "@/components/ordenes/piezas";
 import { WorkOrderProjects } from "@/components/ordenes/work-order-projects";
+import { ValorarOrden } from "@/components/ordenes/valoracion";
 import { mensajeError } from "@/components/ninja-dev/etiquetas";
 import s from "@/components/ordenes/ordenes.module.css";
 import { LoadingState } from "@/components/ui/query-state";
@@ -71,6 +72,10 @@ export default function OrdenPage() {
             <button className="button button-secondary button-sm" type="button" disabled={mover.isPending} onClick={observar}>Observar</button>
           </div>
         ) : null}
+        <ValorarOrden key={o.id} orden={o} onValorada={(rating) => {
+          notifySuccess("Gracias por tu valoración");
+          guardar({ ...o, rating });
+        }} />
       </article>
       <WorkOrderProjects orderId={o.id} clientId={o.client_id} portal />
       <Historial eventos={o.events} de={ORDEN} />

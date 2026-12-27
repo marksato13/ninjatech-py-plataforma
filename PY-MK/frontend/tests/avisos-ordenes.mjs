@@ -22,6 +22,7 @@ const fixtures = {
   "@/components/ninja-dev/etiquetas": { mensajeError: () => "Error" },
   "@/components/horas/anotar-horas": { AnotarHoras: ({ nombre }) => `Horas de ${nombre}` },
   "@/components/ordenes/work-order-projects": { WorkOrderProjects: ({ canEdit }) => canEdit ? "Editar vínculos" : "Proyectos vinculados" },
+  "@/components/ordenes/valoracion": { ValorarOrden: () => null, OpinionClientes: () => "Opinión de los clientes" },
   "@/components/ui/modal": { Modal: () => null },
   "@/lib/hooks/use-alerts-socket": { useAlertsSocket: () => "fallback" },
   "@/lib/query-keys": { QK: new Proxy({}, { get: (_, key) => (...args) => [key, ...args] }) },

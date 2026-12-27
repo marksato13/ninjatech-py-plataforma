@@ -93,6 +93,7 @@ function list(role, write = true, denied = "") {
     "@/components/dashboard/chip-linea": { AvisoModo: () => null },
     "@/components/ordenes/etiquetas": { ORDEN: {} },
     "@/components/ordenes/piezas": { Insignia: () => null },
+    "@/components/ordenes/valoracion": { ValorarOrden: () => null, OpinionClientes: () => "Opinión de los clientes" },
     "@/components/ninja-dev/etiquetas": {},
     "@/components/ordenes/ordenes.module.css": {},
     "@tanstack/react-query": { useQuery: ({ queryKey: [key] }) => ({

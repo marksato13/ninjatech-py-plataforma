@@ -55,6 +55,7 @@ function render(page, { id, query }) {
       DatosDeOrden: ({ o }) => `Datos de ${o.title}`,
     },
     "@/components/ordenes/work-order-projects": { WorkOrderProjects: () => null },
+    "@/components/ordenes/valoracion": { ValorarOrden: () => null, OpinionClientes: () => "Opinión de los clientes" },
     "@/components/ordenes/ordenes.module.css": {},
     "@/components/ui/query-state": {
       LoadingState: ({ children }) => h("p", { role: "status" }, children),
