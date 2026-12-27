@@ -118,3 +118,16 @@
   .dosColumnas { grid-template-columns: 1fr; }
   .panelGrid { grid-template-columns: 1fr; }
 }
+
+/* Filtros de las barras con su etiqueta visible encima. */
+.filtro {
+  display: grid;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  min-width: 0;
+}
+
+.preformateado { white-space: pre-wrap; }
+.sinMargen { margin: 0; }
+.conIcono { gap: 6px; }
