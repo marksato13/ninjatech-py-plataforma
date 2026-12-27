@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { montar } from "./soporte/pantalla.mjs";
 
-const reales = ["components/ninja-dev/etiquetas", "components/portal/etiquetas", "components/portal/conversacion-ticket"];
+const reales = ["components/ninja-dev/etiquetas", "components/portal/etiquetas", "components/portal/conversacion-ticket", "components/portal/filtro-lista"];
+const navegacion = { useSearchParams: () => new URLSearchParams(""), usePathname: () => "/portal/tickets", useRouter: () => ({ replace() {} }) };
 const base = {
   id: 7, client_id: 1, title: "No hay internet", description: "Desde el lunes", kind: "incidencia",
   priority: "medium", status: "pending", opened_at: "2026-12-26T14:00:00", resolution: null, system_id: null,
@@ -22,6 +23,7 @@ const corte = () => new TypeError("Sin conexión");
 async function abrir({ detalle = { ...base, events: eventos }, envio, relectura } = {}) {
   const t = await montar("app/(portal)/portal/tickets/page.tsx", {
     reales,
+    fixtures: { "next/navigation": navegacion },
     api: {
       getClientSystems: { systems: [] },
       getSupportTickets: [base],
