@@ -120,14 +120,22 @@ export function ReviewFindings({ review, tickets, ticketsError, canEdit, request
       {requested && !destination && <p role="alert">El hallazgo solicitado ya no está disponible.</p>}
       {canEdit && (
         <div className="campos-linea">
-          <select aria-label="Severidad" value={draft.severity} onChange={(e) => setDraft((f) => ({ ...f, severity: e.target.value }))} className="!min-w-[110px]">
-            {["critical","high","medium","low","info"].map((s) => <option key={s} value={s}>{getSeverityLabel(s)}</option>)}
-          </select>
-          <input value={draft.title} onChange={(e) => setDraft((f) => ({ ...f, title: e.target.value }))} placeholder="Título del hallazgo" aria-label="Título del hallazgo" className="!min-w-0 !flex-[1_1_200px]" />
-          <input value={draft.evidence_url} onChange={(e) => setDraft((f) => ({ ...f, evidence_url: e.target.value }))} placeholder="URL evidencia (opcional)" aria-label="URL de la evidencia" className="!min-w-0 !flex-[1_1_160px]" />
+          <label className="form-field !min-w-[110px]">Severidad
+            <select value={draft.severity} onChange={(e) => setDraft((f) => ({ ...f, severity: e.target.value }))}>
+              {["critical","high","medium","low","info"].map((s) => <option key={s} value={s}>{getSeverityLabel(s)}</option>)}
+            </select>
+          </label>
+          <label className="form-field !min-w-0 !flex-[1_1_200px]">Título del hallazgo
+            <input value={draft.title} onChange={(e) => setDraft((f) => ({ ...f, title: e.target.value }))} />
+          </label>
+          <label className="form-field !min-w-0 !flex-[1_1_160px]">Dirección de la evidencia (opcional)
+            <input value={draft.evidence_url} placeholder="https://…" onChange={(e) => setDraft((f) => ({ ...f, evidence_url: e.target.value }))} />
+          </label>
           {needsFollowUp && (
             <>
-              <input value={draft.recommendation} onChange={(e) => setDraft((f) => ({ ...f, recommendation: e.target.value }))} placeholder="Recomendación para corregirlo" aria-label="Recomendación para corregirlo" aria-describedby="hallazgo-seguimiento" className="!min-w-0 !flex-[1_1_240px]" />
+              <label className="form-field !min-w-0 !flex-[1_1_240px]">Recomendación para corregirlo
+                <input value={draft.recommendation} aria-describedby="hallazgo-seguimiento" aria-invalid={lacksFollowUp && Boolean(draft.title)} onChange={(e) => setDraft((f) => ({ ...f, recommendation: e.target.value }))} />
+              </label>
               <label className="checkbox-row">
                 <input type="checkbox" checked={draft.create_ticket} onChange={(e) => setDraft((f) => ({ ...f, create_ticket: e.target.checked }))} />
                 Crear ticket
@@ -137,7 +145,11 @@ export function ReviewFindings({ review, tickets, ticketsError, canEdit, request
           <button className="button button-primary button-sm" type="button" onClick={add} disabled={adding || !draft.title || lacksFollowUp}>
             <Plus size={14} /> Agregar
           </button>
-          {needsFollowUp && <p id="hallazgo-seguimiento" className="form-hint !basis-full">Un hallazgo crítico o alto necesita una recomendación, un ticket o ambos.</p>}
+          {needsFollowUp && (
+            <p id="hallazgo-seguimiento" className={`${lacksFollowUp && draft.title ? "form-error" : "form-hint"} !basis-full`}>
+              Un hallazgo crítico o alto necesita una recomendación, un ticket o ambos.
+            </p>
+          )}
         </div>
       )}
 
