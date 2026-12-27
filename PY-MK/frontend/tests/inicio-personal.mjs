@@ -83,6 +83,8 @@ function render(role, { path = role === "partner" ? "projects" : "home", visible
     "@/components/dashboard/inicio/goal": { Goal: ({ metric, label, direction, value }) =>
       React.createElement("output", { "aria-label": label }, `${metric}/${direction}/${value ?? "sin dato"}`) },
     "@/components/portal/proyecto-resumen": { ProyectoResumen: ({ proyecto }) => proyecto.name },
+    "@/components/portal/filtro-lista": { coincide: () => true, FiltroLista: () => null, SinResultados: () => null,
+      useFiltroUrl: () => ({ q: "", estado: "", hay: false, cambiar() {}, limpiar() {} }) },
     "@/components/portal/etiquetas": { hace: () => "ayer", fecha: () => "lunes",
       fechaHora: iso => `hora ${iso}`, diaSinHora: dia => `día ${dia}` },
     "@/components/portal/portal.module.css": {}, "./personal.module.css": {},
