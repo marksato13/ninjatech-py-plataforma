@@ -2,7 +2,7 @@
 
 <!-- Generado por PY-MK/backend/scripts/matriz_de_acceso.py. No editar a mano. -->
 
-**494 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
+**495 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
 
 ## Cómo leerla
 
@@ -687,6 +687,7 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | PUT | `/api/v1/project-types/{type_id}` | ✅ | ✅ | — | — | — |
 | GET | `/api/v1/project-types/{type_id}/usage` | ✅ | ✅ | — | — | — |
 | GET | `/api/v1/projects/` | ✅ | ✅ | ✅ | ✅ | — |
+| GET | `/api/v1/search` | ✅ | ✅ | ✅ | ✅ | — |
 | GET | `/api/v1/services/` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | GET | `/api/v1/users/` | ✅ | ✅ | — | — | — |
 | GET | `/health` | 🌐 | 🌐 | 🌐 | 🌐 | 🌐 |

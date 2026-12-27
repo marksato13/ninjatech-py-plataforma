@@ -11,6 +11,7 @@ import { AppHeader } from "./app-header";
 import { UserMenu } from "./user-menu";
 import { NotificationCenter } from "./alerts-widget";
 import { SelectorModo } from "./selector-modo";
+import { Buscador } from "./buscador";
 
 type TopbarProps = {
   user: { name: string; role: string; email: string; avatar_url?: string | null } | null;
@@ -98,6 +99,7 @@ export function Topbar({ user, expanded, onMenuClick }: TopbarProps) {
       onToggle={onMenuClick}
       actions={
         <>
+          <Buscador />
           {showMode && <SelectorModo />}
           {admin && allowed("/dashboard/reports") && (
             <Link className="button button-ghost topbar-reportes" href="/dashboard/reports">
