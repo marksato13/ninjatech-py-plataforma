@@ -23,7 +23,7 @@ export const ROLES_REVISOR = [
 ];
 
 const EVENTOS: Record<string, string> = {
-  candidate_notification: "Aviso al postulante", status_change: "Cambio de estado", assignment: "Asignación",
+  candidate_notification: "Aviso al postulante", status_change: "Cambio de estado", assignment: "Asignación", unassignment: "Retirada de revisor",
   review: "Revisión", note: "Nota", attachment: "Adjunto",
 };
 
@@ -57,6 +57,8 @@ export function detalleEvento(evento: ApplicationEventItem) {
       return `De ${textoEstado(datos.from)} a ${textoEstado(datos.to)}${por}`;
     case "assignment":
       return `${evento.reviewer_name || "Revisor"} (${textoRol(datos.role)})${por}`;
+    case "unassignment":
+      return `${evento.reviewer_name || "Revisor"} deja de revisar (${textoRol(datos.role).toLowerCase()})${por}`;
     case "review":
       return `${datos.score ?? "?"}/5, ${textoRecomendacion(datos.recommendation)}${por}`;
     case "note":

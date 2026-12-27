@@ -82,3 +82,18 @@ test("un evento con datos ilegibles no rompe el historial", () => {
   assert.equal(detalleEvento({ event_type: "note", payload_json: "{" }), "Nota interna");
   assert.equal(detalleEvento({ event_type: "status_change", payload_json: '{"from":"new","to":"offer"}' }), "De Nuevo a Oferta");
 });
+
+test("D-26: gestión puede quitar a cada revisor; el colaborador no ve la acción", () => {
+  const gestion = preparar({ role: "admin" }).html();
+  assert.match(gestion, /<span>Acciones<\/span>/);
+  assert.match(gestion, /aria-label="Quitar a Revisa Dos como revisor"[^>]*>Quitar<\/button>/);
+  const colaborador = preparar().html();
+  assert.doesNotMatch(colaborador, /Quitar a|<span>Acciones<\/span>/);
+});
+
+test("D-26: la retirada de un revisor se lee en el historial", () => {
+  const { detalleEvento, textoEvento } = preparar().pieza("textos");
+  assert.equal(textoEvento("unassignment"), "Retirada de revisor");
+  assert.equal(detalleEvento({ event_type: "unassignment", payload_json: '{"role":"interviewer"}',
+    actor_name: "Jefa Uno", reviewer_name: "Revisa Dos" }), "Revisa Dos deja de revisar (entrevistador) por Jefa Uno");
+});
