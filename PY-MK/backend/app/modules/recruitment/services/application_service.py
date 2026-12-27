@@ -377,6 +377,37 @@ def assign_application_reviewer(
     return ApplicationAssignmentRead.model_validate(assignment)
 
 
+def remove_application_reviewer(
+    db: Session,
+    current_user: CurrentUser,
+    application_id: int,
+    reviewer_user_id: int,
+) -> list[ApplicationAssignmentRead]:
+    """D-26: quitar no es borrar. Se retira el acceso; sus notas, evaluaciones y el historial se conservan.
+
+    Mismas reglas que asignar: solo gestión y solo en una postulación que ve (organización y línea).
+    """
+    application = _get_application(db, application_id, current_user, lock=True)
+    assignment = db.scalar(
+        select(ApplicationAssignment).where(
+            ApplicationAssignment.application_id == application.id,
+            ApplicationAssignment.reviewer_user_id == reviewer_user_id,
+        )
+    )
+    if assignment is None:
+        raise HTTPException(status_code=404, detail="Esa persona no es revisora de esta postulación")
+    rol = assignment.role
+    _record_application_event(db, application.id, "unassignment", {
+        "actor_id": current_user.id, "reviewer_user_id": reviewer_user_id, "role": rol,
+    })
+    db.delete(assignment)
+    db.flush()
+    _record_audit_log(db, current_user, "application_assignment_removed", application.id, {
+        "reviewer_user_id": reviewer_user_id, "role": rol,
+    })
+    return list_application_assignments(db, current_user, application.id)
+
+
 def list_application_assignments(
     db: Session,
     current_user: CurrentUser,

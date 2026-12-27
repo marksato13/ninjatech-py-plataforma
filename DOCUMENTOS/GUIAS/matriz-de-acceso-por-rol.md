@@ -2,7 +2,7 @@
 
 <!-- Generado por PY-MK/backend/scripts/matriz_de_acceso.py. No editar a mano. -->
 
-**493 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
+**494 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
 
 ## Cómo leerla
 
@@ -58,6 +58,7 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | PATCH | `/api/v1/job-applications/{application_id}` | ✅ | ✅ | ✅ | — | — |
 | POST | `/api/v1/job-applications/{application_id}/assign` | ✅ | ✅ | — | — | — |
 | GET | `/api/v1/job-applications/{application_id}/assignments` | ✅ | ✅ | ✅ | — | — |
+| DELETE | `/api/v1/job-applications/{application_id}/assignments/{reviewer_user_id}` | ✅ | ✅ | — | — | — |
 | GET | `/api/v1/job-applications/{application_id}/attachments` | ✅ | ✅ | ✅ | — | — |
 | POST | `/api/v1/job-applications/{application_id}/attachments` | ✅ | ✅ | ✅ | — | — |
 | POST | `/api/v1/job-applications/{application_id}/attachments/upload` | ✅ | ✅ | ✅ | — | — |
