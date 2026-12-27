@@ -136,6 +136,21 @@ def list_application_assignments(
     return service.list_application_assignments(db, current_user, application_id)
 
 
+@router.delete(
+    "/{application_id}/assignments/{reviewer_user_id}", response_model=list[ApplicationAssignmentRead]
+)
+def remove_application_reviewer(
+    application_id: int,
+    reviewer_user_id: int,
+    current_user: CurrentUser = Depends(
+        require_roles(RoleCode.SUPER_ADMIN.value, RoleCode.ADMIN.value)
+    ),
+    db: Session = Depends(get_db),
+) -> list[ApplicationAssignmentRead]:
+    """D-26: retira el acceso del revisor. Sus notas y evaluaciones se quedan. Devuelve los que siguen."""
+    return service.remove_application_reviewer(db, current_user, application_id, reviewer_user_id)
+
+
 @router.post(
     "/{application_id}/reviews",
     response_model=ApplicationReviewRead,

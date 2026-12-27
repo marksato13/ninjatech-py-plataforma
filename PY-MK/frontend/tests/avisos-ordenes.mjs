@@ -20,6 +20,7 @@ const fixtures = {
   "@/components/ordenes/piezas": { Insignia: () => null, DatosDeOrden: () => "Datos de la orden", Historial: () => null },
   "@/components/ordenes/ordenes.module.css": {},
   "@/components/ninja-dev/etiquetas": { mensajeError: () => "Error" },
+  "@/components/horas/anotar-horas": { AnotarHoras: ({ nombre }) => `Horas de ${nombre}` },
   "@/components/ordenes/work-order-projects": { WorkOrderProjects: ({ canEdit }) => canEdit ? "Editar vínculos" : "Proyectos vinculados" },
   "@/components/ui/modal": { Modal: () => null },
   "@/lib/hooks/use-alerts-socket": { useAlertsSocket: () => "fallback" },

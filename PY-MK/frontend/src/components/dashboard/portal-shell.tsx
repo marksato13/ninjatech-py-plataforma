@@ -1,16 +1,19 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { FileText, MessageCircleQuestion, Package, Server } from "lucide-react";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { Package, Server } from "lucide-react";
 import Link from "next/link";
 
 import { Goal } from "@/components/dashboard/inicio/goal";
 import { Breakdown, PersonalChart, QueryNotice } from "@/components/dashboard/inicio/personal-chart";
+import { armarPendientes, PendientesCliente } from "@/components/dashboard/inicio/pendientes-cliente";
 import { PortalAccess } from "@/components/dashboard/inicio/personal-portal";
 import { ProyectoResumen } from "@/components/portal/proyecto-resumen";
-import { fecha, hace } from "@/components/portal/etiquetas";
 import s from "@/components/portal/portal.module.css";
-import { getDevices, getProjectDocs, getProjects, getSupportTickets, type AuthUser } from "@/lib/api";
+import {
+  getAcceptanceCases, getDevices, getProjectDocs, getProjects, getQuotes, getSupportTickets, getWorkOrders, getWorkWindows,
+  type AuthUser,
+} from "@/lib/api";
 import { QK } from "@/lib/query-keys";
 
 const CLOSED = new Set(["closed", "resolved", "completed", "cancelled", "canceled"]);
@@ -19,6 +22,8 @@ const TICKETS = "/portal/tickets";
 const DOCUMENTS = "/portal/documents";
 const INVENTORY = "/portal/inventory";
 const SERVICES = "/portal/services";
+const WORK = "/portal/work-orders";
+const WINDOWS = "/portal/work-windows";
 
 function saludo(): string {
   const h = Number(new Date().toLocaleString("en-US", { hour: "numeric", hour12: false, timeZone: "America/Lima" }));
@@ -45,6 +50,8 @@ function ClientSummary({ user, visible }: { user: AuthUser; visible: string[] })
   const showDocs = visible.includes(DOCUMENTS);
   const showInventory = visible.includes(INVENTORY);
   const showServices = visible.includes(SERVICES);
+  const showWork = visible.includes(WORK);
+  const showWindows = visible.includes(WINDOWS);
   const projects = useQuery({
     queryKey: [...QK.projects(), "client", user.id],
     queryFn: getProjects,
@@ -60,6 +67,21 @@ function ClientSummary({ user, visible }: { user: AuthUser; visible: string[] })
     queryFn: () => getProjectDocs({ visibility: "client", status: "active" }),
     enabled: showDocs, gcTime: 0, retry: false,
   });
+  const quotes = useQuery({
+    queryKey: [...QK.quotes(), "client", user.id],
+    queryFn: getQuotes,
+    enabled: showWork, gcTime: 0, retry: false,
+  });
+  const orders = useQuery({
+    queryKey: [...QK.workOrders(), "client", user.id],
+    queryFn: getWorkOrders,
+    enabled: showWork, gcTime: 0, retry: false,
+  });
+  const windows = useQuery({
+    queryKey: [...QK.workWindowsAll(), "client", user.id],
+    queryFn: () => getWorkWindows({ window_status: "requested" }),
+    enabled: showWindows, gcTime: 0, retry: false,
+  });
   const devices = useQuery({
     queryKey: [...QK.devices(), "client", user.id],
     queryFn: () => getDevices({}),
@@ -70,6 +92,14 @@ function ClientSummary({ user, visible }: { user: AuthUser; visible: string[] })
   const visibleProjects = showProjects && projects.isSuccess ? projects.data : undefined;
   const active = visibleProjects?.filter(project => !CLOSED.has(project.status.toLowerCase()));
   const names = new Map(visibleProjects?.map(project => [project.id, project.name]));
+  // Las pruebas de aceptación son de cada proyecto en curso: una consulta por proyecto.
+  const acceptance = useQueries({
+    queries: (active ?? []).map(project => ({
+      queryKey: [...QK.acceptance(project.id), "client", user.id],
+      queryFn: () => getAcceptanceCases(project.id),
+      gcTime: 0, retry: false,
+    })),
+  });
   const open = showTickets && tickets.isSuccess
     ? tickets.data.filter(ticket => !CLOSED.has(ticket.status)) : undefined;
   const waiting = open?.filter(ticket => ticket.status === "pending");
@@ -77,10 +107,32 @@ function ClientSummary({ user, visible }: { user: AuthUser; visible: string[] })
     ? documents.data.filter(doc => doc.enabled && !doc.expired && doc.visibility === "client" && doc.status === "active")
     : undefined;
   const toReview = currentDocs?.filter(doc => !doc.client_decision);
-  const hasPending = Boolean(waiting?.length || toReview?.length);
-  const allRead = (!showTickets || tickets.isSuccess) && (!showDocs || documents.isSuccess);
+
+  const read = <T,>(show: boolean, query: { isSuccess: boolean; data?: T }) => (show && query.isSuccess ? query.data : undefined);
+  const items = armarPendientes({
+    cotizaciones: read(showWork, quotes),
+    ordenes: read(showWork, orders),
+    ventanas: read(showWindows, windows),
+    pruebas: active?.flatMap((project, i) => {
+      const vista = acceptance[i]?.isSuccess ? acceptance[i].data : undefined;
+      return vista ? [{ proyecto: project, vista }] : [];
+    }),
+    documentos: currentDocs,
+    tickets: waiting,
+    nombres: names,
+  });
+  const sources = [
+    { show: showWork, nombre: "las cotizaciones", query: quotes },
+    { show: showWork, nombre: "las órdenes de trabajo", query: orders },
+    { show: showWindows, nombre: "las ventanas de trabajo", query: windows },
+    { show: showDocs, nombre: "los entregables", query: documents },
+    { show: showTickets, nombre: "los tickets", query: tickets },
+    { show: showProjects, nombre: "los proyectos", query: projects },
+    ...(active ?? []).map((project, i) => ({ show: true, nombre: `las pruebas de ${project.name}`, query: acceptance[i] })),
+  ].filter(source => source.show && source.query && !source.query.isSuccess);
+  const hasPendingSources = showWork || showWindows || showDocs || showTickets || showProjects;
   const hasChart = showProjects || showTickets || showDocs;
-  const hasAside = showTickets || showDocs || showInventory || showServices;
+  const hasAside = showInventory || showServices;
 
   return (
     <section className="page-stack">
@@ -88,6 +140,19 @@ function ClientSummary({ user, visible }: { user: AuthUser; visible: string[] })
         <h2 className="[overflow-wrap:anywhere]">{saludo()}{name ? `, ${name}` : ""}</h2>
         <p>{hoy()}</p>
       </header>
+      {hasPendingSources && <PendientesCliente items={items} completo={sources.length === 0}
+        fallos={sources.map(({ nombre, query }) => ({ nombre, query }))} />}
+
+      {active && active.length > 0 && (
+        <section className={s.bloque} aria-labelledby="tus-proyectos">
+          <div className={s.bloqueTitulo}>
+            <h3 id="tus-proyectos">Avance de tus proyectos</h3>
+            <Link href={PROJECTS}>Ver todos</Link>
+          </div>
+          {active.map(project => <ProyectoResumen key={project.id} proyecto={project} />)}
+        </section>
+      )}
+
       {hasChart && (
         <PersonalChart title="Resumen de tu cuenta">
           {showProjects && (visibleProjects && active ? (
@@ -112,75 +177,26 @@ function ClientSummary({ user, visible }: { user: AuthUser; visible: string[] })
         </PersonalChart>
       )}
       {showDocs && <Goal metric="client" label="Entregables por revisar" direction="max" value={toReview?.length} />}
-      {!hasChart && !hasAside && <p className={s.alDia}>No hay secciones disponibles para resumir.</p>}
+      {!hasChart && !hasAside && !hasPendingSources && <p className={s.alDia}>No hay secciones disponibles para resumir.</p>}
 
-      <div className={active?.length && hasAside ? s.columnas : s.bloque}>
-        {active && active.length > 0 && (
-          <section className={s.bloque} aria-labelledby="tus-proyectos">
-            <div className={s.bloqueTitulo}>
-              <h3 id="tus-proyectos">Tus proyectos</h3>
-              <Link href={PROJECTS}>Ver todos</Link>
-            </div>
-            {active.map(project => <ProyectoResumen key={project.id} proyecto={project} />)}
-          </section>
-        )}
-
-        {hasAside && <div className={s.bloque}>
-          {(showDocs || showTickets) && (hasPending || allRead) && (
-            <section className={s.bloque} aria-labelledby="pendiente">
-              <div className={s.bloqueTitulo}>
-                <h3 id="pendiente">Pendiente de tu lado</h3>
-              </div>
-              {!hasPending ? <p className={s.alDia}>No tienes respuestas pendientes.</p> : (
-                <ul className={s.pendientes}>
-                  {waiting?.map(ticket => (
-                    <li key={`ticket-${ticket.id}`}>
-                      <Link className={s.pendiente} href={TICKETS}>
-                        <MessageCircleQuestion size={18} aria-hidden="true" className="shrink-0 text-[var(--warning)]" />
-                        <span className="min-w-0 [overflow-wrap:anywhere]">
-                          Responder el ticket #{ticket.id} · {ticket.title}
-                          <small>Esperando tu respuesta, {hace(ticket.updated_at)}</small>
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                  {toReview?.map(doc => {
-                    const updatedOn = doc.updated_at || doc.created_at;
-                    const metadata = [names.get(doc.project_id), updatedOn && fecha(updatedOn)].filter(Boolean).join(" · ");
-                    return (
-                      <li key={`document-${doc.id}`}>
-                        <Link className={s.pendiente} href={DOCUMENTS}>
-                          <FileText size={18} aria-hidden="true" className="shrink-0 text-[var(--warning)]" />
-                          <span className="min-w-0 [overflow-wrap:anywhere]">
-                            Revisar {doc.title}
-                            {metadata && <small>{metadata}</small>}
-                          </span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
-          )}
+      {hasAside && (
+        <div className={s.bloque}>
           {showInventory && <QueryNotice name="el inventario" query={devices} />}
-          {(showInventory || showServices) && (
-            <div className={s.accesos}>
-              {showInventory && (
-                <Link className={s.acceso} href={INVENTORY}>
-                  <Server size={16} aria-hidden="true" /> Equipos activos
-                  {devices.isSuccess && <strong>{devices.data.filter(device => device.status === "active").length}</strong>}
-                </Link>
-              )}
-              {showServices && (
-                <Link className={s.acceso} href={SERVICES}>
-                  <Package size={16} aria-hidden="true" /> Solicitar un servicio
-                </Link>
-              )}
-            </div>
-          )}
-        </div>}
-      </div>
+          <div className={s.accesos}>
+            {showInventory && (
+              <Link className={s.acceso} href={INVENTORY}>
+                <Server size={16} aria-hidden="true" /> Equipos activos
+                {devices.isSuccess && <strong>{devices.data.filter(device => device.status === "active").length}</strong>}
+              </Link>
+            )}
+            {showServices && (
+              <Link className={s.acceso} href={SERVICES}>
+                <Package size={16} aria-hidden="true" /> Solicitar un servicio
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

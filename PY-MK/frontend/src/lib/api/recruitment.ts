@@ -39,6 +39,8 @@ export async function uploadJobApplicationAttachment(id: number, file: File): Pr
   return request<ApplicationAttachmentItem>(`/job-applications/${id}/attachments/upload`, { method: "POST", body });
 }
 export async function getJobApplicationTimeline(id: number): Promise<ApplicationEventItem[]> { return request<ApplicationEventItem[]>(`/job-applications/${id}/timeline`); }
+/** D-26: retira el acceso del revisor; sus notas y evaluaciones se conservan. Devuelve los que siguen. */
+export async function removeJobApplicationReviewer(id: number, reviewerUserId: number): Promise<ApplicationAssignmentItem[]> { return request<ApplicationAssignmentItem[]>(`/job-applications/${id}/assignments/${reviewerUserId}`, { method: "DELETE" }); }
 export async function getJobApplicationAssignments(id: number): Promise<ApplicationAssignmentItem[]> { return request<ApplicationAssignmentItem[]>(`/job-applications/${id}/assignments`); }
 export async function getJobApplicationReviews(id: number): Promise<ApplicationReviewItem[]> { return request<ApplicationReviewItem[]>(`/job-applications/${id}/reviews`); }
 export async function getJobApplicationNotes(id: number): Promise<ApplicationNoteItem[]> { return request<ApplicationNoteItem[]>(`/job-applications/${id}/notes`); }

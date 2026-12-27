@@ -17,7 +17,13 @@ const api = {
 const corte = () => new TypeError("Sin conexión");
 
 const sistemas = (fallan) => montar("app/(portal)/portal/sistemas/page.tsx", { api, reales, fallan });
-const tickets = (fallan) => montar("app/(portal)/portal/tickets/page.tsx", { api, reales, fallan });
+const navegacion = (q = "") => ({
+  useSearchParams: () => new URLSearchParams(q), usePathname: () => "/portal/tickets", useRouter: () => ({ replace() {} }),
+});
+const tickets = (fallan, { datos = {}, q = "" } = {}) => montar("app/(portal)/portal/tickets/page.tsx", {
+  api: { ...api, ...datos }, reales: [...reales, "components/portal/filtro-lista"], fallan,
+  fixtures: { "next/navigation": navegacion(q) },
+});
 
 test("Mis sistemas: si fallan las versiones, los sistemas siguen y se reintenta solo eso", async () => {
   const s = await sistemas({ getDeployments: corte() });
@@ -96,4 +102,34 @@ test("Tickets: mientras cargan los sistemas no dice que no hay ninguno", async (
   const html = await t.press("Pedir un cambio");
   assert.match(html, /Cargando tus sistemas/);
   assert.doesNotMatch(html, /Aún no tienes sistemas/);
+});
+
+// D-28: buscar y filtrar tickets, guardado en la dirección.
+const lista = [
+  { id: 11, title: "La impresora no imprime", status: "open", priority: "medium", kind: "incidencia" },
+  { id: 12, title: "Correo lento", status: "pending", priority: "low", kind: "incidencia" },
+  { id: 13, title: "Impresora de recepción", status: "closed", priority: "low", kind: "incidencia" },
+];
+
+test("Tickets: por defecto los abiertos; la dirección elige estado y búsqueda", async () => {
+  const abiertos = (await tickets({}, { datos: { getSupportTickets: lista } })).render();
+  assert.match(abiertos, /La impresora no imprime/);
+  assert.match(abiertos, /Correo lento/);
+  assert.doesNotMatch(abiertos, /Impresora de recepción/);
+  assert.match(abiertos, /2 tickets/);
+  const buscado = (await tickets({}, { datos: { getSupportTickets: lista }, q: "estado=todos&q=impresora" })).render();
+  assert.match(buscado, /La impresora no imprime/);
+  assert.match(buscado, /Impresora de recepción/);
+  assert.doesNotMatch(buscado, /Correo lento/);
+  assert.match(buscado, /Quitar filtros/);
+  const porNumero = (await tickets({}, { datos: { getSupportTickets: lista }, q: "estado=cerrados&q=%2313" })).render();
+  assert.match(porNumero, /1 ticket</);
+});
+
+test("Tickets: sin resultados ofrece quitar los filtros; sin tickets lo dice sin culpar a los filtros", async () => {
+  const nada = (await tickets({}, { datos: { getSupportTickets: lista }, q: "q=zzz" })).render();
+  assert.match(nada, /Sin resultados con estos filtros/);
+  const vacio = (await tickets({}, { q: "q=zzz" })).render();
+  assert.match(vacio, /Todavía no tienes tickets/);
+  assert.doesNotMatch(vacio, /Sin resultados/);
 });

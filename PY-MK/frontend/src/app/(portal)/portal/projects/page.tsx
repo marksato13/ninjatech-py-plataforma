@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { getProjects } from "@/lib/api";
@@ -10,6 +11,7 @@ import { Goal } from "@/components/dashboard/inicio/goal";
 import { Breakdown, PersonalChart, QueryNotice } from "@/components/dashboard/inicio/personal-chart";
 import { PortalAccess } from "@/components/dashboard/inicio/personal-portal";
 import { ProyectoResumen } from "@/components/portal/proyecto-resumen";
+import { coincide, FiltroLista, SinResultados, useFiltroUrl, type OpcionEstado } from "@/components/portal/filtro-lista";
 import s from "@/components/portal/portal.module.css";
 
 const CERRADOS = new Set(["closed", "completed", "cancelled", "canceled"]);
@@ -19,7 +21,9 @@ export default function PortalProjectsPage() {
     <PortalAccess path="/portal/projects">
       {(user, visible) => user.role === "partner"
         ? <AllianceProjects viewerId={user.id} />
-        : <ClientProjects viewerId={user.id} services={visible.includes("/portal/services")} />}
+        : <Suspense fallback={<p role="status">Cargando proyectos…</p>}>
+          <ClientProjects viewerId={user.id} services={visible.includes("/portal/services")} />
+        </Suspense>}
     </PortalAccess>
   );
 }
@@ -70,7 +74,13 @@ function AllianceProjects({ viewerId }: { viewerId: number }) {
   );
 }
 
+// D-28: el mismo modelo de filtro que Tickets y Trabajos.
+const ESTADOS: OpcionEstado[] = [
+  { valor: "", texto: "Todos" }, { valor: "en-curso", texto: "En curso" }, { valor: "terminados", texto: "Terminados" },
+];
+
 function ClientProjects({ viewerId, services }: { viewerId: number; services: boolean }) {
+  const filtro = useFiltroUrl();
   const projects = useQuery({
     queryKey: [...QK.projects(), "client", viewerId],
     queryFn: getProjects,
@@ -79,8 +89,9 @@ function ClientProjects({ viewerId, services }: { viewerId: number; services: bo
   });
   if (!projects.isSuccess) return <QueryNotice name="el listado de proyectos" query={projects} />;
   const items = projects.data;
-  const enCurso = items.filter((p) => !CERRADOS.has(p.status.toLowerCase()));
-  const cerrados = items.filter((p) => CERRADOS.has(p.status.toLowerCase()));
+  const visibles = items.filter((p) => coincide([p.name, p.description], filtro.q));
+  const enCurso = filtro.estado === "terminados" ? [] : visibles.filter((p) => !CERRADOS.has(p.status.toLowerCase()));
+  const cerrados = filtro.estado === "en-curso" ? [] : visibles.filter((p) => CERRADOS.has(p.status.toLowerCase()));
 
   return (
     <section className="page-stack">
@@ -99,6 +110,9 @@ function ClientProjects({ viewerId, services }: { viewerId: number; services: bo
         </div>
       ) : (
         <>
+          <FiltroLista filtro={filtro} opciones={ESTADOS} buscarEn="Buscar proyectos por nombre o descripción"
+            total={enCurso.length + cerrados.length} nombre={["proyecto", "proyectos"]} />
+          {enCurso.length + cerrados.length === 0 && <SinResultados onLimpiar={filtro.limpiar} />}
           {enCurso.length > 0 ? (
             <section className={s.bloque} aria-labelledby="en-curso">
               <div className={s.bloqueTitulo}>

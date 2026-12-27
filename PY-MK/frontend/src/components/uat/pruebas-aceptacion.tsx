@@ -200,7 +200,7 @@ export function PruebasAceptacion({ projectId, modo }: { projectId: number; modo
   const valido = soloRequisitos || casoValido(form);
 
   return (
-    <article className={`panel ${s.panel} ${modo === "equipo" ? s.panelEquipo : ""}`}>
+    <article id="pruebas-aceptacion" className={`panel ${s.panel} ${modo === "equipo" ? s.panelEquipo : ""}`}>
       <div className={`panel-head ${s.cabecera}`}>
         <div className={s.titular}>
           <p className="eyebrow m-0">Pruebas de aceptación</p>

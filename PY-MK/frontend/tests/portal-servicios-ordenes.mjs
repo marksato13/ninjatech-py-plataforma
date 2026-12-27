@@ -71,9 +71,12 @@ test("Servicios: cerrar y reabrir el mismo servicio conserva lo escrito", async 
   assert.match(html, /Tres sedes y una VPN<\/textarea>/);
 });
 
-const trabajos = (fallan) => montar("app/(portal)/portal/work-orders/page.tsx", {
-  api: { getWorkRequests: [], getQuotes: [], getWorkOrders: [] }, fallan,
-  fixtures: { "@/components/ninja-dev/etiquetas": { fechaCorta: (d) => d, mensajeError: (e) => e?.message } },
+const navegacion = (q = "") => ({
+  useSearchParams: () => new URLSearchParams(q), usePathname: () => "/portal/work-orders", useRouter: () => ({ replace() {} }),
+});
+const trabajos = (fallan, { api = {}, q = "" } = {}) => montar("app/(portal)/portal/work-orders/page.tsx", {
+  api: { getWorkRequests: [], getQuotes: [], getWorkOrders: [], ...api }, fallan, reales: ["components/portal/filtro-lista"],
+  fixtures: { "@/components/ninja-dev/etiquetas": { fechaCorta: (d) => d, mensajeError: (e) => e?.message }, "next/navigation": navegacion(q) },
 });
 
 test("Trabajos: un bloque que falla se reintenta solo, los demás siguen", async () => {
@@ -93,6 +96,40 @@ test("Trabajos: un rechazo no ofrece reintentar", async () => {
   const html = (await trabajos({ getWorkOrders: new ApiError("Acceso rechazado", 403) })).render();
   assert.match(html, /No se pudo cargar: Acceso rechazado/);
   assert.doesNotMatch(html, /Reintentar/);
+});
+
+// D-28: buscar y filtrar, guardado en la dirección.
+const datosTrabajos = {
+  getQuotes: [{ id: 1, number: "COT-7", status: "sent", total: "10", currency: "PEN", valid_until: "2099-01-01" },
+    { id: 2, number: "COT-8", status: "approved", total: "10", currency: "PEN", valid_until: "2099-01-01" }],
+  getWorkOrders: [{ id: 3, number: "OT-1", title: "Cambio de cámara", status: "completed" },
+    { id: 4, number: "OT-2", title: "Cableado", status: "in_progress" }],
+  getWorkRequests: [{ id: 5, title: "Revisar cámaras", status: "new", created_at: "2026-12-20" }],
+};
+
+test("Trabajos: la búsqueda y el estado salen de la dirección y se aplican a los tres bloques", async () => {
+  const todo = (await trabajos({}, { api: datosTrabajos })).render();
+  assert.match(todo, /5 resultados/);
+  const pendientes = (await trabajos({}, { api: datosTrabajos, q: "estado=pendiente" })).render();
+  assert.match(pendientes, /COT-7/);
+  assert.match(pendientes, /OT-1: Cambio de cámara/);
+  assert.doesNotMatch(pendientes, /COT-8|OT-2|Revisar cámaras/);
+  assert.match(pendientes, /2 resultados/);
+  // Sin tildes ni mayúsculas: «CAMARA» encuentra «cámara».
+  const buscado = (await trabajos({}, { api: datosTrabajos, q: "q=CAMARA" })).render();
+  assert.match(buscado, /Cambio de cámara/);
+  assert.match(buscado, /Revisar cámaras/);
+  assert.doesNotMatch(buscado, /COT-7|Cableado/);
+  assert.match(buscado, /Quitar filtros/);
+});
+
+test("Trabajos: sin resultados ofrece quitar los filtros, y una lista vacía no", async () => {
+  const nada = (await trabajos({}, { api: datosTrabajos, q: "q=inexistente" })).render();
+  assert.match(nada, /Sin resultados con estos filtros/);
+  assert.match(nada, /Nada con estos filtros\./);
+  const vacia = (await trabajos({}, { q: "q=inexistente" })).render();
+  assert.doesNotMatch(vacia, /Sin resultados con estos filtros/);
+  assert.match(vacia, /No tienes cotizaciones\./);
 });
 
 test("Las dos páginas no tienen estilos en línea", () => {
