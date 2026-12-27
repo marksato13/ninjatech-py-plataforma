@@ -1,0 +1,30 @@
+/* Ventanas de trabajo: tablero, detalle y petición. */
+.barra { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.filtro { display: grid; gap: 4px; font-size: 0.78rem; color: var(--muted); min-width: 0; }
+.filtro select { font-size: 0.82rem; max-width: min(100%, 220px); }
+.conIcono { gap: 6px; }
+.sinMargenArriba { margin-top: 0; }
+.sinMargen { margin: 0; }
+
+.fila { align-items: center; text-align: left; cursor: pointer; background: transparent; border: none; width: 100%; }
+.titulo { font-weight: 600; font-size: 0.85rem; }
+.emergencia { color: var(--danger); margin-right: 4px; }
+.celda { font-size: 0.82rem; }
+.cuando { font-size: 0.78rem; }
+
+.insignias { display: flex; gap: 8px; flex-wrap: wrap; }
+.dl {
+  display: grid;
+  grid-template-columns: minmax(90px, 160px) minmax(0, 1fr);
+  overflow-wrap: anywhere;
+  gap: 6px 12px;
+  font-size: 0.85rem;
+  margin: 0;
+}
+.dl dd { margin: 0; }
+.preformateado { white-space: pre-wrap; }
+.decision { display: flex; gap: 8px; }
+.decision > * { flex: 1; }
+.acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+.peligro { color: var(--danger); margin: 0; }
+.textoInterruptor { font-size: 0.85rem; }

@@ -90,21 +90,21 @@ export function SistemasLista({ clientId, readOnly = false }: Props) {
         <div className={s.barra}>
           {conAviso > 0 && <span className="badge badge-pending">{conAviso} con vencimiento cercano</span>}
           {!clientId && (
-            <select value={filtroCliente} onChange={(e) => setFiltroCliente(e.target.value)} aria-label="Filtrar por cliente">
-              <option value="">Todos los clientes</option>
-              {clients.map((c) => <option key={c.id} value={c.id}>{c.company_name}</option>)}
-            </select>
+            <label className={s.filtro}>Cliente
+              <select value={filtroCliente} onChange={(e) => setFiltroCliente(e.target.value)}>
+                <option value="">Todos los clientes</option>
+                {clients.map((c) => <option key={c.id} value={c.id}>{c.company_name}</option>)}
+              </select>
+            </label>
           )}
-          <select
-            value={filtroEstado}
-            onChange={(e) => setFiltroEstado(e.target.value as EstadoSistema | "")}
-            aria-label="Filtrar por estado"
-          >
-            <option value="">Todos los estados</option>
-            {(Object.keys(ESTADO_SISTEMA) as EstadoSistema[]).map((k) => (
-              <option key={k} value={k}>{ESTADO_SISTEMA[k].label}</option>
-            ))}
-          </select>
+          <label className={s.filtro}>Estado
+            <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value as EstadoSistema | "")}>
+              <option value="">Todos los estados</option>
+              {(Object.keys(ESTADO_SISTEMA) as EstadoSistema[]).map((k) => (
+                <option key={k} value={k}>{ESTADO_SISTEMA[k].label}</option>
+              ))}
+            </select>
+          </label>
           {!readOnly && data?.can_manage && (
             <button className="button button-primary" type="button" onClick={() => setAltaOpen(true)} style={{ gap: 6 }}>
               <Plus size={14} /> Registrar sistema
