@@ -34,6 +34,12 @@ const shared = {
   "@/components/ui/modal": { Modal: () => null },
   "next/link": ({ href, children }) => React.createElement("a", { href }, children),
 };
+// Las solicitudes de cambio están en piezas (D-18): se cargan con los mismos módulos falsos.
+const cambio = { ...shared, "./cambio.module.css": {} };
+for (const pieza of ["datos", "insignias", "resumen", "estimar", "convertir", "equipo", "cliente"]) {
+  cambio[`./${pieza}`] = load(`components/tickets/cambio/${pieza}.${pieza === "datos" ? "ts" : "tsx"}`, cambio);
+  shared[`./cambio/${pieza}`] = cambio[`./${pieza}`];
+}
 const { DecisionDocumento } = load("components/portal/decision-documento.tsx", shared);
 const { AvisoGarantia, CambioCliente } = load("components/tickets/solicitud-cambio.tsx", shared);
 const { Requisitos } = load("components/requisitos/requisitos.tsx", {
