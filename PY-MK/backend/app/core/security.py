@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import uuid4
@@ -17,17 +19,19 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    if hashed_password.startswith("$pbkdf2-sha256$"):
+    if not formato_antiguo(hashed_password):
         return pwd_context.verify(plain_password, hashed_password)
 
-    # backward compatibility for seeded sha256 passwords from earlier stages
-    import hashlib
+    # Solo cuentas de las primeras etapas: al entrar pasan al formato actual (AuthService.authenticate).
+    calculado = hashlib.sha256(plain_password.encode("utf-8")).hexdigest()
+    return hmac.compare_digest(calculado.encode(), hashed_password.encode())
 
-    return hashlib.sha256(plain_password.encode("utf-8")).hexdigest() == hashed_password
+
+def formato_antiguo(hashed_password: str) -> bool:
+    return not hashed_password.startswith("$pbkdf2-sha256$")
 
 
 def email_fingerprint(email: str) -> str:
-    import hashlib
     return hashlib.sha256(email.strip().casefold().encode("utf-8")).hexdigest()
 
 

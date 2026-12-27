@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.common.enlaces import enlace_web
 from app.common.storage import DOCUMENT_TYPES, storage
 from app.core.time_utils import utcnow
 from app.db.models.client import Client
@@ -238,7 +239,7 @@ def create_project_doc(
         title=payload.title,
         expires_on=payload.expires_on,
         summary=payload.summary,
-        github_url=payload.github_url,
+        github_url=enlace_web(payload.github_url),
         preview_md=payload.preview_md,
         visibility=visibility_value,
         status=status_value,
@@ -382,6 +383,8 @@ def update_project_doc(
     updates = payload.model_dump(exclude_unset=True, exclude={"expected_version"})
     if any(updates[k] is None for k in ("title", "enabled") if k in updates):
         raise HTTPException(422, "El título y el estado son obligatorios.")
+    if "github_url" in updates:
+        updates["github_url"] = enlace_web(updates["github_url"], doc.github_url)
     if any(k in history.CONTENT and getattr(doc, k) != v for k, v in updates.items()):
         history.advance(db, doc, project.organization_id)
     if "visibility" in updates:

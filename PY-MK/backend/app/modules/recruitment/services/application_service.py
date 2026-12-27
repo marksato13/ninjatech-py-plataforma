@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 from collections.abc import Iterable
 from datetime import date, datetime, time
-from urllib.parse import urlsplit
 
 from fastapi import HTTPException, UploadFile
 from fastapi.responses import FileResponse
@@ -13,6 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.common.email import avisar_postulacion_nueva, send_candidate_status
+from app.common.enlaces import enlace_web
 from app.common.filtro_lineas import limite
 from app.common.storage import DOCUMENT_TYPES, storage
 from app.core.time_utils import utcnow
@@ -53,20 +53,6 @@ from app.modules.recruitment.services.hiring_service import HiringService
 
 # Los decide administración, y solo ella los deshace.
 _RESERVADOS = (JobApplicationStatus.OFFER, JobApplicationStatus.HIRED)
-
-
-def _enlace(valor: str | None) -> str | None:
-    """Un enlace que el navegador puede abrir; vacío cuenta como sin enlace."""
-    if not valor:
-        return None
-    try:
-        partes = urlsplit(valor)
-        valido = partes.scheme in ("http", "https") and bool(partes.hostname) and not any(c.isspace() for c in valor)
-    except ValueError:
-        valido = False
-    if not valido:
-        raise HTTPException(status_code=422, detail="El enlace debe empezar por https:// o http:// y no llevar espacios")
-    return valor
 
 
 def _nombres(db: Session, current_user: CurrentUser, ids: Iterable[object]) -> dict[int, str]:
@@ -219,8 +205,8 @@ def create_job_application(db: Session, payload: JobApplicationCreate) -> JobApp
     application = JobApplication(
         **{
             **payload.model_dump(),
-            "cv_url": _enlace(payload.cv_url),
-            "portfolio_url": _enlace(payload.portfolio_url),
+            "cv_url": enlace_web(payload.cv_url),
+            "portfolio_url": enlace_web(payload.portfolio_url),
             "status": JobApplicationStatus.NEW,
             "organization_id": org_id,
         }
@@ -562,7 +548,7 @@ def create_application_attachment(
     application = _ensure_application_access(db, application_id, current_user)
     attachment = ApplicationAttachment(
         application_id=application.id,
-        file_url=_enlace(payload.file_url),
+        file_url=enlace_web(payload.file_url),
         file_type=payload.file_type,
         uploaded_by_user_id=current_user.id,
     )
