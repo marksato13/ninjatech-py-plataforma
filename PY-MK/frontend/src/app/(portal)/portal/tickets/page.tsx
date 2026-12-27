@@ -17,8 +17,9 @@ import { getStatusBadgeClass } from "@/lib/role-utils";
 import { getSeverityLabel, getTicketStatusLabel } from "@/lib/labels";
 import { Modal } from "@/components/ui/modal";
 import { QK } from "@/lib/query-keys";
-import { detalleEvento, eventoTicket, fechaHora, PRIORIDADES } from "@/components/portal/etiquetas";
+import { fechaHora, PRIORIDADES } from "@/components/portal/etiquetas";
 import { AvisoGarantia, BadgeFase, BadgeTipo, CambioCliente } from "@/components/tickets/solicitud-cambio";
+import { ConversacionTicket } from "@/components/portal/conversacion-ticket";
 import { Ticket } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState, LoadingState } from "@/components/ui/query-state";
@@ -267,20 +268,14 @@ export default function PortalTicketsPage() {
                 <span>{fechaHora(detail.opened_at)}</span>
               </div>
             </div>
-            <div className="table-like">
-              <div className="table-row table-head !grid-cols-[130px_minmax(0,1fr)_150px] max-[700px]:!grid-cols-[minmax(0,1fr)] max-[700px]:!hidden">
-                <span>Evento</span>
-                <span>Detalle</span>
-                <span>Fecha</span>
-              </div>
-              {detail.events.map((event) => (
-                <div className="table-row !grid-cols-[130px_minmax(0,1fr)_150px] max-[700px]:!grid-cols-[minmax(0,1fr)] [overflow-wrap:anywhere]" key={event.id}>
-                  <span>{eventoTicket(event.event_type)}</span>
-                  <span>{detalleEvento(event.notes, event.from_status, event.to_status)}</span>
-                  <span>{fechaHora(event.created_at)}</span>
-                </div>
-              ))}
-            </div>
+            <ConversacionTicket
+              key={detail.id}
+              ticket={detail}
+              onActualizado={(t) => {
+                setDetail(t);
+                queryClient.invalidateQueries({ queryKey: QK.ticketsAll() });
+              }}
+            />
           </div>
         ) : null}
       </Modal>
