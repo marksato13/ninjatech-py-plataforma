@@ -87,6 +87,8 @@ function render({ role = "admin", sin = [], vista, datos = {}, falla } = {}) {
     ...compartidas,
     "./resumen": load(ficha + "resumen.tsx", compartidas), "./soporte": load(ficha + "soporte.tsx", compartidas),
     "./tabla-editable": load(ficha + "tabla-editable.tsx", compartidas),
+    "./formulario-alta": load(ficha + "formulario-alta.tsx", {
+      ...compartidas, "@/components/ui/modal": { Modal: ({ isOpen, children }) => (isOpen ? children : null) } }),
     "./use-editable-rows": load(ficha + "use-editable-rows.ts", comunes),
     "next/navigation": { useParams: () => ({ id: "7" }), useSearchParams: () => new URLSearchParams(vista ? { vista } : {}) },
     "@/components/commercial/access": { useCommercialAccess: () => ({
@@ -224,4 +226,20 @@ test("Lo guardado queda en la caché común y lo escrito a medias solo en la pan
   await filas().removed(1);
   assert.deepEqual(nombres(), ["Sur", "Nueva"]);
   cliente.clear();
+});
+
+test("Contactos: se ven cargo, correo, teléfono y quién es el principal, que va primero", () => {
+  const datos = { clientContacts: [
+    { id: 1, client_id: 7, name: "Recepción", role: null, email: null, phone: null, is_primary: false },
+    { id: 2, client_id: 7, name: "Ana Pérez", role: "Gerente de TI", email: "ana@example.com", phone: "999 111 222", is_primary: true },
+  ] };
+  const { html } = render({ vista: "contacts", datos });
+  for (const columna of ["Nombre", "Cargo", "Correo", "Teléfono", "Contacto principal"]) assert.match(html, new RegExp(`<span>${columna}</span>`));
+  assert.ok(html.indexOf('value="Ana Pérez"') < html.indexOf('value="Recepción"'), "el principal va primero");
+  assert.match(html, /aria-label="Cargo de Ana Pérez"[^>]*value="Gerente de TI"/);
+  assert.match(html, /aria-label="Contacto principal de Ana Pérez" checked=""/);
+  assert.match(html, /Principal<\/span>/);
+  assert.doesNotMatch(html, /aria-label="Contacto principal de Recepción" checked/);
+  // Ningún formulario de alta abierto hasta pulsar el botón.
+  assert.doesNotMatch(html, /Guardar contacto/);
 });
