@@ -25,9 +25,10 @@ import { ProjectWorkOrders } from "@/components/ordenes/project-work-orders";
 import { WorkWindowsBoard } from "@/components/work-windows/work-windows-board";
 import { PruebasAceptacion } from "@/components/uat/pruebas-aceptacion";
 import { Requisitos } from "@/components/requisitos/requisitos";
+import { HorasDelProyecto } from "@/components/horas/horas-del-proyecto";
 import { QK } from "@/lib/query-keys";
 
-type TabKey = "info" | "plan" | "evidence" | "repositories" | "requirements" | "members" | "docs" | "skills" | "recommendations" | "windows" | "acceptance";
+type TabKey = "info" | "plan" | "evidence" | "repositories" | "requirements" | "members" | "docs" | "skills" | "recommendations" | "windows" | "acceptance" | "hours";
 
 const tabs: { key: TabKey; label: string }[] = [
   { key: "info", label: "Información" },
@@ -41,10 +42,11 @@ const tabs: { key: TabKey; label: string }[] = [
   { key: "recommendations", label: "Recomendaciones" },
   { key: "windows", label: "Ventanas" },
   { key: "acceptance", label: "Aceptación" },
+  { key: "hours", label: "Horas" },
 ];
 
 /** Sus datos los sirve la API solo a administración. */
-const SOLO_ADMIN = new Set<TabKey>(["skills", "recommendations"]);
+const SOLO_ADMIN = new Set<TabKey>(["skills", "recommendations", "hours"]);
 
 export default function ProjectDetailPage() {
   return (
@@ -158,6 +160,7 @@ function ProjectDetail() {
       {activeTab === "windows" ? <WorkWindowsBoard mode="staff" projectId={projectId} /> : null}
       {activeTab === "requirements" ? <Requisitos projectId={projectId} modo="equipo" /> : null}
       {activeTab === "acceptance" ? <PruebasAceptacion projectId={projectId} modo="equipo" /> : null}
+      {activeTab === "hours" && isAdmin ? <HorasDelProyecto projectId={projectId} /> : null}
       {activeTab === "recommendations" && isAdmin ? <ProjectRecommendations projectId={projectId} canEdit={canEdit} /> : null}
     </section>
   );
