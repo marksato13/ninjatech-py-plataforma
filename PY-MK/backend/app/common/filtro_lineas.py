@@ -123,7 +123,7 @@ POR_PERSONA = frozenset({
 ESPECIALES = frozenset({
     "clients", "client_systems", "client_services", "service_requests", "service_revisions", "devices", "work_events", "audit_logs", "dashboard_goals",
     "study_progress", "risk_threats", "risk_vulnerabilities", "project_links",
-    "work_order_projects", "project_team_confirmations",
+    "work_order_projects", "project_team_confirmations", "time_entries",
 })
 
 # Sin línea: solo para quien lo ve todo.
@@ -237,6 +237,9 @@ class Limite:
             return and_(c("actor_id") == self.user_id, c("project_id").in_(self._ids("projects")))
         if tabla == "project_links":
             return and_(c("from_project_id").in_(self._ids("projects")), c("to_project_id").in_(self._ids("projects")))
+        if tabla == "time_entries":
+            # Horas de una tarea o una orden que ve; sin ninguna de las dos, solo quien lo ve todo.
+            return or_(c("task_id").in_(self._ids("project_tasks")), c("work_order_id").in_(self._ids("work_orders")))
         if tabla == "work_order_projects":
             return and_(c("work_order_id").in_(self._ids("work_orders")), c("project_id").in_(self._ids("projects")))
         if tabla in {"audit_logs", "dashboard_goals"}:
