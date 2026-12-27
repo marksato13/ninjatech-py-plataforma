@@ -58,6 +58,7 @@ for (const [caso, contenido, motivo] of [
   ["vacío", "", /está vacío/],
   ["solo con espacios", "   \n\n  ", /está vacío/],
   ["ilegible (binario)", "\u0000\u0001\u0002hostname", /no parece un archivo de texto/],
+  ["con un byte ilegible", new File(["hostname DEMO\ninterface Prueba", new Uint8Array([255]), "\n"], "demo.txt"), /no parece un archivo de texto/],
   ["de otro fabricante", MIKROTIK, /MikroTik.*solo se lee Cisco IOS/],
 ]) {
   test(`un archivo ${caso} explica su motivo`, async () => {
@@ -82,6 +83,31 @@ test("si el navegador no puede leer el archivo, se dice qué hacer", async () =>
   const p = await preparar();
   const roto = { name: "roto.txt", size: 10, text: async () => { throw new Error("NotReadableError"); } };
   assert.match(await subir(p, roto), /No se pudo leer el archivo\. Vuelve a elegirlo/);
+});
+
+test("las filas repetidas no exponen datos del archivo en las claves de React", async () => {
+  // En desarrollo React escribe las claves repetidas en la consola del navegador.
+  const runtime = await import("react/jsx-runtime");
+  const claves = { div: [], li: [] };
+  function capturar(tipo, props, key) {
+    if (key != null && (tipo === "div" || tipo === "li")) claves[tipo].push(String(key));
+    return runtime.jsx(tipo, props, key);
+  }
+  const resultado = {
+    interfaces: [{ name: "DemoDuplicada" }, { name: "DemoDuplicada" }],
+    vlans: [{ id: 303 }, { id: 303 }], staticRoutes: [], warnings: [],
+  };
+  await montar("components/devices/resultado-config.tsx", {
+    api: {}, exportar: "ResultadoConfiguracion", props: { resultado, conDispositivo: false },
+    fixtures: {
+      "@/lib/config-parser": { hygieneAlerts: () => [], summarizeConfig: () => "Equipo de prueba" },
+      "react/jsx-runtime": { ...runtime, jsx: capturar, jsxs: capturar },
+    },
+  });
+  for (const filas of Object.values(claves)) {
+    assert.equal(new Set(filas).size, 2);
+    assert.doesNotMatch(filas.join(" "), /DemoDuplicada|303/);
+  }
 });
 
 test("el contenido del archivo no se registra en la consola", async () => {

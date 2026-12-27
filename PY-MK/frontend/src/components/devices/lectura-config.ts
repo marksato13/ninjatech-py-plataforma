@@ -26,7 +26,7 @@ export function motivoArchivo(archivo: { size: number }): string | null {
 export function analizarTexto(texto: string): Lectura {
   if (!texto.trim()) return { estado: "rechazado", motivo: "El archivo está vacío. Revisa que la exportación terminara bien." };
   // Un archivo binario o con otra codificación trae caracteres nulos o de sustitución.
-  if (/\u0000/.test(texto) || (texto.match(/\uFFFD/g)?.length ?? 0) > 3) {
+  if (/\u0000|\uFFFD/.test(texto)) {
     return { estado: "rechazado", motivo: "No se pudo leer: no parece un archivo de texto. Exporta la configuración como texto plano." };
   }
   const fabricante = detectVendor(texto);

@@ -56,8 +56,8 @@ export function ResultadoConfiguracion({ resultado: r, conDispositivo, estado, o
           <div className="table-row table-head !grid-cols-[1.2fr_1fr_1fr_1fr_1.5fr] max-[900px]:!hidden">
             <span>Interfaz</span><span>Modo</span><span>VLAN</span><span>IP</span><span>Descripción</span>
           </div>
-          {r.interfaces.map((iface) => (
-            <div className="table-row !grid-cols-[1.2fr_1fr_1fr_1fr_1.5fr] max-[900px]:!grid-cols-[minmax(0,1fr)] [overflow-wrap:anywhere]" key={iface.name}>
+          {r.interfaces.map((iface, i) => (
+            <div className="table-row !grid-cols-[1.2fr_1fr_1fr_1fr_1.5fr] max-[900px]:!grid-cols-[minmax(0,1fr)] [overflow-wrap:anywhere]" key={i}>
               <span className={s.nombre}>{iface.name}</span>
               <span>
                 <span className={`badge ${iface.adminStatus === "down" ? "badge-archived" : "badge-active"}`}>
@@ -82,7 +82,7 @@ export function ResultadoConfiguracion({ resultado: r, conDispositivo, estado, o
           <article className="panel">
             <p className="eyebrow">VLANs</p>
             {r.vlans.length === 0 ? <div className="empty-state">Sin VLANs declaradas a nivel global.</div>
-              : <ul className={s.listaNormal}>{r.vlans.map((v) => <li key={v.id}>VLAN {v.id}{v.name ? `: ${v.name}` : ""}</li>)}</ul>}
+              : <ul className={s.listaNormal}>{r.vlans.map((v, i) => <li key={i}>VLAN {v.id}{v.name ? `: ${v.name}` : ""}</li>)}</ul>}
           </article>
           <article className="panel">
             <p className="eyebrow">Rutas estáticas</p>

@@ -8,13 +8,14 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import datetime, timedelta
 from uuid import uuid4
 
 from app.db.models.audit_log import AuditLog
 from app.db.models.organization import Organization
 from app.db.models.payment_milestone import PaymentMilestone
 from app.db.models.project import Project
+from app.modules.alerts.services.schedule import LIMA
 from tests.conftest import API
 from tests.test_catalog_role_access import _client_token
 from tests.test_cliente_no_ve_borradores import _auth, _proyecto_del_cliente
@@ -35,7 +36,7 @@ def _crear(http_client, admin_token, project_id, **campos):
 
 def test_el_admin_crea_y_el_cliente_ve_con_totales_y_vencido(db, http_client, seed_data, admin_token):
     token, proyecto = _cliente_y_proyecto(db, http_client, seed_data)
-    ayer = (date.today() - timedelta(days=1)).isoformat()
+    ayer = (datetime.now(LIMA).date() - timedelta(days=1)).isoformat()
 
     assert _crear(http_client, admin_token, proyecto.id, due_date=ayer).status_code == 201
     r = _crear(http_client, admin_token, proyecto.id, title="Cierre", amount="1500", status="paid")
