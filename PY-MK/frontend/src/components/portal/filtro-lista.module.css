@@ -1,0 +1,39 @@
+/* D-28: búsqueda y filtro comunes del portal. */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.campo {
+  display: flex;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.campo :global(.input) {
+  width: 100%;
+  min-height: 44px;
+}
+
+.campo:nth-of-type(2) {
+  flex: 0 1 220px;
+}
+
+.contador {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 480px) {
+  .campo,
+  .campo:nth-of-type(2) {
+    flex-basis: 100%;
+  }
+
+  .contador {
+    margin-left: 0;
+  }
+}
