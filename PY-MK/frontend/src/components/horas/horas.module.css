@@ -1,0 +1,110 @@
+/* D-43: registro de horas. */
+
+.panel {
+  display: grid;
+  gap: 18px;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.campo {
+  display: grid;
+  gap: 4px;
+  font-size: 0.88rem;
+}
+
+.campo small {
+  color: var(--muted);
+}
+
+.ancho {
+  grid-column: 1 / -1;
+}
+
+.error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.88rem;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.subtitulo {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+
+.lista {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.lista li small {
+  display: block;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.lista .elegida {
+  border-color: var(--primary);
+}
+
+.botones {
+  display: flex;
+  gap: 4px;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.tabla th,
+.tabla td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.tabla td:last-child,
+.tabla th:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 480px) {
+  .form {
+    grid-template-columns: 1fr;
+  }
+}

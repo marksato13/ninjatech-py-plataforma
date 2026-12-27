@@ -50,6 +50,7 @@ function renderTasks(from) {
     "@/lib/query-keys": { QK },
     "@/lib/github-task-families": load("../src/lib/github-task-families.ts"),
     "@/lib/task-assignees": load("../src/lib/task-assignees.ts"),
+    "@/components/horas/anotar-horas": { AnotarHoras: () => null },
     "@/lib/api/projects": { getMyGitHubTasks: async () => ({ issues: [], unavailable_repositories: 0 }) },
     "@/lib/api": {
       getMe: async () => me,
