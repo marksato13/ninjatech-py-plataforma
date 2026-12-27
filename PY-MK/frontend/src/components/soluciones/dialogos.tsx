@@ -85,10 +85,10 @@ export function DialogoPosible({ solucion, onClose }: { solucion: Solucion; onCl
       <form className="grid gap-3" onSubmit={(e: FormEvent) => { e.preventDefault(); if (!m.isPending) m.mutate(); }}>
         <Campo etiqueta="Nombre de la persona *"><input value={f.contact_name} minLength={2} maxLength={150} required onChange={poner("contact_name")} /></Campo>
         <Campo etiqueta="Empresa (opcional)"><input value={f.company_name} maxLength={150} onChange={poner("company_name")} /></Campo>
-        <Campo etiqueta="Correo"><input type="email" value={f.email} onChange={poner("email")} /></Campo>
-        <Campo etiqueta="Teléfono"><input type="tel" value={f.phone} maxLength={50} onChange={poner("phone")} /></Campo>
+        <Campo etiqueta="Correo"><input type="email" value={f.email} aria-describedby={sinContacto ? "posible-contacto" : undefined} onChange={poner("email")} /></Campo>
+        <Campo etiqueta="Teléfono"><input type="tel" value={f.phone} maxLength={50} aria-describedby={sinContacto ? "posible-contacto" : undefined} onChange={poner("phone")} /></Campo>
+        {sinContacto ? <p id="posible-contacto" className="muted-small">Escribe un correo o un teléfono.</p> : null}
         <Campo etiqueta="Qué necesita (opcional)"><textarea rows={3} maxLength={1000} value={f.message} onChange={poner("message")} /></Campo>
-        {sinContacto ? <p className="muted-small">Escribe un correo o un teléfono.</p> : null}
         <div className="form-actions">
           <Button variant="secondary" onClick={onClose}>Cancelar</Button>
           <Button type="submit" loading={m.isPending} disabled={sinContacto}>Registrar posible cliente</Button>
@@ -107,7 +107,9 @@ function Casillas({ titulo, filas, marcadas, alternar }: {
     <fieldset className="m-0 min-w-0 border-0 p-0">
       <legend>{titulo}</legend>
       {filas.length > 8 && (
-        <input type="search" aria-label={"Buscar en " + titulo} placeholder="Buscar por nombre" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <label className="form-field">{"Buscar en " + titulo.toLocaleLowerCase("es")}
+          <input type="search" placeholder="Nombre" value={query} onChange={(event) => setQuery(event.target.value)} />
+        </label>
       )}
       <div className="grid max-h-56 gap-1 overflow-y-auto">
         {visible.length ? visible.map((f) => (

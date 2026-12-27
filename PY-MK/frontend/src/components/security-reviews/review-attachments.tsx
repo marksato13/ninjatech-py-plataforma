@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 
 import { createReviewAttachment, type ReviewAttachmentItem } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/alerts";
+import { fecha } from "@/components/portal/etiquetas";
 
 export const EMPTY_ATTACHMENT = { file_url: "", filename: "" };
 
@@ -38,8 +39,12 @@ export function ReviewAttachments({ reviewId, items, canEdit, draft, setDraft, o
 
       {canEdit && (
         <div className="campos-linea">
-          <input value={draft.filename} onChange={(e) => setDraft((a) => ({ ...a, filename: e.target.value }))} placeholder="Nombre del archivo" aria-label="Nombre del archivo" className="!min-w-0 !flex-[1_1_180px]" />
-          <input value={draft.file_url} onChange={(e) => setDraft((a) => ({ ...a, file_url: e.target.value }))} placeholder="URL (https://...)" aria-label="URL del archivo" className="!min-w-0 !flex-[1_1_240px]" />
+          <label className="form-field !min-w-0 !flex-[1_1_180px]">Nombre del archivo
+            <input value={draft.filename} maxLength={255} onChange={(e) => setDraft((a) => ({ ...a, filename: e.target.value }))} />
+          </label>
+          <label className="form-field !min-w-0 !flex-[1_1_240px]">Dirección del archivo
+            <input value={draft.file_url} maxLength={500} placeholder="https://…" onChange={(e) => setDraft((a) => ({ ...a, file_url: e.target.value }))} />
+          </label>
           <button className="button button-primary button-sm" type="button" onClick={add} disabled={adding || !draft.file_url || !draft.filename}>
             <Plus size={14} /> Agregar
           </button>
@@ -55,7 +60,7 @@ export function ReviewAttachments({ reviewId, items, canEdit, draft, setDraft, o
             <div className="table-row table-row-wide" key={item.id}>
               <span className="font-medium">{item.filename}</span>
               <span className="break-all text-[0.82rem] text-[var(--muted)]">{item.file_url}</span>
-              <span className="text-[0.78rem] text-[var(--muted)]">{item.uploaded_at?.slice(0, 10)}</span>
+              <span className="text-[0.78rem] text-[var(--muted)]">{item.uploaded_at ? fecha(item.uploaded_at) : "—"}</span>
               <span><a className="button button-ghost button-sm" href={item.file_url} target="_blank" rel="noreferrer">Abrir</a></span>
             </div>
           ))}
