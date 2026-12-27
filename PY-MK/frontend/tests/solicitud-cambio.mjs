@@ -63,8 +63,8 @@ const enviados = (p, nombre) => p.llamadas.filter(([n]) => n === nombre).map(([,
 
 test("el equipo estima: envía horas y nota, avisa y devuelve el ticket", async () => {
   const p = await preparar("CambioEquipo", { ticket: cambio() });
-  p.type("Por ejemplo: 12", "12.5");
-  p.type("Qué incluye la estimación (opcional, lo ve el cliente)", "  Incluye el diseño  ");
+  p.type("Horas estimadas", "12.5");
+  p.type("Qué incluye la estimación", "  Incluye el diseño  ");
   await p.press("Enviar estimación");
   await p.esperar();
   assert.deepEqual(enviados(p, "estimateChange"), [[41, { hours: 12.5, note: "Incluye el diseño" }]]);
@@ -74,7 +74,7 @@ test("el equipo estima: envía horas y nota, avisa y devuelve el ticket", async 
 
 test("una nota vacía se envía como null", async () => {
   const p = await preparar("CambioEquipo", { ticket: cambio() });
-  p.type("Por ejemplo: 12", "8");
+  p.type("Horas estimadas", "8");
   await p.press("Enviar estimación");
   await p.esperar();
   assert.deepEqual(enviados(p, "estimateChange"), [[41, { hours: 8, note: null }]]);
@@ -83,7 +83,7 @@ test("una nota vacía se envía como null", async () => {
 test("horas fuera de rango no se envían", async () => {
   for (const horas of ["", "0", "-3", "10000"]) {
     const p = await preparar("CambioEquipo", { ticket: cambio() });
-    p.type("Por ejemplo: 12", horas);
+    p.type("Horas estimadas", horas);
     await p.press("Enviar estimación");
     await p.esperar();
     assert.equal(enviados(p, "estimateChange").length, 0, `«${horas}» no debería enviarse`);
@@ -99,7 +99,7 @@ test("tras un rechazo, reestimar avisa que el cliente vuelve a decidir", async (
   assert.match(html, /«Muy caro»/);
   assert.match(html, /Al reestimar, el cliente vuelve a decidir/);
   assert.match(html, /value="12"/);
-  p.type("Por ejemplo: 12", "9");
+  p.type("Reestimar (horas)", "9");
   await p.press("Enviar nueva estimación");
   await p.esperar();
   assert.deepEqual(p.avisos.at(-1), ["ok", "Estimación nueva enviada al cliente"]);
@@ -110,8 +110,8 @@ test("si falla la estimación, se conservan las horas y la nota y se da el motiv
     ticket: cambio(),
     fallan: { estimateChange: new ApiError("El cambio ya fue convertido", 409) },
   });
-  p.type("Por ejemplo: 12", "12");
-  p.type("Qué incluye la estimación (opcional, lo ve el cliente)", "Incluye el diseño");
+  p.type("Horas estimadas", "12");
+  p.type("Qué incluye la estimación", "Incluye el diseño");
   await p.press("Enviar estimación");
   const html = await p.esperar();
   assert.deepEqual(p.avisos.at(-1), ["error", "No se pudo estimar", "El cambio ya fue convertido"]);
@@ -147,7 +147,7 @@ test("convertir en un proyecto existente ofrece solo los del cliente y el equipo
   assert.doesNotMatch(html, /Bruno Cliente/);
   assert.doesNotMatch(html, /Carla Baja/);
   p.type("Proyecto", "3");
-  p.type("Responsable", "1");
+  p.type("Responsable de la tarea", "1");
   await p.press("Convertir en tarea");
   await p.esperar();
   assert.deepEqual(enviados(p, "convertChange"), [[41, { assigned_user_id: 1, project_id: 3, project_name: null }]]);
@@ -158,8 +158,8 @@ test("convertir en un proyecto existente ofrece solo los del cliente y el equipo
 test("convertir en un proyecto nuevo envía su nombre", async () => {
   const p = await preparar("CambioEquipo", { ticket: aprobado() });
   p.type("Proyecto nuevo", "on");
-  p.type("Nombre del proyecto nuevo (mínimo 3 caracteres)", "  Reportes  ");
-  p.type("Responsable", "1");
+  p.type("Nombre del proyecto nuevo", "  Reportes  ");
+  p.type("Responsable de la tarea", "1");
   await p.press("Convertir en tarea");
   await p.esperar();
   assert.deepEqual(enviados(p, "convertChange"), [[41, { assigned_user_id: 1, project_id: null, project_name: "Reportes" }]]);
@@ -167,10 +167,10 @@ test("convertir en un proyecto nuevo envía su nombre", async () => {
 
 test("sin proyecto o sin responsable no se convierte", async () => {
   const p = await preparar("CambioEquipo", { ticket: aprobado() });
-  p.type("Responsable", "1");
+  p.type("Responsable de la tarea", "1");
   await p.press("Convertir en tarea");
   p.type("Proyecto nuevo", "on");
-  p.type("Nombre del proyecto nuevo (mínimo 3 caracteres)", "ab");
+  p.type("Nombre del proyecto nuevo", "ab");
   await p.press("Convertir en tarea");
   await p.esperar();
   assert.equal(enviados(p, "convertChange").length, 0);
@@ -179,7 +179,7 @@ test("sin proyecto o sin responsable no se convierte", async () => {
 test("si falla convertir, se conservan el proyecto y el responsable", async () => {
   const p = await preparar("CambioEquipo", { ticket: aprobado(), fallan: { convertChange: corte() } });
   p.type("Proyecto", "3");
-  p.type("Responsable", "1");
+  p.type("Responsable de la tarea", "1");
   await p.press("Convertir en tarea");
   const html = await p.esperar();
   assert.equal(p.avisos.at(-1)[1], "No se pudo convertir");
@@ -254,4 +254,92 @@ test("aprobado y convertido: el cliente ve su proyecto", async () => {
   assert.match(html, /Aprobó/);
   assert.match(html, /href="\/portal\/projects\/3"/);
   assert.ok(!p.buttons.has("Aprobar"));
+});
+
+// ─── Lo que añade D-18 ───────────────────────────────────────────────────
+
+test("cada campo del equipo tiene una etiqueta visible", async () => {
+  const estimar = await preparar("CambioEquipo", { ticket: cambio() });
+  for (const nombre of ["Horas estimadas", "Qué incluye la estimación"]) assert.ok(estimar.fields.has(nombre), nombre);
+  const convertir = await preparar("CambioEquipo", { ticket: aprobado() });
+  for (const nombre of ["Proyecto existente", "Proyecto nuevo", "Proyecto", "Responsable de la tarea"]) assert.ok(convertir.fields.has(nombre), nombre);
+  convertir.type("Proyecto nuevo", "on");
+  assert.ok(convertir.fields.has("Nombre del proyecto nuevo"));
+  // Ningún campo depende solo de `aria-label` o del texto de ejemplo.
+  assert.doesNotMatch(estimar.render() + convertir.render(), /aria-label=/);
+});
+
+test("unas horas fuera de rango se explican junto al campo", async () => {
+  const p = await preparar("CambioEquipo", { ticket: cambio() });
+  assert.doesNotMatch(p.render(), /Escribe un número de horas/);
+  const html = p.type("Horas estimadas", "0");
+  assert.match(html, /aria-invalid="true"[^>]*aria-describedby="estimacion-41-horas"/);
+  assert.match(html, /id="estimacion-41-horas">Escribe un número de horas mayor que 0 y de hasta 9999/);
+});
+
+test("un nombre de proyecto demasiado corto se explica junto al campo", async () => {
+  const p = await preparar("CambioEquipo", { ticket: aprobado() });
+  p.type("Proyecto nuevo", "on");
+  const html = p.type("Nombre del proyecto nuevo", "ab");
+  assert.match(html, /El nombre necesita al menos 3 caracteres/);
+  assert.match(html, /maxLength="160"|maxlength="160"/);
+});
+
+test("la estimación no se envía dos veces mientras se está enviando", async () => {
+  let liberar;
+  const p = await preparar("CambioEquipo", {
+    ticket: cambio(),
+    api: { estimateChange: () => new Promise((r) => { liberar = r; }) },
+  });
+  p.type("Horas estimadas", "12");
+  await p.enviar("Enviar estimación");
+  await p.enviar("Enviando…");
+  assert.equal(enviados(p, "estimateChange").length, 1);
+  liberar(estimado());
+  await p.esperar();
+});
+
+test("la conversión no se envía dos veces mientras se está enviando", async () => {
+  let liberar;
+  const p = await preparar("CambioEquipo", {
+    ticket: aprobado(),
+    api: { convertChange: () => new Promise((r) => { liberar = r; }) },
+  });
+  p.type("Proyecto", "3");
+  p.type("Responsable de la tarea", "1");
+  await p.enviar("Convertir en tarea");
+  await p.enviar("Convirtiendo…");
+  assert.equal(enviados(p, "convertChange").length, 1);
+  liberar(aprobado({ converted_project_id: 3 }));
+  await p.esperar();
+});
+
+test("si no cargan los proyectos, se dice y se puede reintentar", async () => {
+  const p = await preparar("CambioEquipo", { ticket: aprobado(), fallan: { getProjects: corte() } });
+  let html = p.render();
+  assert.match(html, /No se pudieron cargar los proyectos del cliente/);
+  assert.doesNotMatch(html, /El cliente no tiene proyectos/);
+  p.failures.delete("getProjects");
+  html = await p.press("Reintentar");
+  assert.match(html, /Portal web/);
+  assert.doesNotMatch(html, /No se pudieron cargar los proyectos/);
+});
+
+test("si no carga el equipo, se dice y se puede reintentar", async () => {
+  const p = await preparar("CambioEquipo", { ticket: aprobado(), fallan: { getUsers: corte() } });
+  assert.match(p.render(), /No se pudo cargar el equipo para elegir responsable/);
+  assert.ok(p.buttons.has("Reintentar"));
+});
+
+test("si el rechazo no llega, al reintentar se ofrece el mismo motivo", async () => {
+  const p = await preparar("CambioCliente", { ticket: estimado(), fallan: { decideChange: corte() } });
+  await p.press("Rechazar");
+  await p.esperar();
+  assert.equal(p.avisos.at(-1)[1], "No se pudo registrar tu decisión");
+  p.failures.delete("decideChange");
+  await p.press("Rechazar");
+  await p.esperar();
+  const motivos = p.pedidos.filter(([tipo]) => tipo === "motivo").map(([, o]) => o.initialValue);
+  assert.deepEqual(motivos, ["", "Esperaba menos horas"]);
+  assert.deepEqual(enviados(p, "decideChange").at(-1), [41, "rejected", "Esperaba menos horas"]);
 });

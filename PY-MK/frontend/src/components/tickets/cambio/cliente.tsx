@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Clock } from "lucide-react";
 
@@ -12,7 +13,10 @@ import { BadgeFase } from "./insignias";
 import { DecisionDelCliente, Estimacion } from "./resumen";
 import s from "./cambio.module.css";
 
-/** Vista del cliente: ve la estimación y la aprueba o la rechaza con un motivo. */
+/**
+ * Vista del cliente: ve la estimación y la aprueba o la rechaza con un motivo.
+ * Si el rechazo no llega al equipo, el motivo escrito se ofrece otra vez al reintentar.
+ */
 export function CambioCliente({
   ticket,
   onActualizado,
@@ -21,10 +25,12 @@ export function CambioCliente({
   onActualizado: (t: SupportTicketItem) => void;
 }) {
   const queryClient = useQueryClient();
+  const [motivoSinEnviar, setMotivoSinEnviar] = useState("");
   const decidir = useMutation({
     mutationFn: (v: { decision: "approved" | "rejected"; nota: string | null }) => decideChange(ticket.id, v.decision, v.nota),
     onSuccess: (t, v) => {
       notifySuccess(v.decision === "approved" ? "Estimación aprobada" : "Rechazo enviado al equipo");
+      setMotivoSinEnviar("");
       onActualizado(t);
       queryClient.invalidateQueries({ queryKey: QK.ticketsAll() });
     },
@@ -32,6 +38,7 @@ export function CambioCliente({
   });
 
   async function aprobar() {
+    if (decidir.isPending) return;
     const ok = await confirmApprove({
       title: "¿Apruebas esta estimación?",
       text: `${fmtHoras(ticket.estimate_hours ?? 0)} para «${ticket.title}». El equipo lo planificará como trabajo de un proyecto.`,
@@ -41,13 +48,17 @@ export function CambioCliente({
   }
 
   async function rechazar() {
+    if (decidir.isPending) return;
     const nota = await askReason({
       title: "¿Por qué la rechazas?",
       text: "El equipo verá tu motivo y podrá enviarte una estimación nueva.",
       placeholder: "Por ejemplo: esperaba menos horas, o falta incluir el reporte en PDF",
       confirmText: "Rechazar estimación",
+      initialValue: motivoSinEnviar,
     });
-    if (nota !== null) decidir.mutate({ decision: "rejected", nota });
+    if (nota === null) return;
+    setMotivoSinEnviar(nota);
+    decidir.mutate({ decision: "rejected", nota });
   }
 
   const esperando = ticket.estimate_hours != null && !ticket.client_decision;

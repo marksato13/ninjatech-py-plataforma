@@ -21,4 +21,10 @@ export function faseCambio(t: SupportTicketItem): { texto: string; clase: string
   return { texto: "Por estimar", clase: "badge-draft" };
 }
 
-export const horasValidas = (horas: string) => Number(horas) > 0 && Number(horas) <= 9999;
+// Límites del servidor (TicketEstimate y TicketConvert en support_ticket.py).
+export const HORAS_MAX = 9999;
+export const NOTA_MAX = 1000;
+export const NOMBRE_PROYECTO_MIN = 3;
+export const NOMBRE_PROYECTO_MAX = 160;
+
+export const horasValidas = (horas: string) => horas.trim() !== "" && Number(horas) > 0 && Number(horas) <= HORAS_MAX;
