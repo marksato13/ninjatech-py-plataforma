@@ -171,3 +171,68 @@
 @media (max-width: 920px) {
   .models { max-height: 14rem; }
 }
+
+/* D-25: editor. */
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.relaciones {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.mapa {
+  margin: 12px 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.mapa svg {
+  display: block;
+  min-width: 480px;
+  width: 100%;
+  height: auto;
+}
+
+.mapaCapa {
+  fill: var(--muted);
+  font-size: 12px;
+}
+
+.mapaLinea {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+.mapaFlecha {
+  fill: var(--muted);
+}
+
+.mapaTipo {
+  fill: var(--muted);
+  font-size: 10px;
+}
+
+.mapaNodo {
+  fill: color-mix(in srgb, var(--primary) 10%, var(--panel));
+  stroke: var(--primary);
+  stroke-width: 1;
+}
+
+.capa_motivation { fill: color-mix(in srgb, var(--warning) 14%, var(--panel)); stroke: var(--warning); }
+.capa_business { fill: color-mix(in srgb, var(--warning) 6%, var(--panel)); }
+.capa_application { fill: color-mix(in srgb, var(--primary) 12%, var(--panel)); }
+.capa_technology { fill: color-mix(in srgb, var(--success) 12%, var(--panel)); stroke: var(--success); }
+.capa_implementation { fill: color-mix(in srgb, var(--muted) 12%, var(--panel)); stroke: var(--muted); }
+
+.mapaNombre {
+  fill: var(--text);
+  font-size: 12px;
+}

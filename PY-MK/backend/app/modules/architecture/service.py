@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -119,7 +121,19 @@ def delete_element(db: Session, current_user: CurrentUser, element_id: int) -> N
     _model(db, current_user, item.model_id, mutable=True)
     if is_inventory_element(item):
         raise HTTPException(409, "Este registro se conserva para mantener la trazabilidad del inventario.")
-    db.delete(item); db.commit(); AuditService(db).record(current_user.organization_id, "architecture_element.deleted", "ArchitectureElement", str(element_id), current_user.id)
+    # Sus relaciones se van con él (D-25). La base ya lo hace con ON DELETE CASCADE; aquí se hace explícito
+    # para que no dependa del motor y para dejar en la auditoría cuántas se quitaron.
+    unidas = db.scalars(select(ArchitectureRelationship).where(
+        ArchitectureRelationship.model_id == item.model_id,
+        (ArchitectureRelationship.source_element_id == element_id) | (ArchitectureRelationship.target_element_id == element_id),
+    )).all()
+    if any(r.source_connection_id is not None for r in unidas):
+        raise HTTPException(409, "Este elemento tiene relaciones del inventario y se conserva para mantener la trazabilidad.")
+    for relacion in unidas:
+        db.delete(relacion)
+    db.delete(item); db.commit()
+    AuditService(db).record(current_user.organization_id, "architecture_element.deleted", "ArchitectureElement", str(element_id),
+                            current_user.id, metadata_json=json.dumps({"relationships_removed": len(unidas)}))
 
 
 def create_relationship(db: Session, current_user: CurrentUser,
