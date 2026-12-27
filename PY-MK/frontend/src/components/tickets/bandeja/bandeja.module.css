@@ -1,0 +1,24 @@
+/* Bandeja de tickets del equipo: resumen, filas y detalle. */
+.icono { opacity: 0.7; }
+.iconoPrincipal { color: var(--primary); }
+.iconoAviso { color: var(--warning); }
+.iconoBien { color: var(--success); }
+
+.cifra { font-size: 2rem; }
+.cifraAviso { color: var(--warning); }
+.cifraBien { color: var(--success); }
+
+.contador { margin-left: 6px; }
+.fueraDePlazo { margin-left: 6px; font-size: 0.75rem; font-weight: 700; }
+
+.fila { border-left: 3px solid transparent; }
+.filaVencida { border-left-color: var(--danger); }
+
+.celdaTitulo { display: grid; gap: 4px; min-width: 0; }
+.botonTitulo { text-align: left; font-size: 0.88rem; justify-self: start; }
+.etiquetas { display: flex; flex-wrap: wrap; gap: 4px; padding-left: 12px; }
+.tiempo { display: flex; align-items: center; gap: 4px; }
+.vencido { font-size: 0.68rem; }
+
+.insignias { display: flex; flex-wrap: wrap; gap: 6px; }
+.descripcion { margin: 0; }
