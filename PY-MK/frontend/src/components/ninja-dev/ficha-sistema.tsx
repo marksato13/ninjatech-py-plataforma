@@ -290,14 +290,20 @@ export function FichaSistema({ id }: { id: number }) {
       >
         <div className="entity-form">
           {!entornoModal?.env && (
-            <select value={fe.kind} onChange={(e) => setFe({ ...fe, kind: e.target.value as TipoEntorno })} aria-label="Tipo de entorno">
-              {TIPOS.map((k) => (
-                <option key={k} value={k} disabled={sistema.environments.some((x) => x.kind === k)}>{ENTORNO[k].label}</option>
-              ))}
-            </select>
+            <label>Tipo de entorno
+              <select value={fe.kind} onChange={(e) => setFe({ ...fe, kind: e.target.value as TipoEntorno })}>
+                {TIPOS.map((k) => (
+                  <option key={k} value={k} disabled={sistema.environments.some((x) => x.kind === k)}>{ENTORNO[k].label}</option>
+                ))}
+              </select>
+            </label>
           )}
-          <input value={fe.url} onChange={(e) => setFe({ ...fe, url: e.target.value })} placeholder="URL (https://…)" maxLength={500} />
-          <input value={fe.hosting} onChange={(e) => setFe({ ...fe, hosting: e.target.value })} placeholder="Hosting (p. ej. Oracle Cloud, Vercel)" maxLength={120} />
+          <label>Dirección web
+            <input value={fe.url} onChange={(e) => setFe({ ...fe, url: e.target.value })} placeholder="https://…" maxLength={500} />
+          </label>
+          <label>Dónde está alojado
+            <input value={fe.hosting} onChange={(e) => setFe({ ...fe, hosting: e.target.value })} placeholder="Por ejemplo, Oracle Cloud o Vercel" maxLength={120} />
+          </label>
           <div className={s.dosColumnas}>
             <label className="muted-small">
               Dominio vence
@@ -308,12 +314,9 @@ export function FichaSistema({ id }: { id: number }) {
               <input type="date" value={fe.certificate_expires_at} onChange={(e) => setFe({ ...fe, certificate_expires_at: e.target.value })} />
             </label>
           </div>
-          <input
-            value={fe.secrets_location}
-            onChange={(e) => setFe({ ...fe, secrets_location: e.target.value })}
-            placeholder="Dónde están las claves (nunca las claves)"
-            maxLength={300}
-          />
+          <label>Dónde están las claves (nunca las claves)
+            <input value={fe.secrets_location} onChange={(e) => setFe({ ...fe, secrets_location: e.target.value })} maxLength={300} />
+          </label>
           <label className={s.check}>
             <input type="checkbox" checked={fe.visible_to_client} onChange={(e) => setFe({ ...fe, visible_to_client: e.target.checked })} />
             El cliente ve este entorno en su portal
