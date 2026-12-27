@@ -26,14 +26,29 @@ from app.modules.audit.services.audit_service import AuditService
 from app.modules.projects.services.members import lock_project
 from app.modules.support_tickets.schemas import (
     SupportTicketCreate,
+    SupportTicketDetail,
+    SupportTicketRead,
     SupportTicketUpdate,
     TicketClientDecision,
+    TicketClientMessage,
     TicketConvert,
     TicketEstimate,
     TicketEventCreate,
+    TicketEventRead,
     TicketFromFindingCreate,
     TicketStats,
 )
+
+# D-29 · conversación del portal. Lo que escribe cada parte y lo único que el cliente ve del historial:
+# sus mensajes, las respuestas del equipo y los hitos que ya le afectan. Una nota de cualquier otro tipo
+# es interna y nunca le llega.
+EVENTO_CLIENTE = "client_message"
+EVENTO_EQUIPO = "team_reply"
+MAX_MENSAJE = 2000
+EVENTOS_PUBLICOS = frozenset({
+    EVENTO_CLIENTE, EVENTO_EQUIPO, "status_change",
+    "change_estimated", "change_approved", "change_rejected", "change_converted",
+})
 
 
 def _as_naive_utc(value: datetime) -> datetime:
@@ -361,16 +376,71 @@ class TicketService:
             self.current_user.id,
         )
 
+    def detail(self, ticket_id: int) -> SupportTicketDetail:
+        """El ticket con su historial. El cliente solo ve la conversación y los hitos públicos (D-29)."""
+        ticket = self.get_or_404(ticket_id)
+        eventos = sorted(ticket.events, key=lambda e: (e.created_at, e.id))
+        if self.current_user.role == RoleCode.CLIENT.value:
+            eventos = [e for e in eventos if e.event_type in EVENTOS_PUBLICOS]
+        detalle = SupportTicketRead.model_validate(ticket).model_dump()
+        return SupportTicketDetail(**detalle, events=[TicketEventRead.model_validate(e) for e in eventos])
+
     def add_event(self, ticket_id: int, payload: TicketEventCreate) -> SupportTicketEvent:
+        if payload.event_type == EVENTO_CLIENTE:
+            # Lo que dice el cliente solo lo escribe el cliente, por su propia ruta.
+            raise HTTPException(status_code=422, detail="El equipo no escribe mensajes en nombre del cliente")
+        notas = (payload.notes or "").strip() or None
+        if payload.event_type == EVENTO_EQUIPO and not notas:
+            raise HTTPException(status_code=422, detail="Escribe la respuesta para el cliente")
+        if notas and len(notas) > MAX_MENSAJE:
+            raise HTTPException(status_code=422, detail=f"El texto admite hasta {MAX_MENSAJE} caracteres")
         self.get_or_404(ticket_id)
         event = SupportTicketEvent(
             ticket_id=ticket_id,
             event_type=payload.event_type,
             user_id=self.current_user.id,
-            notes=payload.notes,
+            notes=notas,
         )
         self.db.add(event)
-        self.db.commit()
+        self.db.flush()
+        if payload.event_type == EVENTO_EQUIPO:
+            # Lo lee el cliente: queda en la auditoría, sin copiar el texto.
+            self._audit.record(
+                self.current_user.organization_id, "support_ticket.team_reply", "support_tickets",
+                str(ticket_id), self.current_user.id, json.dumps({"event_id": event.id}),
+            )
+        else:
+            self.db.commit()
+        self.db.refresh(event)
+        return event
+
+    def add_client_message(self, ticket_id: int, payload: TicketClientMessage) -> SupportTicketEvent:
+        """El cliente responde en la conversación de su ticket (D-29)."""
+        if self.current_user.role != RoleCode.CLIENT.value:
+            raise HTTPException(status_code=403, detail="Solo el cliente escribe como cliente")
+        ticket = self.get_or_404(ticket_id, lock=True)  # organización y su propio cliente; si no, 404
+        if ticket.status == TicketStatus.CLOSED:
+            raise HTTPException(
+                status_code=409, detail="Este ticket está cerrado. Si el problema sigue, abre un ticket nuevo."
+            )
+        event = SupportTicketEvent(
+            ticket_id=ticket.id, event_type=EVENTO_CLIENTE, user_id=self.current_user.id, notes=payload.text
+        )
+        self.db.add(event)
+        anterior = str(ticket.status)
+        if ticket.status == TicketStatus.PENDING:
+            # Esperaba su respuesta: vuelve a manos del equipo.
+            ticket.status = TicketStatus.OPEN
+            self.db.add(SupportTicketEvent(
+                ticket_id=ticket.id, event_type="status_change", from_status=anterior,
+                to_status=TicketStatus.OPEN.value, user_id=self.current_user.id,
+            ))
+        self.db.flush()
+        self._audit.record(
+            self.current_user.organization_id, "support_ticket.client_message", "support_tickets",
+            str(ticket.id), self.current_user.id,
+            json.dumps({"event_id": event.id, "status_before": anterior, "status_after": str(ticket.status)}),
+        )
         self.db.refresh(event)
         return event
 

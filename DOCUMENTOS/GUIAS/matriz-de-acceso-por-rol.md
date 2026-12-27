@@ -530,6 +530,7 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | POST | `/api/v1/support-tickets/{ticket_id}/convert` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/support-tickets/{ticket_id}/estimate` | ✅ | ✅ | ✅ | — | — |
 | POST | `/api/v1/support-tickets/{ticket_id}/events` | ✅ | ✅ | ✅ | — | — |
+| POST | `/api/v1/support-tickets/{ticket_id}/messages` | — | — | — | ✅ | — |
 
 ### training
 
