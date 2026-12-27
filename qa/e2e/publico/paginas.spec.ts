@@ -62,6 +62,15 @@ test("/servicios: tres áreas con escena, destacados del panel y formulario por 
   await expect(page.locator("option", { hasText: "AWS" })).toHaveCount(0);
 });
 
+async function projectSection(page: Page, id: string) {
+  // El navegador resuelve el fragmento en toda la página, incluida la cabecera.
+  const target = page.locator(`[id="${id}"]`);
+  await expect(target).toHaveCount(1);
+  const section = target.and(page.locator("main section"));
+  await expect(section).toHaveCount(1);
+  return section;
+}
+
 test("/servicios: cada enlace de trabajos apunta a una sección publicada", async ({ page }) => {
   await page.goto("/servicios");
   const targets = await page.locator('main a[href^="/proyectos#"]').evaluateAll(
@@ -70,7 +79,7 @@ test("/servicios: cada enlace de trabajos apunta a una sección publicada", asyn
   expect(targets).toEqual(expect.arrayContaining(["#infraestructura", "#desarrollo", "#en-preparacion"]));
   await page.goto("/proyectos");
   for (const target of targets) {
-    await expect(page.locator(`section${target}`)).toHaveCount(1);
+    await projectSection(page, target.slice(1));
   }
 });
 
@@ -88,8 +97,7 @@ test.describe("Servicios a Proyectos con entrada táctil", () => {
       await page.locator(`main a[href="${destino}"]`).tap();
       await expect(page).toHaveURL(destino);
 
-      const seccion = page.locator(`main section#${area}`);
-      await expect(seccion).toHaveCount(1);
+      const seccion = await projectSection(page, area);
       const titulo = seccion.getByRole("heading", { level: 2 });
       await expect(titulo).toBeVisible();
       await expect.poll(() => titulo.evaluate(el => {
