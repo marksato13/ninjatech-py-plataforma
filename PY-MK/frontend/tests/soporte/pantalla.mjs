@@ -45,6 +45,15 @@ function campoDentro(children) {
   return null;
 }
 
+function botonesEnvio(children, encontrados = []) {
+  for (const c of Array.isArray(children) ? children.flat(Infinity) : [children]) {
+    if (!c || typeof c !== "object" || !c.props) continue;
+    if (c.type === "button" && c.props.type === "submit") encontrados.push(c);
+    else botonesEnvio(c.props.children, encontrados);
+  }
+  return encontrados;
+}
+
 const texto = (children) => (Array.isArray(children) ? children : [children]).filter((c) => typeof c === "string").join("").trim();
 
 /**
@@ -56,8 +65,9 @@ const texto = (children) => (Array.isArray(children) ? children : [children]).fi
  * @param {Record<string, Error>} [opts.fallan] funciones de la API que fallan desde el principio.
  * @param {string} [opts.exportar] pieza que se monta, si no es la exportación por defecto.
  * @param {Record<string, unknown>} [opts.props] propiedades de esa pieza.
+ * @param {boolean} [opts.mutaciones] `useMutation` ejecuta de verdad `mutationFn`, `onSuccess` y `onError`.
  */
-export async function montar(file, { api: values, reales = [], fixtures = {}, fallan = {}, exportar = "default", props = {} }) {
+export async function montar(file, { api: values, reales = [], fixtures = {}, fallan = {}, exportar = "default", props = {}, mutaciones = false }) {
   const failures = new Map(Object.entries(fallan));
   const calls = [];
   const llamadas = [];
@@ -75,14 +85,16 @@ export async function montar(file, { api: values, reales = [], fixtures = {}, fa
   const fields = new Map();
   const modals = new Map();
   const cache = new Map();
+  const pendientes = [];
+  const envios = new Map();
   const siempre = ["components/ui/query-state", "components/ui/button", "components/ui/empty-state", "components/ui/icon-container"];
 
   function resolver(name, parent) {
     const base = name.startsWith("@/") ? path.join(SRC, name.slice(2)) : name.startsWith(".") ? path.resolve(path.dirname(parent), name) : null;
     if (!base) return null;
-    const rel = path.relative(SRC, base);
+    const rel = path.relative(SRC, base).split(path.sep).join("/");
     if (![...siempre, ...reales].some((prefix) => rel.startsWith(prefix))) return null;
-    return [".tsx", ".ts"].map((ext) => base + ext).find((f) => fs.existsSync(f));
+    return [".tsx", ".ts", "/index.ts"].map((ext) => base + ext).find((f) => fs.existsSync(f));
   }
 
   function requireFor(parent) {
@@ -113,6 +125,10 @@ export async function montar(file, { api: values, reales = [], fixtures = {}, fa
           // Sin `aria-label`, un campo dentro de su <label> se busca por su texto de ejemplo.
           const field = props?.["aria-label"] ?? props?.placeholder;
           if (["input", "select", "textarea"].includes(type) && field) fields.set(field, props.onChange);
+          // Un botón «submit» sin onClick envía su formulario: se recuerda qué onSubmit llama.
+          if (type === "form" && props?.onSubmit) {
+            for (const boton of botonesEnvio(props.children)) envios.set(boton.props["aria-label"] ?? texto(boton.props.children), props.onSubmit);
+          }
           // Un campo dentro de su <label> visible también se busca por el texto de esa etiqueta.
           // Con dos iguales gana el último dibujado: el de un diálogo abierto sobre la página.
           if (type === "label") {
@@ -139,7 +155,28 @@ export async function montar(file, { api: values, reales = [], fixtures = {}, fa
           };
         },
         useQueryClient: () => ({ invalidateQueries() {}, setQueryData() {} }),
-        useMutation: () => ({ mutate() {}, isPending: false }),
+        useMutation: (options) => {
+          if (!mutaciones) return { mutate() {}, isPending: false };
+          // Ocupa un hueco de estado, como un hook más, para recordar si está en curso.
+          const index = hook++;
+          if (!(index in state)) state[index] = { isPending: false };
+          const slot = state[index];
+          const lanzar = async (vars) => {
+            slot.isPending = true;
+            try {
+              const data = await options.mutationFn(vars);
+              slot.isPending = false;
+              await options.onSuccess?.(data, vars);
+              return data;
+            } catch (error) {
+              slot.isPending = false;
+              await options.onError?.(error, vars);
+            } finally {
+              await options.onSettled?.();
+            }
+          };
+          return { mutate: (vars) => { pendientes.push(lanzar(vars)); }, mutateAsync: lanzar, isPending: slot.isPending };
+        },
       };
       if (name.startsWith("@/")) return new Proxy({}, { get: () => () => null });
       return require(name);
@@ -173,6 +210,7 @@ export async function montar(file, { api: values, reales = [], fixtures = {}, fa
   const render = () => {
     hook = 0;
     buttons.clear();
+    envios.clear();
     fields.clear();
     modals.clear();
     return renderToStaticMarkup(React.createElement(Page, props));
@@ -181,7 +219,8 @@ export async function montar(file, { api: values, reales = [], fixtures = {}, fa
   const press = async (label) => {
     const props = buttons.get(label);
     if (!props) throw new Error(`No hay botón «${label}». Hay: ${[...buttons.keys()].join(", ")}`);
-    await props.onClick?.({ preventDefault() {} });
+    if (props.onClick) await props.onClick({ preventDefault() {} });
+    else if (!props.disabled) await envios.get(label)?.({ preventDefault() {} });
     await new Promise((resolve) => setImmediate(resolve));
     return render();
   };
@@ -201,5 +240,15 @@ export async function montar(file, { api: values, reales = [], fixtures = {}, fa
     await new Promise((resolve) => setImmediate(resolve));
     return render();
   };
-  return { failures, calls, llamadas, render, refresh, press, type, cambiar, buttons, fields, modals };
+  // Envía el formulario de un botón «submit», aunque otro botón se llame igual.
+  const enviar = async (label) => {
+    const onSubmit = envios.get(label);
+    if (!onSubmit) throw new Error(`No hay formulario que envíe «${label}». Hay: ${[...envios.keys()].join(", ")}`);
+    await onSubmit({ preventDefault() {} });
+    await new Promise((resolve) => setImmediate(resolve));
+    return render();
+  };
+  // Espera a que terminen las mutaciones lanzadas y vuelve a dibujar.
+  const esperar = async () => { while (pendientes.length) await pendientes.shift(); return render(); };
+  return { failures, calls, llamadas, render, refresh, press, type, cambiar, enviar, esperar, buttons, fields, modals };
 }

@@ -92,3 +92,73 @@
   border-radius: 8px;
   background: var(--primary-soft);
 }
+
+/* Color de cada capa y de cada origen: una sola variable, usada por punto, borde y chip. */
+:is(.layer, .nodo, .chipCapa)[data-capa="entrada"] { --capa: var(--warning); }
+:is(.layer, .nodo, .chipCapa)[data-capa="registro"] { --capa: var(--primary); }
+:is(.layer, .nodo, .chipCapa)[data-capa="generacion"] { --capa: var(--security); }
+:is(.layer, .nodo, .chipCapa)[data-capa="entrega"] { --capa: var(--success); }
+.origen[data-origen="propio"] { --origen: var(--security); }
+.origen[data-origen="abierto"] { --origen: var(--primary); }
+.origen[data-origen="comercial"] { --origen: var(--danger); }
+.origen[data-origen="manual"] { --origen: var(--warning); }
+
+.layer span { background: var(--capa); }
+
+.contenedor { display: flex; flex-direction: column; gap: 12px; }
+.pestanas { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.pestana { font-size: 13px; }
+.proposito { font-size: 12px; color: var(--muted); margin-left: 4px; }
+
+.capaDescripcion { margin: 12px 0 0; font-size: var(--guide-text, 12.5px); }
+
+/* Mapa */
+.leyenda { display: flex; gap: 16px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
+.zonaMapa { display: flex; gap: 12px; align-items: stretch; }
+.lienzo { flex: 1; height: 520px; border-radius: 14px; border: 1px solid var(--line); overflow: hidden; background: var(--bg-soft); }
+.miniMapa { background: var(--panel); }
+.ayuda { font-size: 12px; color: var(--muted); margin: 0; }
+
+.nodo {
+  min-width: 190px;
+  max-width: 230px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.nodo[data-seleccionado] { border-color: var(--capa); box-shadow: 0 0 0 2px color-mix(in srgb, var(--capa) 27%, transparent); }
+.asa { opacity: 0; }
+.cabeceraNodo { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.punto { width: 7px; height: 7px; border-radius: 99px; background: var(--capa); flex-shrink: 0; }
+.tituloNodo { font-size: 13px; color: var(--text); line-height: 1.25; }
+.resumenNodo { font-size: 11.5px; color: var(--muted); margin: 0; line-height: 1.4; }
+
+.panelDetalle { width: 350px; flex-shrink: 0; padding: 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); overflow-y: auto; max-height: 520px; }
+.cabeceraPanel { display: flex; justify-content: space-between; gap: 8px; }
+.tituloPanel { margin: 0; font-size: 15px; color: var(--text); }
+.cerrar { padding: 4px; line-height: 0; }
+.chipCapa { display: inline-block; margin-top: 8px; padding: 2px 8px; border-radius: 99px; font-size: 10.5px; background: color-mix(in srgb, var(--capa) 12%, transparent); color: var(--capa); }
+
+/* Detalle de un paso */
+.parrafo { font-size: var(--guide-text, 12.5px); color: var(--muted); line-height: 1.6; margin-top: 10px; }
+.norma { font-size: var(--guide-text, 11.5px); color: var(--muted); margin-top: 12px; display: flex; gap: 6px; }
+.iconoNorma { flex-shrink: 0; margin-top: 2px; }
+.subtitulo { font-size: var(--guide-text, 12px); color: var(--text); margin-top: 16px; margin-bottom: 6px; }
+.entregables { margin: 0; padding-left: 18px; font-size: var(--guide-text, 12px); color: var(--muted); }
+.entregables li { margin-bottom: 3px; }
+.herramienta { padding: 10px; border-radius: 10px; border: 1px solid var(--line); margin-bottom: 8px; }
+.cabeceraHerramienta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.nombreHerramienta { font-size: var(--guide-text, 12.5px); color: var(--text); }
+.origen { padding: 1px 7px; border-radius: 99px; font-size: var(--guide-tag, 10px); background: color-mix(in srgb, var(--origen) 12%, transparent); color: var(--origen); }
+.enlace { color: var(--primary); line-height: 0; }
+.papel { font-size: var(--guide-text, 11.5px); color: var(--muted); margin: 6px 0 0; line-height: 1.5; }
+.limite { font-size: var(--guide-note, 11px); color: var(--warning); margin: 6px 0 0; line-height: 1.5; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nodo { transition: none; }
+  .step[open] .chevron { transition: none; }
+}
