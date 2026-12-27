@@ -215,6 +215,9 @@ Expected substring: not "/solucion"
 
 ## ~~11-P-09~~ · Páginas públicas interiores sobre la portada
 
+- [x] 27/12/2026. Para comprobar los tres enlaces en el sitio publicado, ejecutar **CI** manualmente con la opción `verificar_enlaces_publicos`. Por defecto está desactivada. El trabajo «Enlaces públicos en producción» usa Chromium anónimo y `qa/playwright.tactil.config.ts`, con un trabajador y sin reintentos. Cada toque a 390 × 844 debe producir un evento táctil de confianza, ir a la sección única y dejar el título estable y descubierto bajo la cabecera, sin errores de JavaScript ni desborde lateral.
+  - Desde `qa`, `npx playwright test --config=playwright.tactil.config.ts --list` enumeró únicamente infraestructura, desarrollo y en-preparacion. `npm run typecheck` (tsc) pasó. Para dar por verificado el sitio publicado, comprobar los tres resultados en el registro del trabajo manual. El CI ordinario conserva la URL local.
+
 - [x] 27/12/2026. Kage reforzó la comprobación de los enlaces de Servicios en `qa/e2e/publico/paginas.spec.ts`. En escritorio y con entrada táctil, cada destino debe tener un solo identificador en toda la página y ser una sección de `main`. Así se detecta, por ejemplo, una cabecera que comparte el identificador de la sección. TypeScript de QA terminó con código 0 y Playwright enumeró los cuatro casos. La prueba táctil en producción sigue pendiente.
 - [x] 22/12/2026. Kage añadió tres pruebas de navegación táctil a 390 × 844 en `qa/e2e/publico/paginas.spec.ts`. Al tocar cada enlace de Servicios se comprueban el ancla de Proyectos, el título completo bajo la cabecera y el ancho de ambas páginas. TypeScript de QA terminó con código 0 y Playwright enumeró los tres casos. La comprobación en producción sigue pendiente porque el proceso local no arrancó (`spawn EPERM`).
 
