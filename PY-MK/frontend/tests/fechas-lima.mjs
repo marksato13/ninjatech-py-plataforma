@@ -35,7 +35,14 @@ const shared = {
   "next/link": ({ href, children }) => React.createElement("a", { href }, children),
 };
 const { DecisionDocumento } = load("components/portal/decision-documento.tsx", shared);
-const { AvisoGarantia, CambioCliente } = load("components/tickets/solicitud-cambio.tsx", shared);
+// D-18: la solicitud de cambio vive en piezas dentro de components/tickets/cambio/.
+const css = new Proxy({}, { get: (_, key) => String(key) });
+const cambioDatos = load("components/tickets/cambio/datos.ts");
+const cambioComunes = load("components/tickets/cambio/comunes.tsx", { ...shared, "./datos": cambioDatos, "./cambio.module.css": { default: css } });
+const { AvisoGarantia } = cambioComunes;
+const { CambioCliente } = load("components/tickets/cambio/cliente.tsx", {
+  ...shared, "./datos": cambioDatos, "./comunes": cambioComunes, "./cambio.module.css": { default: css },
+});
 const { Requisitos } = load("components/requisitos/requisitos.tsx", {
   ...shared, "@/lib/api/requisitos": {},
   "@/components/proyectos/evidencias": { useProjectEvidence: () => ({ query: {}, items: [] }) },
