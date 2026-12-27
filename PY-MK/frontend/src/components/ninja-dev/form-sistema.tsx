@@ -64,18 +64,19 @@ export function FormSistema({ sistema, clientId, clients, projects, saving, onSu
   return (
     <div className="entity-form">
       {!sistema && !clientId && (
-        <select value={f.client_id} onChange={set("client_id")} aria-label="Cliente">
-          <option value="">Cliente *</option>
-          {clients.map((c) => <option key={c.id} value={c.id}>{c.company_name}</option>)}
-        </select>
+        <label>Cliente
+          <select value={f.client_id} onChange={set("client_id")}>
+            <option value="">Elige un cliente</option>
+            {clients.map((c) => <option key={c.id} value={c.id}>{c.company_name}</option>)}
+          </select>
+        </label>
       )}
-      <input value={f.name} onChange={set("name")} placeholder="Nombre del sistema *" maxLength={160} />
-      <textarea
-        value={f.description}
-        onChange={set("description")}
-        placeholder="Qué hace, en una línea que entienda el cliente"
-        rows={2}
-      />
+      <label>Nombre del sistema
+        <input value={f.name} onChange={set("name")} maxLength={160} />
+      </label>
+      <label>Qué hace, en una línea que entienda el cliente
+        <textarea value={f.description} onChange={set("description")} rows={2} />
+      </label>
       <label className="muted-small">
         Stack de partida según el tipo de proyecto
         <select
@@ -116,7 +117,9 @@ export function FormSistema({ sistema, clientId, clients, projects, saving, onSu
       <p className="muted-small" style={{ margin: 0 }}>
         Cuándo conviene cada opción: <Link href="/dashboard/ninja-dev">Guía Ninja Dev</Link>.
       </p>
-      <input value={f.repository_url} onChange={set("repository_url")} placeholder="Repositorio (no lo ve el cliente)" maxLength={500} />
+      <label>Repositorio (no lo ve el cliente)
+        <input value={f.repository_url} onChange={set("repository_url")} placeholder="https://…" maxLength={500} />
+      </label>
       <div className={s.dosColumnas}>
         <label className="muted-small">
           Estado

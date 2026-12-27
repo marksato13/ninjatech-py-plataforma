@@ -1,0 +1,82 @@
+/* Listado de proyectos: cambio de vista, cuadrícula y tablero por estado. */
+.vistas {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  align-self: end;
+}
+
+.vista {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 10px;
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  cursor: pointer;
+}
+
+.vista[aria-pressed="true"] {
+  background: var(--primary);
+  color: #fff;
+}
+
+.cuadricula {
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+}
+
+.tablero {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(260px, 1fr));
+  gap: 12px;
+  overflow-x: auto;
+}
+
+.columna {
+  --estado: var(--line);
+  background: color-mix(in srgb, var(--estado) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--estado) 20%, transparent);
+  border-top: 3px solid var(--estado);
+  border-radius: 12px;
+  padding: 12px 10px;
+  min-height: 200px;
+}
+
+.columna[data-estado="planning"] { --estado: var(--primary); }
+.columna[data-estado="active"] { --estado: var(--success); }
+.columna[data-estado="paused"] { --estado: var(--warning); }
+.columna[data-estado="completed"] { --estado: var(--muted); }
+
+.cabeceraColumna {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.tituloColumna {
+  font-weight: 700;
+  font-size: 0.82rem;
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.cuenta {
+  background: color-mix(in srgb, var(--estado) 18%, transparent);
+  color: var(--text);
+  border-radius: 20px;
+  padding: 1px 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.tarjetas { display: grid; gap: 10px; }
+
+.sinProyectos {
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-align: center;
+  padding: 16px 0;
+}

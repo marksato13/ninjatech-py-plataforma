@@ -51,12 +51,11 @@ export function Cobertura({ consulta, casos }: { consulta: ConsultaCobertura; ca
                 </p>
                 {plegable ? (
                   <button
-                    className="button button-secondary justify-self-start"
+                    className="button button-secondary min-h-11 justify-self-start"
                     type="button"
                     aria-expanded={visible}
                     aria-controls={listaId}
                     onClick={() => setExpandida(!expandida)}
-                    style={{ minHeight: 44 }}
                   >
                     {visible ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
                     {visible ? "Ocultar requisitos" : "Ver requisitos"}
@@ -109,11 +108,10 @@ export function SelectorRequisitos({ consulta, codigos, cambiar, guardando }: {
         : consulta.data?.items.length ? (
           <div className="grid">
             {consulta.data.items.map((item) => (
-              <label key={item.code} className="flex min-w-0 items-center gap-2 py-1" style={{ minHeight: 44 }}>
+              <label key={item.code} className="flex min-h-11 min-w-0 items-center gap-2 py-1">
                 <input
                   type="checkbox"
-                  className="flex-none"
-                  style={{ width: 16, height: 16, padding: 0, accentColor: "var(--primary)" }}
+                  className="h-4 w-4 flex-none !p-0 accent-[var(--primary)]"
                   checked={codigos.includes(item.code)}
                   onChange={(e) => cambiar(item.code, e.target.checked)}
                 />

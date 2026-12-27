@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
+import { cargarRequisitos } from "./soporte/requisitos.mjs";
 import { compileFunction } from "node:vm";
 import { estados } from "./soporte/estados.mjs";
 import { cargarSeguimiento } from "./soporte/seguimiento.mjs";
@@ -46,7 +47,7 @@ const { default: Center } = load("app/(admin)/dashboard/projects/[projectId]/cen
   "@/components/tracking/team-project-issues": { TeamProjectIssues: () => null },
   "@/components/tracking/hitos-de-pago": { HitosDePago: () => null },
 });
-const { Requisitos } = load("components/requisitos/requisitos.tsx", {
+const { Requisitos } = cargarRequisitos(load, {
   ...shared, "@/lib/api": {}, "@/lib/api/requisitos": {},
   "@/components/portal/etiquetas": load("components/portal/etiquetas.ts"),
   "@/components/proyectos/evidencias": { useProjectEvidence: () => ({ query: {}, items: [] }) },
