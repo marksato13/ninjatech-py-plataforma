@@ -4,8 +4,8 @@ import { useState, type FormEvent } from "react";
 import { fechaHora } from "@/components/portal/etiquetas";
 import { Modal } from "@/components/ui/modal";
 import { ErrorState, LoadingState } from "@/components/ui/query-state";
-import { notifyError, notifySuccess } from "@/lib/alerts";
-import { assignJobApplicationReviewer, getUsers } from "@/lib/api";
+import { confirmDelete, notifyError, notifySuccess } from "@/lib/alerts";
+import { assignJobApplicationReviewer, getUsers, removeJobApplicationReviewer, type ApplicationAssignmentItem } from "@/lib/api";
 import { QK } from "@/lib/query-keys";
 
 import type { PropsPieza } from "./ficha";
@@ -23,12 +23,15 @@ export function Revisores({ ficha, refrescar, puedeAsignar }: PropsPieza & { pue
         <div className="empty-state">No hay revisores asignados.</div>
       ) : (
         <div className="table-like">
-          <div className="table-row table-head"><span>Revisor</span><span>Rol</span><span>Asignado</span></div>
+          <div className="table-row table-head">
+            <span>Revisor</span><span>Rol</span><span>Asignado</span>{puedeAsignar ? <span>Acciones</span> : null}
+          </div>
           {assignments.map((a) => (
             <div className="table-row" key={a.id}>
               <span>{textoPersona(a.reviewer_name, a.reviewer_user_id)}</span>
               <span>{textoRol(a.role)}</span>
               <span>{fechaHora(a.assigned_at)}</span>
+              {puedeAsignar ? <span><QuitarRevisor applicationId={ficha.application.id} asignacion={a} refrescar={refrescar} /></span> : null}
             </div>
           ))}
         </div>
@@ -101,5 +104,38 @@ function AsignarRevisor({ ficha: { application, assignments }, refrescar }: Prop
         ) : null}
       </Modal>
     </>
+  );
+}
+
+/** D-26: quitar no es borrar. Se retira el acceso; lo que escribió se queda y la retirada va al historial. */
+function QuitarRevisor({ applicationId, asignacion, refrescar }: {
+  applicationId: number;
+  asignacion: ApplicationAssignmentItem;
+  refrescar: PropsPieza["refrescar"];
+}) {
+  const nombre = textoPersona(asignacion.reviewer_name, asignacion.reviewer_user_id);
+  const quitar = useMutation({
+    mutationFn: () => removeJobApplicationReviewer(applicationId, asignacion.reviewer_user_id),
+    onSuccess: async () => {
+      await refrescar();
+      notifySuccess("Revisor quitado", "Sus notas y evaluaciones se conservan.");
+    },
+    onError: (error) => void notifyError("No se pudo quitar", error.message),
+  });
+
+  async function pedir() {
+    const ok = await confirmDelete({
+      title: `¿Quitar a ${nombre} como revisor?`,
+      text: "Pierde el acceso a esta postulación. Sus notas y evaluaciones se conservan, y la retirada queda en el historial.",
+      confirmText: "Quitar revisor",
+    });
+    if (ok) quitar.mutate();
+  }
+
+  return (
+    <button className="button button-ghost button-sm" type="button" disabled={quitar.isPending}
+      aria-label={`Quitar a ${nombre} como revisor`} onClick={() => void pedir()}>
+      {quitar.isPending ? "Quitando…" : "Quitar"}
+    </button>
   );
 }

@@ -8,21 +8,23 @@ import { confirmAction } from "@/lib/alerts";
 import type { ArchitectureLayer, ArchitectureModel, DashboardClient, TechnologySyncResult } from "@/lib/api";
 import { ApiError } from "@/lib/session-expired";
 import styles from "./architecture.module.css";
+import { CAPAS as layers, ESTADOS, SITUACIONES } from "./datos";
+import { AccionesElemento, AccionesModelo, NuevoElemento, Relaciones } from "./editor";
+import { MapaModelo } from "./mapa";
 
-const layers = [
-  ["motivation", "Motivación"], ["business", "Negocio"], ["application", "Aplicación"],
-  ["technology", "Tecnología"], ["implementation", "Implementación"],
-] as const satisfies readonly [ArchitectureLayer, string][];
-const states = new Map([["baseline", "Actual"], ["target", "Objetivo"], ["transition", "Transición"]]);
-const statuses = new Map([["draft", "Borrador"], ["approved", "Aprobado"], ["superseded", "Reemplazado"]]);
+const states = new Map<string, string>(ESTADOS);
+const statuses = new Map<string, string>(SITUACIONES);
 
 type BrowserProps = {
   models: ArchitectureModel[];
   clients: Pick<DashboardClient, "id" | "company_name">[];
   sync?: UseMutationResult<TechnologySyncResult, Error, number>;
+  /** D-25: admin con escritura en Arquitectura. Crea, edita y borra en los modelos no aprobados. */
+  canWrite?: boolean;
+  onCambio?: () => Promise<unknown>;
 };
 
-export function ModelBrowser({ models, clients, sync }: BrowserProps) {
+export function ModelBrowser({ models, clients, sync, canWrite = false, onCambio = async () => {} }: BrowserProps) {
   const [clientId, setClientId] = useState("");
   const [modelId, setModelId] = useState<number>();
   const names = new Map(clients.map(client => [client.id, client.company_name]));
@@ -60,7 +62,9 @@ export function ModelBrowser({ models, clients, sync }: BrowserProps) {
       </section>
       {selected ? (
         <ModelLayers key={selected.id} model={selected} client={clientName(selected.client_id)}
-          sync={selected.status === "draft" ? sync : undefined} onStart={() => setModelId(selected.id)} />
+          sync={selected.status === "draft" ? sync : undefined} onStart={() => setModelId(selected.id)}
+          editable={canWrite && selected.status !== "approved"} aprobado={canWrite && selected.status === "approved"}
+          onCambio={onCambio} />
       ) : (
         <EmptyState icon={Layers} title="Este cliente ya no tiene modelos disponibles"
           action={{ label: "Ver todos los clientes", onClick: () => setClientId("") }} />
@@ -83,16 +87,27 @@ type LayerProps = {
   client: string;
   sync?: BrowserProps["sync"];
   onStart: () => void;
+  editable: boolean;
+  /** Con permiso de escritura, pero el modelo está aprobado: se explica por qué no hay botones. */
+  aprobado: boolean;
+  onCambio: () => Promise<unknown>;
 };
 
-function ModelLayers({ model, client, sync, onStart }: LayerProps) {
+function ModelLayers({ model, client, sync, onStart, editable, aprobado, onCambio }: LayerProps) {
   const elements = model.elements.filter(item => item.model_id === model.id);
+  // El mapa, las relaciones y las confirmaciones trabajan solo con lo que es de este modelo.
+  const propio: ArchitectureModel = { ...model, elements,
+    relationships: (model.relationships ?? []).filter(r => r.model_id === model.id) };
   const [layer, setLayer] = useState<ArchitectureLayer>(() =>
     layers.find(([key]) => elements.some(item => item.layer === key))?.[0] ?? "motivation"
   );
   const rows = elements.filter(item => item.layer === layer);
   const label = layers.find(([key]) => key === layer)?.[1];
   const current = sync?.variables === model.id ? sync : undefined;
+  const cambio = async (capa?: ArchitectureLayer) => {
+    await onCambio();
+    if (capa) setLayer(capa);
+  };
 
   async function synchronize() {
     if (!sync || sync.isPending) return;
@@ -118,6 +133,10 @@ function ModelLayers({ model, client, sync, onStart }: LayerProps) {
           {statuses.get(model.status) ?? model.status}
         </span>
       </div>
+      {editable && <AccionesModelo model={propio} onCambio={onCambio} />}
+      {aprobado && <p className="muted-small">Un modelo aprobado ya no se cambia. Crea una versión nueva para modificarlo.</p>}
+
+      <MapaModelo model={propio} />
 
       {sync && (
         <div className={styles.sync}>
@@ -146,10 +165,13 @@ function ModelLayers({ model, client, sync, onStart }: LayerProps) {
         ))}
       </div>
 
+      {editable && <div className={styles.acciones}><NuevoElemento model={propio} capa={layer} onCambio={cambio} /></div>}
+
       {!elements.length ? (
         <EmptyState icon={Layers} title="Este modelo aún no tiene elementos"
           description={current?.isSuccess ? "No se encontraron elementos para incorporar desde el inventario."
-            : sync ? "Sincroniza el inventario para incorporar elementos a la capa tecnológica."
+            : sync ? `Sincroniza el inventario para incorporar elementos a la capa tecnológica${editable ? ", o crea uno con «Nuevo elemento»" : ""}.`
+            : editable ? "Crea el primer elemento con «Nuevo elemento»."
             : "Elige otro modelo para consultar sus capas."} />
       ) : !rows.length ? (
         <EmptyState icon={Layers} title={`La capa de ${label} no tiene elementos`}
@@ -162,6 +184,7 @@ function ModelLayers({ model, client, sync, onStart }: LayerProps) {
               <th scope="col">Elemento</th>
               <th scope="col">Tipo ArchiMate</th>
               <th scope="col">Origen</th>
+              {editable && <th scope="col">Acciones</th>}
             </tr>
           </thead>
           <tbody>
@@ -180,11 +203,14 @@ function ModelLayers({ model, client, sync, onStart }: LayerProps) {
                     )}
                   </div>
                 </td>
+                {editable && <td data-label="Acciones"><AccionesElemento model={propio} elemento={item} onCambio={cambio} /></td>}
               </tr>
             ))}
           </tbody>
         </table>
       )}
+
+      <Relaciones model={propio} editable={editable} onCambio={onCambio} />
     </section>
   );
 }

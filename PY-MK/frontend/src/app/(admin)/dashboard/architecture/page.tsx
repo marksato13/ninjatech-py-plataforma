@@ -9,6 +9,7 @@ import { getArchitectureModels, getClients, getMisMenus, syncArchitectureTechnol
 import { useMiAcceso } from "@/lib/hooks/use-mi-acceso";
 import { QK } from "@/lib/query-keys";
 import { ApiError } from "@/lib/session-expired";
+import { NuevoModelo } from "./editor";
 import { ModelBrowser } from "./model-browser";
 
 export default function ArchitecturePage() {
@@ -37,10 +38,14 @@ export default function ArchitecturePage() {
   const sources = ["/dashboard/devices", "/dashboard/clients", "/dashboard/integrations", "/dashboard/services"];
   const canSync = (role === "admin" || role === "super_admin") && nivelDeRuta("/dashboard/architecture") === "write"
     && sources.every(path => nivelDeRuta(path) !== "none" && !isBlocked(path));
-  return <ArchitectureList key={scope} scope={scope} canReadClients={canRead("/dashboard/clients")} canSync={canSync} />;
+  const canWrite = (role === "admin" || role === "super_admin") && nivelDeRuta("/dashboard/architecture") === "write";
+  return <ArchitectureList key={scope} scope={scope} canReadClients={canRead("/dashboard/clients")} canSync={canSync}
+    canWrite={canWrite} />;
 }
 
-function ArchitectureList({ scope, canReadClients, canSync }: { scope: string; canReadClients: boolean; canSync: boolean }) {
+function ArchitectureList({ scope, canReadClients, canSync, canWrite }: {
+  scope: string; canReadClients: boolean; canSync: boolean; canWrite: boolean;
+}) {
   const models = useQuery({
     queryKey: [...QK.architectureModels(), scope], queryFn: getArchitectureModels, retry: false,
   });
@@ -49,7 +54,8 @@ function ArchitectureList({ scope, canReadClients, canSync }: { scope: string; c
     retry: false,
     onSuccess: async () => { await models.refetch(); },
   });
-  const loadNames = canReadClients && models.isSuccess && models.data.length > 0;
+  // Para crear un modelo hace falta elegir cliente, aunque todavía no haya ninguno.
+  const loadNames = canReadClients && models.isSuccess && (models.data.length > 0 || canWrite);
   const clients = useQuery({
     queryKey: [...QK.clients(), "architecture", scope], queryFn: getClients, enabled: loadNames, retry: false,
   });
@@ -63,10 +69,13 @@ function ArchitectureList({ scope, canReadClients, canSync }: { scope: string; c
     <section className="page-stack">
       <div className="section-heading">
         <h2>Arquitectura empresarial</h2>
-        <Button variant="secondary" loading={refreshing} onClick={refresh}>
-          <RefreshCw size={16} aria-hidden="true" />
-          {refreshing ? "Actualizando…" : models.isError ? "Reintentar" : "Actualizar"}
-        </Button>
+        <div className="panel-actions">
+          {canWrite && models.isSuccess && clients.isSuccess && <NuevoModelo clients={clients.data} onCambio={() => models.refetch()} />}
+          <Button variant="secondary" loading={refreshing} onClick={refresh}>
+            <RefreshCw size={16} aria-hidden="true" />
+            {refreshing ? "Actualizando…" : models.isError ? "Reintentar" : "Actualizar"}
+          </Button>
+        </div>
       </div>
 
       {models.isPending && <p role="status">Cargando modelos de arquitectura…</p>}
@@ -79,7 +88,8 @@ function ArchitectureList({ scope, canReadClients, canSync }: { scope: string; c
       )}
       {models.isSuccess && (models.data.length === 0 ? (
         <EmptyState icon={Layers} title="No hay modelos disponibles"
-          description="Cuando el equipo registre un modelo para tus clientes, podrás consultar sus capas aquí." />
+          description={canWrite ? "Crea el primero con «Nuevo modelo»: eliges el cliente y después añades sus elementos."
+            : "Cuando el equipo registre un modelo para tus clientes, podrás consultar sus capas aquí."} />
       ) : (
         <>
           {loadNames && clients.isError && (
@@ -91,7 +101,7 @@ function ArchitectureList({ scope, canReadClients, canSync }: { scope: string; c
             </div>
           )}
           <ModelBrowser models={models.data} clients={loadNames && clients.isSuccess ? clients.data : []}
-            sync={canSync ? sync : undefined} />
+            sync={canSync ? sync : undefined} canWrite={canWrite} onCambio={() => models.refetch()} />
         </>
       ))}
     </section>
