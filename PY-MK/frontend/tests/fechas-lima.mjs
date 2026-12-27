@@ -41,10 +41,13 @@ const { Requisitos } = cargarRequisitos(load, {
   ...shared, "@/lib/api/requisitos": {},
   "@/components/proyectos/evidencias": { useProjectEvidence: () => ({ query: {}, items: [] }) },
 });
-const { PruebasAceptacion } = load("components/uat/pruebas-aceptacion.tsx", {
+// Pruebas de aceptación está en piezas (D-16): se cargan con los mismos módulos falsos.
+const uat = {
   ...shared, "@/lib/auth": { getStoredUser: () => ({ role: "client" }) },
-  "./cobertura": { Cobertura: () => null, SelectorRequisitos: () => null },
-});
+  "./cobertura": { Cobertura: () => null, SelectorRequisitos: () => null }, "./uat.module.css": {},
+};
+for (const pieza of ["datos", "resumen", "caso", "edicion"]) uat[`./${pieza}`] = load(`components/uat/${pieza}.${pieza === "datos" ? "ts" : "tsx"}`, uat);
+const { PruebasAceptacion } = load("components/uat/pruebas-aceptacion.tsx", uat);
 
 // Hecho en Lima el 25 de diciembre a las 21:00. El servidor lo envía en UTC y sin zona.
 const NOCHE_EN_LIMA = "2026-12-26T02:00:00";

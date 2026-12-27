@@ -1,0 +1,38 @@
+/* Pruebas de aceptación: compartido por la vista del equipo y la del cliente. */
+.tarjeta {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-strong);
+  min-width: 0;
+}
+
+.texto { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sinMargen { margin: 0; }
+.cifras { font-variant-numeric: tabular-nums; }
+.fila { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.bloque { display: grid; gap: 4px; }
+.lista { display: grid; gap: 10px; }
+.acciones { flex-wrap: wrap; }
+.alto { min-height: 44px; }
+
+.barra { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.relleno { height: 100%; background: var(--success); transition: width 300ms var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .relleno { transition: none; } }
+
+.acta { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; border-color: var(--success); }
+.iconoActa { color: var(--success); flex-shrink: 0; margin-top: 2px; }
+.textoActa { display: grid; gap: 2px; flex: 1 1 200px; min-width: 0; }
+
+.cabeceraCaso { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.tituloCaso { min-width: 0; overflow-wrap: anywhere; }
+.numero { font-variant-numeric: tabular-nums; margin-right: 6px; }
+.observacion { display: flex; gap: 6px; align-items: flex-start; }
+.iconoObservacion { color: var(--danger); flex-shrink: 0; margin-top: 3px; }
+
+.panel { display: grid; gap: 14px; }
+.panelEquipo { grid-template-columns: minmax(0, 1fr); }
+.cabecera { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: flex-start; }
+.titular { display: grid; gap: 4px; }
