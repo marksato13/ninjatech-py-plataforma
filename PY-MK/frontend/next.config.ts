@@ -35,6 +35,8 @@ const nextConfig: NextConfig = {
   async headers() {
     if (process.env.NODE_ENV !== "production") return [];
     return [
+      // D-46: el trabajador se pide siempre al servidor, para que una versión nueva no espere.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
       { source: "/:path((?!vista-previa-video-servicio\\.html/?$).*)", headers: [{ key: "Content-Security-Policy", value: CSP }] },
       {
         source: "/vista-previa-video-servicio.html",
