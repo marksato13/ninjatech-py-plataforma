@@ -64,6 +64,7 @@ function render(file, { id = "9", queries = {}, assignedOnly = false, abierta = 
       DatosDeOrden: ({ o }) => `Datos de ${o.title}`,
     },
     "@/components/ordenes/work-order-projects": { WorkOrderProjects: () => null },
+    "@/components/horas/anotar-horas": { AnotarHoras: () => null },
     "@/components/ordenes/asignar-orden": { AsignarOrden: () => null },
     "@/components/ordenes/editor-cotizacion": {
       ConflictCopy: () => null, EditorCotizacion: () => "Editor", ReviewSummary: () => null,
