@@ -142,6 +142,7 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | GET | `/api/v1/devices/` | ✅ | ✅ | ✅ | ✅ | — |
 | POST | `/api/v1/devices/` | ✅ | ✅ | ✅ | — | — |
 | GET | `/api/v1/devices/export-xlsx` | ✅ | ✅ | ✅ | — | — |
+| GET | `/api/v1/devices/mine/export-xlsx` | — | — | — | ✅ | — |
 | GET | `/api/v1/devices/topology` | ✅ | ✅ | ✅ | ✅ | — |
 | GET | `/api/v1/devices/topology/export/pdf` | ✅ | ✅ | ✅ | — | — |
 | DELETE | `/api/v1/devices/{device_id}` | ✅ | ✅ | — | — | — |
