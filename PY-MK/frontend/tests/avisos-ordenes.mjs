@@ -17,6 +17,7 @@ const fixtures = {
   "@/lib/hooks/use-pending-approvals": { TRAINING_PATH: "/dashboard/formacion" },
   "@/components/dashboard/aviso-solo-lectura": {},
   "@/components/dashboard/chip-linea": { AvisoModo: () => null },
+  "@/components/ordenes/descargar-cotizacion": { DescargarCotizacion: () => "Descargar PDF" },
   "@/components/ordenes/piezas": { Insignia: () => null, DatosDeOrden: () => "Datos de la orden", Historial: () => null },
   "@/components/ordenes/ordenes.module.css": {},
   "@/components/ninja-dev/etiquetas": { mensajeError: () => "Error" },

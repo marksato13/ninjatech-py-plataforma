@@ -13,6 +13,7 @@ import { useCommercialAccess } from "@/components/commercial/access";
 import { quoteStatus } from "../../work-requests/queue";
 import { COTIZACION, diaDeLima } from "@/components/ordenes/etiquetas";
 import { Historial, Insignia, ItemsDeCotizacion } from "@/components/ordenes/piezas";
+import { DescargarCotizacion } from "@/components/ordenes/descargar-cotizacion";
 import { fechaCorta, mensajeError } from "@/components/ninja-dev/etiquetas";
 import s from "@/components/ordenes/ordenes.module.css";
 import { LoadingState } from "@/components/ui/query-state";
@@ -102,7 +103,10 @@ export default function CotizacionPage() {
             Versión {q.version}. {status === "expired" ? "Venció el" : "Fecha de vigencia"} {fechaCorta(q.valid_until)}
           </p>
         </div>
-        <Insignia estado={status} de={COTIZACION} />
+        <div className={s.fila}>
+          <Insignia estado={status} de={COTIZACION} />
+          <DescargarCotizacion q={q} />
+        </div>
       </div>
       {falloCarga === "conexion" && <AvisoDesactualizado que="la cotización" onRetry={reintentar} retrying={isFetching} />}
       {copy}

@@ -58,6 +58,7 @@ function render(file, { id = "9", queries = {}, assignedOnly = false, abierta = 
     "@/lib/query-keys": { QK: new Proxy({}, { get: (_, key) => (arg) => [key, arg] }) },
     "@/components/ninja-dev/etiquetas": { fechaCorta: (day) => day, mensajeError: (e) => e?.message },
     "@/components/ordenes/etiquetas": { COTIZACION: {}, ORDEN: {}, diaDeLima: () => "2026-12-26" },
+    "@/components/ordenes/descargar-cotizacion": { DescargarCotizacion: () => "Descargar PDF" },
     "@/components/ordenes/piezas": {
       Insignia: () => null, Historial: () => null,
       ItemsDeCotizacion: () => "Partidas de la cotización",

@@ -79,6 +79,14 @@ def review_quote(quote_id: int, payload: sc.QuoteReviewIn, srv: WorkOrderService
     return srv.review_quote(quote_id, payload)
 
 
+@quotes_router.get("/{quote_id}/pdf", dependencies=[Depends(_comercial)])
+def download_quote_pdf(quote_id: int, srv: WorkOrderService = Depends(_srv)) -> Response:
+    """D-40: la cotización en PDF. Ajena, o borrador para el cliente: 404."""
+    pdf, nombre = srv.quote_pdf(quote_id)
+    return Response(pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{nombre}"'})
+
+
 @quotes_router.get("/{quote_id}", response_model=sc.QuoteDetailOut, dependencies=[Depends(_comercial)])
 def get_quote(quote_id: int, srv: WorkOrderService = Depends(_srv)):
     return srv.get_quote(quote_id)
