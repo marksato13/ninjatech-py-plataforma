@@ -11,6 +11,7 @@ import { getAuditActionLabel, getAuditEntityLabel } from "@/lib/audit-labels";
 import { History } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState, LoadingState } from "@/components/ui/query-state";
+import { horaAuditoria, instanteUtc } from "@/components/auditoria/hora";
 
 const ACTION_BADGE: Record<string, string> = {
   "client.created":       "badge-active",
@@ -39,12 +40,6 @@ function actionColor(action: string): string {
   if (action.includes("create")) return "var(--success)";
   if (action.includes("update") || action.includes("closed") || action.includes("resolved")) return "var(--warning)";
   return "var(--primary)";
-}
-
-function formatTs(iso?: string | null) {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  return d.toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" });
 }
 
 export default function DashboardAuditPage() {
@@ -237,6 +232,9 @@ function AuditPageInner() {
         <p style={{ margin: "8px 0 0", fontSize: "0.78rem", color: "var(--muted)" }}>
           Las exportaciones aplican estos filtros y están limitadas a 5,000 eventos más recientes.
         </p>
+        <p style={{ margin: "8px 0 0", fontSize: "0.78rem", color: "var(--muted)" }}>
+          Las horas de la lista están en hora de Lima. Desde y Hasta cuentan el día en UTC: en Lima, de las 19:00 del día anterior a las 18:59 del día elegido.
+        </p>
       </search>
 
       {!filtersInvalid && filtered.length > 0 && (
@@ -254,17 +252,17 @@ function AuditPageInner() {
           <EmptyState icon={History} title={page > 1 ? "No hay eventos en esta página. Vuelve a la página anterior." : hasFilters ? "Sin eventos para los filtros seleccionados." : "No hay eventos registrados."} />
         ) : (
           <div className="table-like">
-            <div className="table-row table-head !grid-cols-[140px_200px_minmax(0,1fr)_70px_160px] max-[900px]:!hidden">
-              <span>Fecha</span>
+            <div className="table-row table-head !grid-cols-[150px_200px_minmax(0,1fr)_70px_160px] max-[900px]:!hidden">
+              <span>Fecha y hora (Lima)</span>
               <span>Acción</span>
               <span>Entidad</span>
               <span>ID</span>
               <span>Usuario</span>
             </div>
             {filtered.map((item) => (
-              <div className="table-row items-center !grid-cols-[140px_200px_minmax(0,1fr)_70px_160px] max-[900px]:!grid-cols-1" key={item.id}>
+              <div className="table-row items-center !grid-cols-[150px_200px_minmax(0,1fr)_70px_160px] max-[900px]:!grid-cols-1" key={item.id}>
                 <span style={{ color: "var(--muted)", fontSize: "0.78rem", whiteSpace: "nowrap" }}>
-                  {formatTs(item.created_at)}
+                  <time dateTime={instanteUtc(item.created_at)?.toISOString()}>{horaAuditoria(item.created_at)}</time>
                 </span>
                 <span>
                   <span

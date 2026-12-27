@@ -119,7 +119,6 @@ export function TicketsCliente({ items, failed, filtro, onFiltro }: {
 }
 
 const FILA_REVISION = "!grid-cols-[60px_minmax(0,1fr)_minmax(0,1fr)_120px_minmax(0,1.2fr)_110px]";
-const fecha = (valor?: string | null) => valor ? new Date(valor).toLocaleDateString("es-PE") : "—";
 
 export function RevisionesCliente({ clientId, items, failed }: { clientId: number; items: SecurityReviewItem[]; failed: boolean }) {
   return (
@@ -142,8 +141,8 @@ export function RevisionesCliente({ clientId, items, failed }: { clientId: numbe
           return (
             <div className={`table-row items-center ${FILA_REVISION} max-[1100px]:!grid-cols-[minmax(0,1fr)]`} key={review.id}>
               <span className={DATO}>#{review.id}</span>
-              <span className="text-[0.82rem]">{fecha(review.scheduled_at)}</span>
-              <span className="text-[0.82rem]">{fecha(review.executed_at)}</span>
+              <span className="text-[0.82rem]">{fechaCorta(review.scheduled_at)}</span>
+              <span className="text-[0.82rem]">{fechaCorta(review.executed_at)}</span>
               <span><span className={`badge ${getStatusBadgeClass(review.status)}`}>{getReviewStatusLabel(review.status)}</span></span>
               <span className="flex flex-wrap gap-1.5">
                 {total === 0 ? (
