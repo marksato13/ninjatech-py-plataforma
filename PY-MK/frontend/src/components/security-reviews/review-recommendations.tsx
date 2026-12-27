@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 
 import { createReviewRecommendation, type DashboardUser, type ReviewRecommendationItem } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/alerts";
+import { diaDeLima } from "@/components/ordenes/etiquetas";
 import { getRecommendationStatusLabel } from "@/lib/labels";
 import { getStatusBadgeClass } from "@/lib/role-utils";
 
@@ -21,7 +22,7 @@ type Props = {
 
 function isOverdue({ due_date, status }: ReviewRecommendationItem) {
   if (!due_date || status === "completed" || status === "cancelled") return false;
-  return due_date.slice(0, 10) < new Date().toLocaleDateString("en-CA");
+  return due_date.slice(0, 10) < diaDeLima();
 }
 
 export function ReviewRecommendations({ reviewId, items, users, canEdit, userName, draft, setDraft, onAdded }: Props) {
@@ -51,12 +52,18 @@ export function ReviewRecommendations({ reviewId, items, users, canEdit, userNam
 
       {canEdit && (
         <div className="campos-linea">
-          <input value={draft.recommendation} onChange={(e) => setDraft((r) => ({ ...r, recommendation: e.target.value }))} placeholder="Descripción de la recomendación" aria-label="Recomendación" className="!min-w-0 !flex-[1_1_240px]" />
-          <select aria-label="Responsable" className="!min-w-0 !max-w-full !flex-[1_1_160px]" value={draft.owner_user_id} onChange={(e) => setDraft((r) => ({ ...r, owner_user_id: e.target.value }))}>
-            <option value="">Responsable</option>
-            {users.map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
-          </select>
-          <input type="date" aria-label="Fecha límite" value={draft.due_date} onChange={(e) => setDraft((r) => ({ ...r, due_date: e.target.value }))} />
+          <label className="form-field !min-w-0 !flex-[1_1_240px]">Recomendación
+            <input value={draft.recommendation} onChange={(e) => setDraft((r) => ({ ...r, recommendation: e.target.value }))} />
+          </label>
+          <label className="form-field !min-w-0 !max-w-full !flex-[1_1_160px]">Responsable
+            <select value={draft.owner_user_id} onChange={(e) => setDraft((r) => ({ ...r, owner_user_id: e.target.value }))}>
+              <option value="">Sin responsable</option>
+              {users.map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
+            </select>
+          </label>
+          <label className="form-field">Fecha límite
+            <input type="date" value={draft.due_date} onChange={(e) => setDraft((r) => ({ ...r, due_date: e.target.value }))} />
+          </label>
           <button className="button button-primary button-sm" type="button" onClick={add} disabled={adding || !draft.recommendation}>
             <Plus size={14} /> Agregar
           </button>
