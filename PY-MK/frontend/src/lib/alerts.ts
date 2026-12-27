@@ -207,6 +207,7 @@ export async function askReason({
   cancelText = "Cancelar",
   minLength = 5,
   maxLength = 1000,
+  inicial = "",
 }: {
   title: string;
   text?: string;
@@ -215,6 +216,8 @@ export async function askReason({
   cancelText?: string;
   minLength?: number;
   maxLength?: number;
+  /** Texto con que se abre, por ejemplo un motivo que no se pudo enviar. */
+  inicial?: string;
 }): Promise<string | null> {
   const result = await Swal.fire({
     ...dialogo("warning", "button-primary"),
@@ -223,6 +226,7 @@ export async function askReason({
     text,
     input: "textarea",
     inputPlaceholder: placeholder,
+    inputValue: inicial,
     inputAttributes: { "aria-label": title, maxlength: String(maxLength) },
     showCancelButton: true,
     confirmButtonText: confirmText,
