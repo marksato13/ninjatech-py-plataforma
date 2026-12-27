@@ -26,6 +26,25 @@ sessionModule.require = (name) => (name === "@/lib/auth" ? { clearSession() {} }
 sessionModule._compile(compile(sessionFile), sessionFile);
 export const { ApiError, SessionExpiredError } = sessionModule.exports;
 
+const CAMPOS = ["input", "select", "textarea"];
+// Texto de una etiqueta sin contar el de sus campos ni el de las opciones.
+function textoVisible(children) {
+  return (Array.isArray(children) ? children : [children]).map((c) => {
+    if (typeof c === "string" || typeof c === "number") return String(c);
+    if (c && typeof c === "object" && c.props && !CAMPOS.includes(c.type) && c.type !== "option") return textoVisible(c.props.children);
+    return "";
+  }).join("").replace(/\s+/g, " ").trim();
+}
+function campoDentro(children) {
+  for (const c of Array.isArray(children) ? children.flat(Infinity) : [children]) {
+    if (!c || typeof c !== "object" || !c.props) continue;
+    if (CAMPOS.includes(c.type)) return c;
+    const dentro = campoDentro(c.props.children);
+    if (dentro) return dentro;
+  }
+  return null;
+}
+
 const texto = (children) => (Array.isArray(children) ? children : [children]).filter((c) => typeof c === "string").join("").trim();
 
 /**
@@ -41,10 +60,12 @@ const texto = (children) => (Array.isArray(children) ? children : [children]).fi
 export async function montar(file, { api: values, reales = [], fixtures = {}, fallan = {}, exportar = "default", props = {} }) {
   const failures = new Map(Object.entries(fallan));
   const calls = [];
-  const api = Object.fromEntries(Object.entries(values).map(([name, value]) => [name, async () => {
+  const llamadas = [];
+  const api = Object.fromEntries(Object.entries(values).map(([name, value]) => [name, async (...args) => {
     calls.push(name);
+    llamadas.push([name, args]);
     if (failures.has(name)) throw failures.get(name);
-    return typeof value === "function" ? value() : value;
+    return typeof value === "function" ? value(...args) : value;
   }]));
   const queries = new Map();
   const results = new Map();
@@ -59,7 +80,7 @@ export async function montar(file, { api: values, reales = [], fixtures = {}, fa
   function resolver(name, parent) {
     const base = name.startsWith("@/") ? path.join(SRC, name.slice(2)) : name.startsWith(".") ? path.resolve(path.dirname(parent), name) : null;
     if (!base) return null;
-    const rel = path.relative(SRC, base);
+    const rel = path.relative(SRC, base).split(path.sep).join("/");
     if (![...siempre, ...reales].some((prefix) => rel.startsWith(prefix))) return null;
     return [".tsx", ".ts"].map((ext) => base + ext).find((f) => fs.existsSync(f));
   }
@@ -92,6 +113,13 @@ export async function montar(file, { api: values, reales = [], fixtures = {}, fa
           // Sin `aria-label`, un campo dentro de su <label> se busca por su texto de ejemplo.
           const field = props?.["aria-label"] ?? props?.placeholder;
           if (["input", "select", "textarea"].includes(type) && field) fields.set(field, props.onChange);
+          // Un campo dentro de su <label> visible también se busca por el texto de esa etiqueta.
+          // Con dos iguales gana el último dibujado: el de un diálogo abierto sobre la página.
+          if (type === "label") {
+            const nombre = textoVisible(props?.children);
+            const campo = campoDentro(props?.children);
+            if (nombre && campo) fields.set(nombre, campo.props.onChange);
+          }
           return (Array.isArray(props?.children) ? runtime.jsxs : runtime.jsx)(type, props, key);
         };
         return { ...runtime, jsx: capture, jsxs: capture };
@@ -165,5 +193,13 @@ export async function montar(file, { api: values, reales = [], fixtures = {}, fa
   };
   render();
   await refresh();
-  return { failures, calls, render, refresh, press, type, buttons, modals };
+  // Para campos que no reciben texto, como uno de archivo: se pasa el evento entero.
+  const cambiar = async (label, event) => {
+    const onChange = fields.get(label);
+    if (!onChange) throw new Error(`No hay campo «${label}». Hay: ${[...fields.keys()].join(", ")}`);
+    await onChange(event);
+    await new Promise((resolve) => setImmediate(resolve));
+    return render();
+  };
+  return { failures, calls, llamadas, render, refresh, press, type, cambiar, buttons, fields, modals };
 }
