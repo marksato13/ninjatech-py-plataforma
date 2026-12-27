@@ -1,0 +1,43 @@
+.cabeza {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cabeza :global(.eyebrow) {
+  margin: 0;
+}
+
+.icono {
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+
+.cifra {
+  font-size: 2rem;
+}
+
+.cifraTexto {
+  font-size: 1.3rem;
+}
+
+.nota {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.notaFuerte {
+  font-weight: 600;
+}
+
+.avisoRevision {
+  border-color: var(--warning);
+}
+
+:is(.icono, .cifra, .cifraTexto, .nota)[data-tono="ok"] { color: var(--success); }
+:is(.icono, .cifra, .cifraTexto, .nota)[data-tono="aviso"] { color: var(--warning); }
+:is(.icono, .cifra, .cifraTexto, .nota)[data-tono="mal"] { color: var(--danger); }
+:is(.icono, .cifra, .cifraTexto, .nota)[data-tono="apagado"] { color: var(--muted); }
+:is(.icono, .cifra, .cifraTexto, .nota)[data-tono="marca"] { color: var(--primary); }
+:is(.icono, .cifra, .cifraTexto, .nota)[data-tono="seguridad"] { color: var(--security); }
+:is(.icono, .cifra, .cifraTexto, .nota)[data-tono="texto"] { color: var(--text); }
