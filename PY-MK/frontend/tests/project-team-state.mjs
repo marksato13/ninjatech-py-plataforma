@@ -62,10 +62,20 @@ const card = load(folder + "tarjeta-proyecto.tsx", fixtures);
 const editor = load(folder + "equipo-proyecto.tsx", {
   ...fixtures, "./tarjeta-proyecto": card, "./project-team": helper,
 });
-const ProjectList = load("app/(admin)/dashboard/projects/page.tsx", {
+// El listado está en piezas (D-12): cada una se carga con las mismas piezas falsas.
+const listFixtures = {
   ...fixtures, "@/components/proyectos/tarjeta-proyecto": card,
   "@/components/proyectos/equipo-proyecto": editor, "@/components/proyectos/project-team": helper,
-}).default;
+  "@/components/ordenes/estado-detalle": { clasificarFallo: () => "conexion" }, "./listado.module.css": {},
+  "next/navigation": { useRouter: () => ({ replace() {} }), usePathname: () => "/dashboard/projects", useSearchParams: () => new URLSearchParams() },
+};
+const listFolder = folder + "listado/";
+listFixtures["./datos"] = load(listFolder + "datos.ts", listFixtures);
+for (const piece of ["alta", "filtros", "listado", "resumenes", "ventana"]) {
+  listFixtures["@/components/proyectos/listado/" + piece] = load(listFolder + piece + ".tsx", listFixtures);
+}
+listFixtures["@/components/proyectos/listado/datos"] = listFixtures["./datos"];
+const ProjectList = load("app/(admin)/dashboard/projects/page.tsx", listFixtures).default;
 
 function setup() {
   const client = new QueryClient({
