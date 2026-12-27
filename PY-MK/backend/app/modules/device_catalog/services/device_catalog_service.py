@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from datetime import timedelta
-from urllib.parse import urlsplit
 
 from fastapi import HTTPException
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.common.alcance import condicion_equipos
+from app.common.enlaces import enlace_web
 from app.core.time_utils import utcnow
 from app.db.catalog_matching import grouped_catalog, matching_identity
 from app.db.models.catalog_device import CatalogDevice
@@ -167,8 +167,7 @@ def add_catalog_device_link(
     # 29-P5: el verificador solo visita http(s). Otro esquema (javascript:,
     # file:, ftp:) no es un enlace al fabricante y en la ficha sería peligroso.
     for campo in (payload.url, payload.archive_url):
-        if campo and urlsplit(campo).scheme not in ("http", "https"):
-            raise HTTPException(status_code=422, detail="El enlace debe empezar por https:// o http://.")
+        enlace_web(campo)
     link = CatalogDeviceLink(catalog_device_id=device_id, **payload.model_dump())
     db.add(link)
     db.commit()
@@ -285,7 +284,7 @@ def create_catalog_device(
     if existing:
         raise HTTPException(status_code=400, detail="Ya existe un registro con ese identificador")
 
-    device = CatalogDevice(**payload.model_dump())
+    device = CatalogDevice(**{**payload.model_dump(), "datasheet_url": enlace_web(payload.datasheet_url)})
     db.add(device)
     db.commit()
     db.refresh(device)
@@ -313,6 +312,8 @@ def update_catalog_device(
         raise HTTPException(status_code=404, detail="Modelo no encontrado en el catálogo")
 
     for field, value in payload.model_dump(exclude_unset=True).items():
+        if field == "datasheet_url":
+            value = enlace_web(value, device.datasheet_url)
         setattr(device, field, value)
 
     db.add(device)

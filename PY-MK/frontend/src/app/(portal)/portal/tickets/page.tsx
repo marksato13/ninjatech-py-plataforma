@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -23,10 +23,21 @@ import { Ticket } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState, LoadingState } from "@/components/ui/query-state";
 import { esRechazoDeSesion, SessionExpiredError } from "@/lib/session-expired";
+import { coincide, FiltroLista, SinResultados, useFiltroUrl, type OpcionEstado } from "@/components/portal/filtro-lista";
 import styles from "./tickets.module.css";
 
+const CERRADOS = ["resolved", "closed"];
+// D-28: el mismo modelo de filtro que Proyectos y Trabajos. Por defecto, los abiertos, como antes.
+const ESTADOS: OpcionEstado[] = [
+  { valor: "abiertos", texto: "Abiertos" }, { valor: "cerrados", texto: "Cerrados" }, { valor: "todos", texto: "Todos" },
+];
+
 export default function PortalTicketsPage() {
-  const [tab, setTab] = useState<"open" | "closed">("open");
+  return <Suspense fallback={<LoadingState>Cargando tickets…</LoadingState>}><TicketsDelPortal /></Suspense>;
+}
+
+function TicketsDelPortal() {
+  const filtro = useFiltroUrl("abiertos");
   const [detail, setDetail] = useState<SupportTicketDetail | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [formKind, setFormKind] = useState<TicketKind>("incidencia");
@@ -43,7 +54,8 @@ export default function PortalTicketsPage() {
     queryKey: QK.tickets({ portal: true }),
     queryFn: () => getSupportTickets(),
   });
-  const tickets = todos.filter((t) => (tab === "closed") === ["resolved", "closed"].includes(t.status));
+  const tickets = todos.filter((t) => (filtro.estado === "todos" || (filtro.estado === "cerrados") === CERRADOS.includes(t.status))
+    && coincide([`#${t.id}`, t.title, getTicketStatusLabel(t.status)], filtro.q));
 
   // 35-P-03: el cliente solo ve SUS sistemas (el backend filtra por su perfil).
   const sistemasQuery = useQuery({ queryKey: QK.clientSystems(), queryFn: () => getClientSystems() });
@@ -81,7 +93,7 @@ export default function PortalTicketsPage() {
       setFormDescription("");
       setFormPriority("medium");
       setFormSystem("");
-      setTab("open");
+      filtro.cambiar({ estado: "abiertos" });
     } catch (err) {
       notifyError("No se pudo crear el ticket", err instanceof Error ? err.message : "");
     } finally {
@@ -106,31 +118,19 @@ export default function PortalTicketsPage() {
           </button>
         </div>
       </div>
-      <div className="tab-list">
-        <button
-          aria-pressed={tab === "open"}
-          className={`tab ${tab === "open" ? "tab-active" : ""}`}
-          type="button"
-          onClick={() => setTab("open")}
-        >
-          Abiertos
-        </button>
-        <button
-          aria-pressed={tab === "closed"}
-          className={`tab ${tab === "closed" ? "tab-active" : ""}`}
-          type="button"
-          onClick={() => setTab("closed")}
-        >
-          Cerrados
-        </button>
-      </div>
+      <FiltroLista filtro={filtro} opciones={ESTADOS} buscarEn="Buscar tickets por número, título o estado"
+        total={error || isLoading ? null : tickets.length} nombre={["ticket", "tickets"]} />
       <article className="panel">
         {error ? (
           <ErrorState onRetry={error instanceof SessionExpiredError || esRechazoDeSesion(error) ? undefined : () => void refetch()} retrying={isFetching}>No se pudieron cargar los tickets: {error.message}</ErrorState>
         ) : isLoading ? (
           <LoadingState>Cargando tickets…</LoadingState>
+        ) : todos.length === 0 ? (
+          <EmptyState icon={Ticket} title="Todavía no tienes tickets." description="Si algo falla o necesitas un cambio, ábrelo desde aquí." />
         ) : tickets.length === 0 ? (
-          <EmptyState icon={Ticket} title={`No hay tickets ${tab === "open" ? "abiertos" : "cerrados"}.`} />
+          filtro.q.trim() ? <SinResultados onLimpiar={filtro.limpiar} />
+            : <EmptyState icon={Ticket} title={`No hay tickets ${filtro.estado === "cerrados" ? "cerrados" : "abiertos"}.`}
+              action={filtro.hay ? { label: "Quitar filtros", onClick: filtro.limpiar } : undefined} />
         ) : (
           <div className="table-like">
             <div className="table-row table-head !grid-cols-[64px_minmax(0,1fr)_110px_140px] max-[700px]:!grid-cols-[minmax(0,1fr)] max-[700px]:!hidden">
