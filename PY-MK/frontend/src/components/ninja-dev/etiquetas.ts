@@ -49,23 +49,27 @@ export const RESULTADO: Record<ResultadoDespliegue, { label: string; cls: string
   revertido: { label: "Revertido",  cls: "badge-expired" },
 };
 
-/** Fecha corta. Las fechas sin hora (YYYY-MM-DD) no se corren un día por la zona. */
+/**
+ * Fecha corta. Un instante (`DateTime`, UTC sin zona) se muestra en hora de Lima, aunque el
+ * equipo use otra zona. Un día sin hora (`Date`, AAAA-MM-DD) es ese día en todas partes.
+ */
 export function fechaCorta(iso?: string | null): string {
   if (!iso) return "—";
-  const soloFecha = /^\d{4}-\d{2}-\d{2}$/.test(iso);
-  const d = soloFecha
-    ? new Date(`${iso}T12:00:00`)
-    : new Date(/[zZ]|[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}Z`);
-  return soloFecha
-    ? d.toLocaleDateString("es-PE", { dateStyle: "medium" })
-    : d.toLocaleString("es-PE", { dateStyle: "medium", timeStyle: "short" });
+  if (SOLO_DIA.test(iso)) return new Date(`${iso}T12:00:00Z`).toLocaleDateString("es-PE", { dateStyle: "medium", timeZone: "UTC" });
+  const d = new Date(/[zZ]|[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString("es-PE", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Lima" });
 }
 
-/** Días que faltan para una fecha (negativo si ya pasó). */
+const SOLO_DIA = /^\d{4}-\d{2}-\d{2}$/;
+const DIA_MS = 86_400_000;
+
+/** Días que faltan para una fecha (negativo si ya pasó), contando desde hoy en Lima. */
 export function diasHasta(iso?: string | null): number | null {
   if (!iso) return null;
-  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00` : iso);
-  return Math.round((d.getTime() - Date.now()) / 86_400_000);
+  const dia = SOLO_DIA.test(iso) ? iso : new Date(Date.parse(/[zZ]|[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}Z`) - 5 * 3600_000).toISOString().slice(0, 10);
+  const hoy = new Date(Date.now() - 5 * 3600_000).toISOString().slice(0, 10);
+  return Math.round((Date.parse(`${dia}T00:00:00Z`) - Date.parse(`${hoy}T00:00:00Z`)) / DIA_MS);
 }
 
 export function textoVence(iso?: string | null): string {

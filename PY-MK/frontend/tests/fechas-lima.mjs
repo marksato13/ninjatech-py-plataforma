@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
+import { cargarRequisitos } from "./soporte/requisitos.mjs";
 import { compileFunction } from "node:vm";
 import { estados } from "./soporte/estados.mjs";
 
@@ -36,7 +37,7 @@ const shared = {
 };
 const { DecisionDocumento } = load("components/portal/decision-documento.tsx", shared);
 const { AvisoGarantia, CambioCliente } = load("components/tickets/solicitud-cambio.tsx", shared);
-const { Requisitos } = load("components/requisitos/requisitos.tsx", {
+const { Requisitos } = cargarRequisitos(load, {
   ...shared, "@/lib/api/requisitos": {},
   "@/components/proyectos/evidencias": { useProjectEvidence: () => ({ query: {}, items: [] }) },
 });
