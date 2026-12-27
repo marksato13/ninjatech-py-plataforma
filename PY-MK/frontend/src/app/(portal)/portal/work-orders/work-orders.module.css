@@ -1,0 +1,9 @@
+.intro { margin: 4px 0 0; }
+
+.bloque {
+  display: grid;
+  gap: 12px;
+}
+
+.titulo { margin: 0; }
+.vacio { margin: 0; }

@@ -24,7 +24,10 @@ const doc = {
   file_name: "acta.docx", file_url: "/api/v1/project-docs/6/download",
 };
 const validity = load("components/docs/document-validity.tsx");
-const shared = { "@/lib/api": {}, "@/lib/alerts": {} };
+const shared = {
+  "@/lib/api": {}, "@/lib/alerts": {},
+  "@/components/portal/etiquetas": load("components/portal/etiquetas.ts"),
+};
 const decision = load("components/portal/decision-documento.tsx", shared);
 const markup = (Component, props) => renderToStaticMarkup(React.createElement(Component, props));
 const modal = { Modal: ({ isOpen, children }) => isOpen ? children : null };

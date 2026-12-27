@@ -8,6 +8,7 @@ import { createSkill, createUserSkill, getSkills, getUserSkills, updateUserSkill
 import { notifyError, notifySuccess } from "@/lib/alerts";
 import { QK } from "@/lib/query-keys";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/query-state";
 import { ConMarca } from "@/components/ui/marca-icono";
 
 import s from "./formacion.module.css";
@@ -160,10 +161,7 @@ export function MisSkills({ userId, canWrite }: { userId: number; canWrite: bool
   };
 
   if (declaradas.isError) return (
-    <div className="state-panel" role="alert">
-      No se pudieron cargar tus habilidades.
-      <button className="button button-secondary" type="button" onClick={() => void declaradas.refetch()}>Reintentar</button>
-    </div>
+    <ErrorState onRetry={() => void declaradas.refetch()} retrying={declaradas.isFetching}>No se pudieron cargar tus habilidades.</ErrorState>
   );
   if (!declaradas.isSuccess || declaradas.isPlaceholderData) return <p role="status">Cargando habilidades…</p>;
 
@@ -171,10 +169,9 @@ export function MisSkills({ userId, canWrite }: { userId: number; canWrite: bool
     <div className="page-stack">
       {!canWrite ? <p className={s.intro}>Solo lectura. Puedes consultar tus habilidades y sus niveles.</p> :
         catalogo.isError ? (
-          <div className="state-panel" role="alert">
+          <ErrorState onRetry={() => void catalogo.refetch()} retrying={catalogo.isFetching}>
             No se pudo cargar el catálogo de habilidades.
-            <button className="button button-secondary" type="button" onClick={() => void catalogo.refetch()}>Reintentar</button>
-          </div>
+          </ErrorState>
         ) : !catalogo.isSuccess || catalogo.isPlaceholderData ? <p role="status">Cargando catálogo…</p> : <article className="panel">
         <p className={s.intro} style={{ marginBottom: 14 }}>
           Elige una habilidad y el nivel que mejor describe tu experiencia. Una vez validada, contará para asignarte a proyectos.

@@ -8,9 +8,11 @@ import { getClientSystems, getDeployments } from "@/lib/api";
 import { QK } from "@/lib/query-keys";
 import { ENTORNO, ESTADO_SISTEMA, PLAN_SOPORTE, fechaCorta, mensajeError, textoVence } from "@/components/ninja-dev/etiquetas";
 import s from "@/components/ninja-dev/ninja-dev.module.css";
+import styles from "./sistemas.module.css";
 import { ConMarca, ListaMarcas } from "@/components/ui/marca-icono";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState, LoadingState } from "@/components/ui/query-state";
+import { esRechazoDeSesion, SessionExpiredError } from "@/lib/session-expired";
 
 /**
  * 35-P-01 · Mis sistemas. El backend ya le quita al cliente el repositorio,
@@ -19,7 +21,10 @@ import { ErrorState, LoadingState } from "@/components/ui/query-state";
  */
 export default function MisSistemasPage() {
   const { data, isLoading, isFetching, error, refetch } = useQuery({ queryKey: QK.clientSystems(undefined), queryFn: () => getClientSystems() });
-  const { data: desp, isLoading: cargandoVersiones, error: errorVersiones } = useQuery({ queryKey: QK.deployments({}), queryFn: () => getDeployments({}) });
+  const versionesQuery = useQuery({ queryKey: QK.deployments({}), queryFn: () => getDeployments({}) });
+  const { data: desp, isLoading: cargandoVersiones, error: errorVersiones } = versionesQuery;
+  // Un rechazo no se arregla reintentando; un corte, sí.
+  const versionesDenegadas = errorVersiones instanceof SessionExpiredError || esRechazoDeSesion(errorVersiones);
 
   const sistemas = data?.systems ?? [];
   const versiones = desp?.deployments ?? [];
@@ -29,11 +34,17 @@ export default function MisSistemasPage() {
       <div className="section-heading">
         <div>
           <h2>Mis sistemas</h2>
-          <p className="muted-small" style={{ margin: "4px 0 0" }}>
+          <p className={`muted-small ${styles.intro}`}>
             Lo que construimos para ti: dónde está publicado, hasta cuándo tiene garantía y qué versiones salieron.
           </p>
         </div>
       </div>
+
+      {!isLoading && !error && sistemas.length > 0 && errorVersiones && (
+        <ErrorState onRetry={versionesDenegadas ? undefined : () => void versionesQuery.refetch()} retrying={versionesQuery.isFetching}>
+          No se pudieron cargar las versiones publicadas. Tus sistemas siguen disponibles.
+        </ErrorState>
+      )}
 
       {isLoading ? (
         <LoadingState>Cargando…</LoadingState>
@@ -55,7 +66,7 @@ export default function MisSistemasPage() {
                 {x.warranty_expiring && <span className="badge badge-pending">Garantía por vencer</span>}
               </div>
             </div>
-            {x.description && <p style={{ marginTop: 0 }}>{x.description}</p>}
+            {x.description && <p className={styles.descripcion}>{x.description}</p>}
             <dl className={s.dl}>
               <dt className="muted-small">Plan de soporte</dt><dd>{PLAN_SOPORTE[x.support_plan]}</dd>
               <dt className="muted-small">Garantía hasta</dt>
@@ -68,13 +79,12 @@ export default function MisSistemasPage() {
             </dl>
 
             {x.environments.length > 0 && (
-              <div className={s.entornos} style={{ marginTop: 14 }}>
+              <div className={`${s.entornos} ${styles.entornos}`}>
                 {x.environments.map((e) => (
                   <div key={e.id} className={s.entorno}>
-                    <span className={`badge ${ENTORNO[e.kind].cls}`} style={{ justifySelf: "start" }}>{ENTORNO[e.kind].label}</span>
+                    <span className={`badge ${ENTORNO[e.kind].cls} ${styles.insignia}`}>{ENTORNO[e.kind].label}</span>
                     {e.url ? (
-                      <a href={e.url} target="_blank" rel="noreferrer noopener" className={s.celda}
-                        style={{ display: "inline-flex", gap: 4, alignItems: "center", overflowWrap: "anywhere" }}>
+                      <a href={e.url} target="_blank" rel="noreferrer noopener" className={`${s.celda} ${styles.enlace}`}>
                         <ConMarca nombre={e.url} url={e.url} /> <ExternalLink size={12} aria-hidden="true" className="shrink-0" />
                       </a>
                     ) : <span className="muted-small">Sin dirección publicada</span>}
@@ -89,11 +99,11 @@ export default function MisSistemasPage() {
               </div>
             )}
 
-            <h4 style={{ margin: "18px 0 6px", fontSize: "0.9rem" }}>Versiones publicadas</h4>
+            <h4 className={styles.titulo}>Versiones publicadas</h4>
             {cargandoVersiones ? (
               <p className={s.vacio}>Cargando versiones…</p>
             ) : errorVersiones ? (
-              <p className="form-error" role="alert">No se pudieron cargar las versiones.</p>
+              <p className={s.vacio}>Las versiones no están disponibles ahora.</p>
             ) : suyas.length === 0 ? (
               <p className={s.vacio}>Todavía no hay versiones publicadas.</p>
             ) : suyas.map((d) => (
@@ -109,7 +119,7 @@ export default function MisSistemasPage() {
               </div>
             ))}
 
-            <p className="muted-small" style={{ margin: "12px 0 0" }}>
+            <p className={`muted-small ${styles.pie}`}>
               ¿Algo falla o necesitas un cambio? <Link href="/portal/tickets">Abre un ticket</Link> y elige este sistema.
             </p>
           </article>

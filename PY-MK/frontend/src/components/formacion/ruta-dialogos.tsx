@@ -178,7 +178,8 @@ export function AssignPlanDialog({ plan, close }: PlanDialogProps) {
       {users.isError ? (
         <div className={s.actions}>
           <p className="form-error" role="alert">No se pudieron cargar las personas.</p>
-          <button type="button" className="button button-secondary" onClick={() => void users.refetch()}>Reintentar</button>
+          <button type="button" className="button button-secondary" disabled={users.isFetching}
+            onClick={() => void users.refetch()}>Reintentar</button>
         </div>
       ) : null}
       {users.isSuccess && !people.length ? <p role="status">No hay personas activas disponibles para asignar la ruta.</p> : null}

@@ -18,6 +18,7 @@ import {
 } from "@/lib/api";
 import { askReason, confirmApprove, notifyError, notifySuccess } from "@/lib/alerts";
 import { QK } from "@/lib/query-keys";
+import { fecha, diaSinHora } from "@/components/portal/etiquetas";
 
 /**
  * 35-P-03: solicitudes de cambio.
@@ -28,9 +29,6 @@ import { QK } from "@/lib/query-keys";
  *   → (si aprueba) un admin lo convierte en tarea de un proyecto.
  * Rechazar exige un motivo; reestimar tras un rechazo reabre la decisión.
  */
-
-const fmtFecha = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("es-PE", { day: "numeric", month: "short", year: "numeric" }) : "";
 
 const fmtHoras = (h: number) => `${Number.isInteger(h) ? h : h.toFixed(1)} h`;
 
@@ -61,7 +59,7 @@ export function AvisoGarantia({ ticket }: { ticket: SupportTicketItem }) {
   if (ticket.kind !== "incidencia" || !ticket.warranty_until) return null;
   return (
     <span className="badge badge-approved" style={{ gap: 4 }}>
-      <ShieldCheck size={12} aria-hidden="true" /> En garantía hasta {fmtFecha(ticket.warranty_until)}
+      <ShieldCheck size={12} aria-hidden="true" /> En garantía hasta {diaSinHora(ticket.warranty_until)}
     </span>
   );
 }
@@ -85,7 +83,7 @@ function Estimacion({ ticket }: { ticket: SupportTicketItem }) {
       <span className="card-label">Estimación</span>
       <strong style={{ fontSize: "1.4rem", fontVariantNumeric: "tabular-nums" }}>{fmtHoras(ticket.estimate_hours)}</strong>
       {ticket.estimate_note ? <p className="doc-summary" style={{ margin: 0 }}>{ticket.estimate_note}</p> : null}
-      {ticket.estimated_at ? <span className="muted-small">Estimado el {fmtFecha(ticket.estimated_at)}</span> : null}
+      {ticket.estimated_at ? <span className="muted-small">Estimado el {fecha(ticket.estimated_at)}</span> : null}
     </div>
   );
 }
@@ -99,7 +97,7 @@ function DecisionDelCliente({ ticket }: { ticket: SupportTicketItem }) {
       <span className={`badge ${aprobado ? "badge-approved" : "badge-rejected"}`} style={{ gap: 4, justifySelf: "start" }}>
         {aprobado ? <CheckCircle2 size={12} aria-hidden="true" /> : <XCircle size={12} aria-hidden="true" />}
         {aprobado ? "Aprobó" : "Rechazó"}
-        {ticket.client_decision_at ? ` · ${fmtFecha(ticket.client_decision_at)}` : ""}
+        {ticket.client_decision_at ? ` · ${fecha(ticket.client_decision_at)}` : ""}
       </span>
       {ticket.client_decision_note ? (
         <p className="doc-summary" style={{ margin: 0 }}>«{ticket.client_decision_note}»</p>

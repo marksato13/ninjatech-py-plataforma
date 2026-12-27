@@ -61,8 +61,12 @@ temp/
 
 # ─── Herramientas locales de IA / editor ───────────────────────────
 # El plano de control vive en el repo ninjasec-dev-workspace, no aqui.
-# Lo que quede en .claude/ es configuracion local de cada maquina.
-.claude/
+# Lo que quede en .claude/ es configuracion local de cada maquina, salvo las
+# skills nt-*: las sesiones en la nube solo leen las que estan en el repo.
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/nt-*/
 .agents/
 .playwright-mcp/
 skills-lock.json

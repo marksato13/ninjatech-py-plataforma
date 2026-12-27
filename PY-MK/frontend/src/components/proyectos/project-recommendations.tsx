@@ -7,6 +7,7 @@ import { Medal, UserRound } from "lucide-react";
 import { getProjectRecommendations } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/alerts";
 import { QK } from "@/lib/query-keys";
+import { AvisoBloque } from "@/components/proyectos/aviso-bloque";
 
 function matchCount(reason?: string | null) {
   try {
@@ -20,7 +21,7 @@ function matchCount(reason?: string | null) {
 export function ProjectRecommendations({ projectId, canEdit }: { projectId: number; canEdit: boolean }) {
   const queryClient = useQueryClient();
   const queryKey = QK.projectRecommendations(projectId);
-  const { data: items = [], isError, isLoading } = useQuery({ queryKey, queryFn: () => getProjectRecommendations(projectId) });
+  const { data: items = [], isError, error, isLoading, isFetching, refetch } = useQuery({ queryKey, queryFn: () => getProjectRecommendations(projectId) });
   const [refreshing, setRefreshing] = useState(false);
   const highest = Math.max(...items.map((item) => item.score));
 
@@ -50,7 +51,7 @@ export function ProjectRecommendations({ projectId, canEdit }: { projectId: numb
         ) : null}
       </div>
       {isError ? (
-        <p className="form-error" role="alert">No se pudieron cargar las recomendaciones.</p>
+        <AvisoBloque que="las recomendaciones" error={error} onRetry={() => void refetch()} retrying={isFetching} />
       ) : isLoading ? (
         <p className="muted-small" role="status">Cargando recomendaciones…</p>
       ) : items.length === 0 ? (

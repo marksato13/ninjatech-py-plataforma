@@ -1,0 +1,18 @@
+.intro { margin: 4px 0 0; }
+.descripcion { margin-top: 0; }
+.entornos { margin-top: 14px; }
+.insignia { justify-self: start; }
+
+.enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.titulo {
+  margin: 18px 0 6px;
+  font-size: 0.9rem;
+}
+
+.pie { margin: 12px 0 0; }

@@ -15,15 +15,30 @@ import { Modal } from "@/components/ui/modal";
 import s from "@/components/ordenes/ordenes.module.css";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState, LoadingState } from "@/components/ui/query-state";
+import { AvisoDesactualizado, clasificarFallo, mensajeDetalle, reintentarDetalle } from "@/components/ordenes/estado-detalle";
 
 type Destino = "in_progress" | "on_hold" | "completed";
 
+/** Ficha de una orden dentro del diálogo. Mismo criterio que la ficha completa (D-03). */
 function Detalle({ id }: { id: number }) {
-  const { data: o, isLoading, error } = useQuery({ queryKey: QK.workOrder(id), queryFn: () => getWorkOrder(id) });
+  const { data: o, isLoading, error, refetch, isFetching } = useQuery({
+    queryKey: QK.workOrder(id), queryFn: () => getWorkOrder(id), retry: reintentarDetalle,
+  });
+  const fallo = error ? clasificarFallo(error) : null;
+  const reintentar = () => void refetch();
   if (isLoading) return <LoadingState>Cargando orden…</LoadingState>;
-  if (error || !o) return <p className="form-error" role="alert">No se pudo cargar la orden: {mensajeError(error)}</p>;
+  // Con datos ya cargados, un corte deja la ficha con un aviso; una denegación la retira.
+  if (!o || (fallo && fallo !== "conexion")) {
+    const motivo = fallo ?? "no-encontrado";
+    return (
+      <ErrorState onRetry={motivo === "conexion" ? reintentar : undefined} retrying={isFetching}>
+        {motivo === "no-encontrado" ? "Esta orden ya no está disponible para tu cuenta." : mensajeDetalle(motivo, "la orden")}
+      </ErrorState>
+    );
+  }
   return (
-    <div style={{ display: "grid", gap: 14 }}>
+    <div className={s.detalle}>
+      {fallo === "conexion" && <AvisoDesactualizado que="la orden" onRetry={reintentar} retrying={isFetching} />}
       <DatosDeOrden o={o} />
       <WorkOrderProjects orderId={o.id} clientId={o.client_id} />
       <Historial eventos={o.events} de={ORDEN} />

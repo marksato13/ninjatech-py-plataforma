@@ -15,21 +15,30 @@ import { WorkOrderProjects } from "@/components/ordenes/work-order-projects";
 import { mensajeError } from "@/components/ninja-dev/etiquetas";
 import s from "@/components/ordenes/ordenes.module.css";
 import { LoadingState } from "@/components/ui/query-state";
+import { AvisoDesactualizado, clasificarFallo, EstadoDetalle, idDeRuta, reintentarDetalle } from "@/components/ordenes/estado-detalle";
+
+type Acceso = NonNullable<ReturnType<typeof useWorkAccess>["access"]>;
+
+const listado = (access: Acceso) => access.assignedOnly
+  ? { href: "/dashboard/mis-ordenes", texto: "mis órdenes" }
+  : { href: "/dashboard/work-orders", texto: "órdenes de trabajo" };
 
 export default function OrdenPage() {
   const { access, error } = useWorkAccess();
-  const id = Number(useParams<{ id: string }>().id);
+  const id = idDeRuta(useParams<{ id: string }>().id);
   if (error) return <p role="alert">No se pudo comprobar tu acceso a la orden.</p>;
   if (!access) return <p role="status">Verificando tu acceso…</p>;
-  if ((!access.canRead("work-orders") && !access.assignedOnly) || !Number.isSafeInteger(id) || id < 1)
+  if (!access.canRead("work-orders") && !access.assignedOnly)
     return <p role="alert">La orden no está disponible para tu perfil.</p>;
+  if (id === null)
+    return <EstadoDetalle fallo="direccion" que="la orden" listado={listado(access)} onRetry={() => {}} retrying={false} />;
   return <OrderDetail key={`${access.viewer.id}-${id}`} id={id} access={access} />;
 }
 
-function OrderDetail({ id, access }: { id: number; access: NonNullable<ReturnType<typeof useWorkAccess>["access"]> }) {
+function OrderDetail({ id, access }: { id: number; access: Acceso }) {
   const qc = useQueryClient();
-  const { data: o, isLoading, error } = useQuery({
-    queryKey: QK.workOrder(id), queryFn: () => getWorkOrder(id), retry: false,
+  const { data: o, isLoading, error, refetch, isFetching } = useQuery({
+    queryKey: QK.workOrder(id), queryFn: () => getWorkOrder(id), retry: reintentarDetalle,
     // Releer al volver a la ventana no debe pisar la asignación a medias.
     refetchOnWindowFocus: false,
   });
@@ -61,11 +70,15 @@ function OrderDetail({ id, access }: { id: number; access: NonNullable<ReturnTyp
     if (await confirmAction({ title: "¿Cerrar la orden?", text: "Una orden cerrada ya no cambia.", confirmText: "Cerrar orden" })) mover.mutate({ a: "closed" });
   }
 
+  const fallo = error ? clasificarFallo(error) : null;
+  const reintentar = () => void refetch();
   if (isLoading) return <LoadingState>Cargando orden…</LoadingState>;
-  if (error || !o) return <p className="form-error" role="alert">No se pudo cargar la orden: {mensajeError(error) ?? "no existe"}</p>;
-
-  if (access.assignedOnly && o.assigned_to !== access.viewer.id)
-    return <p role="alert">La orden no está disponible para tu perfil.</p>;
+  // Con datos ya cargados, un corte deja la ficha con un aviso; una denegación la retira.
+  // Una orden de otra persona se trata como no encontrada: no se confirma que exista.
+  if (!o || (fallo && fallo !== "conexion") || (access.assignedOnly && o.assigned_to !== access.viewer.id)) {
+    return <EstadoDetalle fallo={!o ? fallo ?? "no-encontrado" : fallo && fallo !== "conexion" ? fallo : "no-encontrado"} que="la orden"
+      listado={listado(access)} onRetry={reintentar} retrying={isFetching} />;
+  }
   const canEdit = access.canWrite("work-orders");
   const canAssign = canEdit && access.canRead("users");
 
@@ -80,6 +93,7 @@ function OrderDetail({ id, access }: { id: number; access: NonNullable<ReturnTyp
         </div>
         <Insignia estado={o.status} de={ORDEN} />
       </div>
+      {fallo === "conexion" && <AvisoDesactualizado que="la orden" onRetry={reintentar} retrying={isFetching} />}
       <article className="panel" style={{ display: "grid", gap: 16 }}>
         <DatosDeOrden o={o} />
         {canAssign && (o.status === "pending_assignment" || o.status === "assigned") ? <AsignarOrden key={`${o.id}-${o.assigned_to}`} o={o} onCambio={guardar} /> : null}

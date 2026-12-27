@@ -15,6 +15,7 @@ import {
 } from "@/lib/api";
 import { EVIDENCE_STEP_LABELS, EVIDENCE_STEPS } from "@/lib/labels";
 import { QK } from "@/lib/query-keys";
+import { AvisoBloque } from "@/components/proyectos/aviso-bloque";
 import { projectEvidenceFormSchema, type ProjectEvidenceFormValues } from "@/lib/validation";
 
 const tools = [
@@ -123,9 +124,8 @@ export function Evidencias({ projectId, modo }: { projectId: number; modo: Evide
 
       {team && query.isLoading && <p className="muted-small" role="status">Cargando evidencias…</p>}
       {query.isError && (
-        <div className="mb-3 grid justify-items-start gap-2">
-          <p className="form-error [overflow-wrap:anywhere]" role="alert">No se pudieron cargar las evidencias.{team && ` ${query.error.message}`}</p>
-          <button type="button" className="button button-secondary !min-h-11" onClick={() => query.refetch()}>Reintentar</button>
+        <div className="mb-3">
+          <AvisoBloque que="las evidencias" error={query.error} onRetry={() => void query.refetch()} retrying={query.isFetching} />
         </div>
       )}
 
@@ -203,7 +203,7 @@ function EvidenceEditor({ projectId, evidence, canShare, pending, error, onClose
   onSave: (payload: ProjectEvidenceInput) => void;
 }) {
   const id = useId();
-  const { data, isError, isPending } = useQuery({
+  const { data, isError, isPending, error: requirementsError, isFetching, refetch } = useQuery({
     queryKey: QK.levantamiento(projectId),
     queryFn: () => getRequisitos(projectId),
   });
@@ -273,7 +273,7 @@ function EvidenceEditor({ projectId, evidence, canShare, pending, error, onClose
             {fieldError("requirement_code")}
           </label>
           {isPending && <p className="muted-small" role="status">Cargando requisitos…</p>}
-          {isError && <p className="form-error" role="status">No se pudieron cargar los requisitos.</p>}
+          {isError && <AvisoBloque que="los requisitos" error={requirementsError} onRetry={() => void refetch()} retrying={isFetching} />}
           {canShare && (
             <label className="flex min-h-11 items-center gap-2 text-sm">
               <input type="checkbox" className="!h-4 !w-4 !p-0 accent-[var(--primary)]" {...register("client_visible")} />

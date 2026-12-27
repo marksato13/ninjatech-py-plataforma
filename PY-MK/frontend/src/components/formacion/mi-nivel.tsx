@@ -3,6 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { RequisitosNivel } from "@/components/formacion/requisitos-nivel";
+import { clasificarFallo } from "@/components/ordenes/estado-detalle";
+import { ErrorState } from "@/components/ui/query-state";
 import { fecha } from "@/components/portal/etiquetas";
 import { getMiProgreso, getNiveles } from "@/lib/api";
 import { QK } from "@/lib/query-keys";
@@ -14,7 +16,18 @@ export function MiNivel() {
   const q = useQuery({ queryKey: QK.miProgreso(), queryFn: getMiProgreso, retry: false });
   const niveles = useQuery({ queryKey: QK.niveles(), queryFn: getNiveles, retry: false });
 
-  if (q.error) return <p className="form-error" role="alert">No se pudo cargar tu nivel. Recarga la página.</p>;
+  // Solo se repite la consulta del progreso. Los nombres de los niveles, si fallan,
+  // se sustituyen por «Nivel N» y no merecen un aviso propio.
+  if (q.error) {
+    const fallo = clasificarFallo(q.error);
+    return (
+      <ErrorState onRetry={fallo === "conexion" ? () => void q.refetch() : undefined} retrying={q.isFetching}>
+        {fallo === "sesion" ? "Tu sesión terminó. Vuelve a entrar para ver tu nivel."
+          : fallo === "no-encontrado" ? "Tu nivel no está disponible para tu cuenta."
+            : "No se pudo cargar tu nivel por un problema de conexión."}
+      </ErrorState>
+    );
+  }
   if (!q.data) return <div className="state-panel" role="status">Cargando…</div>;
   const p = q.data;
   const nombre = (n: number) => niveles.data?.find((x) => x.numero === n)?.nombre ?? `Nivel ${n}`;

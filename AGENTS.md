@@ -35,9 +35,16 @@ Los agentes, comandos `/ns-*` y skills viven allí, en su `.claude/`. Este
 repositorio se edita **desde** ese workspace, que lo declara en
 `additionalDirectories`.
 
+La excepción son las skills `nt-*`, que están aquí, en `.claude/skills/`. Las usan
+las sesiones de Claude Code en la nube, que no ven aquel repositorio. Para una
+tarea del [plan de Duet](DOCUMENTOS/DUET/PLAN-MAESTRO.md), se empieza por `nt-tarea`.
+
 **Regla que gobierna el enrutado:** nada que toque `organization_id`,
 autenticación, migraciones de Alembic o secretos se delega a otro motor ni a
 un modelo más barato. Eso es clase T4 y se queda en el agente principal.
+Mark autorizó el 25/12/2026 que las sesiones de Claude Code del plan de Duet también
+programen permisos, sesión, organizaciones y migraciones, en un PR propio marcado
+«[revisión especial]». Los secretos siguen fuera.
 
 ## Los cuatro repositorios
 

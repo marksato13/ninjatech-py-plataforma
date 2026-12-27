@@ -7,6 +7,7 @@ import { Code, Eye, EyeOff, ExternalLink, Plug, Puzzle } from "lucide-react";
 
 import { MarcaIcono } from "@/components/ui/marca-icono";
 import { Modal } from "@/components/ui/modal";
+import { ErrorState } from "@/components/ui/query-state";
 import { notifySuccess, notifyWarning } from "@/lib/alerts";
 import { getPlanes } from "@/lib/api";
 import { normalizarMarca, type Marca } from "@/lib/marcas";
@@ -120,7 +121,7 @@ function RelatedPlans({ brand, sheet }: { brand: Marca; sheet?: FichaTecnologia 
     <div className={s.detailSection}>
       <h5>Rutas de NinjaTech relacionadas</h5>
       {plans.isPending ? <p role="status">Cargando rutas…</p> : plans.isError && !plans.data ? (
-        <p role="status">No se pudieron cargar las rutas.</p>
+        <ErrorState onRetry={() => void plans.refetch()} retrying={plans.isFetching}>No se pudieron cargar las rutas.</ErrorState>
       ) : (
         <DetailList>
           {related?.map((plan) => (

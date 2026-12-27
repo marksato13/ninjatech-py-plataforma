@@ -14,6 +14,7 @@ import {
 import { notifyError, notifySuccess } from "@/lib/alerts";
 import { QK } from "@/lib/query-keys";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/query-state";
 
 import { Credencial } from "./credencial";
 import s from "./formacion.module.css";
@@ -115,10 +116,7 @@ export function MisCertificaciones({ userId, canWrite }: { userId: number; canWr
   });
 
   if (certs.isError) return (
-    <div className="state-panel" role="alert">
-      No se pudieron cargar tus certificaciones.
-      <button className="button button-secondary" type="button" onClick={() => void certs.refetch()}>Reintentar</button>
-    </div>
+    <ErrorState onRetry={() => void certs.refetch()} retrying={certs.isFetching}>No se pudieron cargar tus certificaciones.</ErrorState>
   );
   if (!certs.isSuccess || certs.isPlaceholderData) return <p role="status">Cargando certificaciones…</p>;
 

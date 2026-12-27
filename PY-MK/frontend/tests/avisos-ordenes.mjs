@@ -75,6 +75,9 @@ const { Atencion } = load(dashboard + "inicio/atencion.tsx");
 const { useManagement } = load(dashboard + "inicio/use-management.ts");
 fixtures["@/components/ordenes/etiquetas"] = fixtures["./etiquetas"] = load("components/ordenes/etiquetas.ts");
 fixtures["@/components/ordenes/asignar-orden"] = load("components/ordenes/asignar-orden.tsx");
+fixtures["@/components/ordenes/estado-detalle"] = load("components/ordenes/estado-detalle.tsx", {
+  "@/lib/session-expired": load("lib/session-expired.ts", { "@/lib/auth": { clearSession() {} } }),
+});
 const List = load(admin + "work-orders/page.tsx").default;
 const Detail = load(admin + "work-orders/[id]/page.tsx").default;
 const Technician = load(admin + "mis-ordenes/page.tsx").default;

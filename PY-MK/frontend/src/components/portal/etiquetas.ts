@@ -87,6 +87,20 @@ export function fecha(iso: string | null | undefined): string {
   return d.toLocaleDateString("es-PE", { day: "2-digit", month: "short", year: "numeric", timeZone: "America/Lima" });
 }
 
+const MESES = ["ene.", "feb.", "mar.", "abr.", "may.", "jun.", "jul.", "ago.", "set.", "oct.", "nov.", "dic."];
+
+/**
+ * Día sin hora del backend (`date`, AAAA-MM-DD). Es ese día en todas partes, así que no
+ * se convierte de zona: `fecha()` lo leería como medianoche UTC y mostraría el día anterior.
+ */
+export function diaSinHora(valor: string | null | undefined): string {
+  if (!valor) return "—";
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(valor);
+  const mes = m ? MESES[Number(m[2]) - 1] : undefined;
+  if (!m || !mes) return valor;
+  return `${m[3]} ${mes} ${m[1]}`;
+}
+
 export function hace(iso: string | null | undefined): string {
   if (!iso) return "sin avances publicados";
   const t = new Date(/[zZ]|[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}Z`).getTime();

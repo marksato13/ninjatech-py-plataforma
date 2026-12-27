@@ -13,12 +13,15 @@ import { WorkOrderProjects } from "@/components/ordenes/work-order-projects";
 import { mensajeError } from "@/components/ninja-dev/etiquetas";
 import s from "@/components/ordenes/ordenes.module.css";
 import { LoadingState } from "@/components/ui/query-state";
+import { AvisoDesactualizado, clasificarFallo, EstadoDetalle, idDeRuta, reintentarDetalle } from "@/components/ordenes/estado-detalle";
+
+const LISTADO = { href: "/portal/work-orders", texto: "trabajos y cotizaciones" };
 
 export default function OrdenPage() {
-  const id = Number(useParams<{ id: string }>().id);
+  const id = idDeRuta(useParams<{ id: string }>().id) ?? 0;
   const qc = useQueryClient();
-  const { data: o, isLoading, error } = useQuery({
-    queryKey: QK.workOrder(id), queryFn: () => getWorkOrder(id), enabled: Number.isInteger(id) && id > 0,
+  const { data: o, isLoading, error, refetch, isFetching } = useQuery({
+    queryKey: QK.workOrder(id), queryFn: () => getWorkOrder(id), enabled: id > 0, retry: reintentarDetalle,
   });
   const guardar = (v: OrdenDetalle) => {
     qc.setQueryData(QK.workOrder(v.id), v);
@@ -42,8 +45,13 @@ export default function OrdenPage() {
     if (note !== null) mover.mutate({ a: "in_progress", note });
   }
 
+  const fallo = id === 0 ? "direccion" : error ? clasificarFallo(error) : null;
+  const reintentar = () => void refetch();
   if (isLoading) return <LoadingState>Cargando orden…</LoadingState>;
-  if (error || !o) return <p className="form-error" role="alert">No se pudo cargar la orden: {mensajeError(error) ?? "no existe"}</p>;
+  // Con datos ya cargados, un corte deja la ficha con un aviso; una denegación la retira.
+  if (!o || (fallo && fallo !== "conexion")) {
+    return <EstadoDetalle fallo={fallo ?? "no-encontrado"} que="la orden" listado={LISTADO} onRetry={reintentar} retrying={isFetching} />;
+  }
 
   return (
     <section className="page-stack">
@@ -54,6 +62,7 @@ export default function OrdenPage() {
         </div>
         <Insignia estado={o.status} de={ORDEN} />
       </div>
+      {fallo === "conexion" && <AvisoDesactualizado que="la orden" onRetry={reintentar} retrying={isFetching} />}
       <article className="panel" style={{ display: "grid", gap: 16 }}>
         <DatosDeOrden o={o} />
         {o.status === "completed" ? (

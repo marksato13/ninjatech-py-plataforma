@@ -7,6 +7,7 @@ import { Modal } from "@/components/ui/modal";
 import { getDocTypes, getProjectDocs, getProjectMembers, getWorkflowTemplates } from "@/lib/api";
 import type { PlanStep, PlanStepAssignment, PlanStepStatusInput } from "@/lib/api/project-plan";
 import { QK } from "@/lib/query-keys";
+import { AvisoBloque } from "@/components/proyectos/aviso-bloque";
 
 const fieldClass = "input min-h-11 min-w-0";
 const commercialDocumentTypes = new Set(["Propuesta comercial", "Cotización del proyecto"]);
@@ -38,11 +39,8 @@ export function AbrirBorradorPlan({ serviceId, busy, onClose, onOpen }: DialogPr
         </label>
         {templates.isPending && <p className="muted-small m-0" role="status">Cargando plantillas…</p>}
         {templates.isError && (
-          <div className="grid gap-2">
-            <p className="m-0 text-sm" role="alert">No se pudieron cargar las plantillas.</p>
-            <button type="button" className="button button-ghost min-h-11 justify-self-start"
-              disabled={templates.isFetching || busy} onClick={() => void templates.refetch()}>Reintentar</button>
-          </div>
+          <AvisoBloque que="las plantillas" error={templates.error}
+            onRetry={() => void templates.refetch()} retrying={templates.isFetching || busy} />
         )}
         {!templates.isPending && !templates.isError && options.length === 0 && (
           <p className="muted-small m-0">No hay plantillas publicadas para este proyecto.</p>
@@ -86,11 +84,7 @@ export function AsignarPasoPlan({ projectId, step, busy, onClose, onAssign }: Di
         </label>
         {team.isPending && <p className="muted-small m-0" role="status">Cargando equipo…</p>}
         {team.isError && (
-          <div className="grid gap-2">
-            <p className="m-0 text-sm" role="alert">No se pudo cargar el equipo.</p>
-            <button type="button" className="button button-ghost min-h-11 justify-self-start"
-              disabled={team.isFetching || busy} onClick={() => void team.refetch()}>Reintentar</button>
-          </div>
+          <AvisoBloque que="el equipo" error={team.error} onRetry={() => void team.refetch()} retrying={team.isFetching || busy} />
         )}
         <label className="form-field">
           <span className="form-label">Fecha límite</span>
@@ -147,14 +141,12 @@ export function CerrarPasoPlan({ projectId, step, needsDocument, busy, onClose, 
         <p className="muted-small m-0">Elige un documento con archivo o enlace. Los documentos comerciales no sirven como evidencia.</p>
         {loading && <p className="muted-small m-0" role="status">Cargando documentos…</p>}
         {failed && (
-          <div className="grid gap-2">
-            <p className="m-0 text-sm" role="alert">No se pudieron cargar los documentos disponibles.</p>
-            <button type="button" className="button button-ghost min-h-11 justify-self-start"
-              disabled={docs.isFetching || types.isFetching || busy} onClick={() => {
-                void docs.refetch();
-                void types.refetch();
-              }}>Reintentar</button>
-          </div>
+          // Se repite solo la consulta que falló; la nota escrita se conserva.
+          <AvisoBloque que="los documentos disponibles" error={docs.error ?? types.error}
+            retrying={docs.isFetching || types.isFetching || busy} onRetry={() => {
+              if (docs.isError) void docs.refetch();
+              if (types.isError) void types.refetch();
+            }} />
         )}
         {!loading && !failed && options.length === 0 && <p className="muted-small m-0">No hay documentos aptos para el cierre.</p>}
         <label className="form-field">

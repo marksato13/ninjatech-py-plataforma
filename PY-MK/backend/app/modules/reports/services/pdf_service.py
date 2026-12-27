@@ -2,6 +2,7 @@ import io
 from xml.sax.saxutils import escape
 
 from app.core.time_utils import utcnow
+from app.modules.reports.services.hora_lima import en_lima, generado_en_lima
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -209,7 +210,7 @@ def generate_consolidated_pdf(
         [Paragraph("Sector",     st["kv_label"]), Paragraph(escape(client.sector or "—"), st["kv_value"])],
         [Paragraph("Tamaño",     st["kv_label"]), Paragraph(escape(client.size or "—"), st["kv_value"])],
         [Paragraph("Período",    st["kv_label"]), Paragraph(period_label, st["kv_value"])],
-        [Paragraph("Generado",   st["kv_label"]), Paragraph(utcnow().strftime("%Y-%m-%d %H:%M UTC"), st["kv_value"])],
+        [Paragraph("Generado",   st["kv_label"]), Paragraph(generado_en_lima(), st["kv_value"])],
     ]
     kpi_data = [
         [Paragraph("KPI",             st["kv_label"]), Paragraph("Valor", st["kv_label"])],
@@ -299,7 +300,7 @@ def generate_consolidated_pdf(
                 str(t.priority),
                 str(t.status),
                 str(days),
-                t.opened_at.strftime("%Y-%m-%d") if t.opened_at else "—",
+                en_lima(t.opened_at).strftime("%Y-%m-%d") if t.opened_at else "—",
             ])
         col_w = [usable_w * p for p in (0.06, 0.40, 0.12, 0.14, 0.14, 0.14)]
         story.append(Table(tkt_rows, colWidths=col_w, style=_header_style(6),
@@ -312,7 +313,7 @@ def generate_consolidated_pdf(
     # -----------------------------------------------------------------------
     story += _section_header("INVENTARIO DE ACTIVOS", st)
     if devices:
-        inv_rows = [["ID", "Hostname", "Tipo", "Vendor", "IP", "Estado"]]
+        inv_rows = [["ID", "Nombre del equipo", "Tipo", "Fabricante", "IP", "Estado"]]
         for d in devices:
             inv_rows.append([
                 str(d.id),
@@ -335,7 +336,7 @@ def generate_consolidated_pdf(
     story.append(HRFlowable(width="100%", thickness=0.5, color=_BORDER))
     story.append(Spacer(1, 2 * mm))
     story.append(Paragraph(
-        f"Generado por Ninja Tech · {utcnow().strftime('%Y-%m-%d %H:%M UTC')} · Confidencial",
+        f"Generado por Ninja Tech · {generado_en_lima()} · Confidencial",
         st["footer"],
     ))
 
@@ -545,7 +546,7 @@ def generate_security_review_pdf(
     story.append(HRFlowable(width="100%", thickness=0.5, color=_BORDER))
     story.append(Spacer(1, 2 * mm))
     story.append(Paragraph(
-        f"Generado por Ninja Tech · {utcnow().strftime('%Y-%m-%d %H:%M UTC')} · Confidencial",
+        f"Generado por Ninja Tech · {generado_en_lima()} · Confidencial",
         st["footer"],
     ))
 

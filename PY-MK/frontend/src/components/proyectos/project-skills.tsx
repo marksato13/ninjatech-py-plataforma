@@ -7,6 +7,7 @@ import { Modal } from "@/components/ui/modal";
 import { createProjectRequirement, deleteProjectRequirement, getProjectRequirements, getSkills, type ProjectRequirementItem } from "@/lib/api";
 import { confirmDelete, notifyError, notifySuccess } from "@/lib/alerts";
 import { QK } from "@/lib/query-keys";
+import { AvisoBloque } from "@/components/proyectos/aviso-bloque";
 
 import { fechaDia } from "./project-info";
 
@@ -16,7 +17,7 @@ const EMPTY = { skillId: "", level: "", required: true };
 export function ProjectSkills({ projectId, canEdit }: { projectId: number; canEdit: boolean }) {
   const queryClient = useQueryClient();
   const queryKey = QK.projectSkills(projectId);
-  const { data: items = [], isError, isLoading } = useQuery({ queryKey, queryFn: () => getProjectRequirements(projectId) });
+  const { data: items = [], isError, error, isLoading, isFetching, refetch } = useQuery({ queryKey, queryFn: () => getProjectRequirements(projectId) });
   const skills = useQuery({ queryKey: QK.skills(), queryFn: getSkills, enabled: canEdit });
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(EMPTY);
@@ -65,7 +66,7 @@ export function ProjectSkills({ projectId, canEdit }: { projectId: number; canEd
         ) : null}
       </div>
       {isError ? (
-        <p className="form-error" role="alert">No se pudieron cargar los requerimientos.</p>
+        <AvisoBloque que="los requerimientos" error={error} onRetry={() => void refetch()} retrying={isFetching} />
       ) : isLoading ? (
         <p className="muted-small" role="status">Cargando habilidades…</p>
       ) : items.length === 0 ? (
@@ -89,7 +90,7 @@ export function ProjectSkills({ projectId, canEdit }: { projectId: number; canEd
 
       <Modal isOpen={open} title="Agregar habilidad" onClose={() => setOpen(false)}>
         <form className="entity-form" onSubmit={add}>
-          {skills.isError ? <p className="form-error" role="alert">No se pudo cargar la lista de habilidades.</p>
+          {skills.isError ? <AvisoBloque que="la lista de habilidades" error={skills.error} onRetry={() => void skills.refetch()} retrying={skills.isFetching} />
             : skills.isSuccess && available.length === 0 ? <p className="muted-small">El proyecto ya pide todas las habilidades registradas.</p> : null}
           <select aria-label="Habilidad" value={draft.skillId} onChange={(event) => setDraft({ ...draft, skillId: event.target.value })} required>
             <option value="">Selecciona una habilidad</option>

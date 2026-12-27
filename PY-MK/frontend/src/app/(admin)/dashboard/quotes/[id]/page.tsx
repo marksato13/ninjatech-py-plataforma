@@ -16,9 +16,12 @@ import { Historial, Insignia, ItemsDeCotizacion } from "@/components/ordenes/pie
 import { fechaCorta, mensajeError } from "@/components/ninja-dev/etiquetas";
 import s from "@/components/ordenes/ordenes.module.css";
 import { LoadingState } from "@/components/ui/query-state";
+import { AvisoDesactualizado, clasificarFallo, EstadoDetalle, idDeRuta, reintentarDetalle } from "@/components/ordenes/estado-detalle";
+
+const LISTADO = { href: "/dashboard/work-requests", texto: "solicitudes y cotizaciones" };
 
 export default function CotizacionPage() {
-  const id = Number(useParams<{ id: string }>().id);
+  const id = idDeRuta(useParams<{ id: string }>().id) ?? 0;
   const router = useRouter();
   const { canRead, canWrite } = useCommercialAccess();
   const edit = canWrite("quotes");
@@ -26,8 +29,8 @@ export default function CotizacionPage() {
   const qc = useQueryClient();
   const [conflict, setConflict] = useState<UnsavedQuote | null>(null);
   const copy = edit && conflict?.id === id ? <ConflictCopy copy={conflict} /> : null;
-  const { data: q, isLoading, error } = useQuery({
-    queryKey: QK.quote(id), queryFn: () => getQuote(id), enabled: Number.isInteger(id) && id > 0,
+  const { data: q, isLoading, error, refetch, isFetching } = useQuery({
+    queryKey: QK.quote(id), queryFn: () => getQuote(id), enabled: id > 0, retry: reintentarDetalle,
     // Releer al volver a la ventana no debe pisar lo que se está escribiendo.
     refetchOnWindowFocus: false,
   });
@@ -75,13 +78,16 @@ export default function CotizacionPage() {
     if (ok) version.mutate();
   }
 
+  const falloCarga = id === 0 ? "direccion" : error ? clasificarFallo(error) : null;
+  const reintentar = () => void refetch();
   if (isLoading) return <LoadingState>Cargando cotización…</LoadingState>;
-  if (error || !q) return (
-    <section className="page-stack">
-      <p className="form-error" role="alert">No se pudo cargar la cotización. {mensajeError(error)}</p>
+  // Con datos ya cargados, un corte deja la ficha con un aviso; una denegación la retira.
+  // La copia de lo no guardado se muestra siempre, para no perderla.
+  if (!q || (falloCarga && falloCarga !== "conexion")) return (
+    <>
+      <EstadoDetalle fallo={falloCarga ?? "no-encontrado"} que="la cotización" listado={LISTADO} onRetry={reintentar} retrying={isFetching} />
       {copy}
-      <button type="button" className="button button-secondary" onClick={refresh}>Reintentar</button>
-    </section>
+    </>
   );
   const status = quoteStatus(q, diaDeLima());
   const ocupado = decidir.isPending || version.isPending;
@@ -98,6 +104,7 @@ export default function CotizacionPage() {
         </div>
         <Insignia estado={status} de={COTIZACION} />
       </div>
+      {falloCarga === "conexion" && <AvisoDesactualizado que="la cotización" onRetry={reintentar} retrying={isFetching} />}
       {copy}
       {edit && status === "draft" ? (
         <EditorCotizacion key={`${q.id}-${q.review?.revision}-${q.review?.status}`}

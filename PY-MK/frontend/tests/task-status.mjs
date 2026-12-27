@@ -7,6 +7,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import { estados } from "./soporte/estados.mjs";
+import { cargarMisTareas } from "./soporte/mis-tareas.mjs";
 
 const require = createRequire(import.meta.url);
 const { MutationCache, QueryClient, QueryClientProvider } = require("@tanstack/react-query");
@@ -27,6 +28,7 @@ function load(fileName, fixtures = {}) {
 const me = { id: 22, role: "collaborator" };
 const { QK } = load("../src/lib/query-keys.ts", { "@/lib/auth": { getStoredUser: () => me } });
 const other = [QK.tracking(8), QK.portalProjectTasks(8), QK.myGitHubTasks(me.id)];
+const session = load("../src/lib/session-expired.ts", { "@/lib/auth": { clearSession() {} } });
 
 function renderTasks(from) {
   let settled, failure;
@@ -40,9 +42,11 @@ function renderTasks(from) {
   cache.setQueryData(QK.portalProjectTasks(9), [task]);
   cache.setQueryData(QK.tracking(9), { tasks_done: Number(from === "done") });
   for (const key of other) cache.setQueryData(key, []);
+  // Con la forma real: así la página entera se puede pintar y leer.
+  cache.setQueryData(QK.myGitHubTasks(me.id), { issues: [], unavailable_repositories: 0 });
 
   let select, requested;
-  const { default: Page } = load("../src/app/(admin)/dashboard/mis-tareas/page.tsx", {
+  const { default: Page } = cargarMisTareas(load, "../src/", {
     "@/lib/query-keys": { QK },
     "@/lib/github-task-families": load("../src/lib/github-task-families.ts"),
     "@/lib/task-assignees": load("../src/lib/task-assignees.ts"),
@@ -60,6 +64,7 @@ function renderTasks(from) {
     "@/lib/hooks/use-mi-acceso": { useMiAcceso: () => ({ nivelDeRuta: () => "write" }) },
     "next/navigation": { useSearchParams: () => new URLSearchParams() },
     "@/lib/alerts": { notifyError() {} },
+    "@/lib/session-expired": session,
     "react/jsx-runtime": {
       ...runtime,
       jsxs(type, props, key) {
@@ -68,7 +73,8 @@ function renderTasks(from) {
       },
     },
   });
-  renderToStaticMarkup(React.createElement(QueryClientProvider, { client: cache }, React.createElement(Page)));
+  const html = () => renderToStaticMarkup(React.createElement(QueryClientProvider, { client: cache }, React.createElement(Page)));
+  html();
   function change(to, error) {
     requested = to;
     failure = error;
@@ -77,7 +83,14 @@ function renderTasks(from) {
       select({ target: { value: to } });
     });
   }
-  return { cache, change };
+  return { cache, change, html };
+}
+
+/** Estado que enseña el desplegable de la tarea, tal como lo pinta la página. */
+function shownStatus(html) {
+  const select = html.match(/<select aria-label="Estado de la tarea 123[^"]*"[^>]*>(.*?)<\/select>/s)?.[1];
+  assert.ok(select, "Falta el desplegable de estado");
+  return select.match(/<option value="([a-z_]+)" selected="">/)?.[1];
 }
 
 for (const [from, to] of [["in_progress", "done"], ["done", "in_progress"]]) {
@@ -106,3 +119,28 @@ test("un cambio rechazado conserva las consultas y permite reintentar", async ()
     assert.equal(cache.getQueryState(key).isInvalidated, true);
   }
 });
+
+test("si falla el cambio por un corte, la tarea enseña su último estado confirmado", async () => {
+  const { cache, change, html } = renderTasks("pending");
+  assert.equal(shownStatus(html()), "pending");
+  const failure = new Error("Failed to fetch");
+  assert.equal(await change("done", failure), failure);
+  assert.equal(shownStatus(html()), "pending");
+  assert.equal(cache.getQueryState(QK.myTasks()).isInvalidated, false);
+});
+
+for (const status of [404, 409]) {
+  test(`si el servidor responde ${status} al mover, se vuelve a pedir el estado real de la tarea`, async () => {
+    const { cache, change, html } = renderTasks("in_progress");
+    const failure = new session.ApiError("La tarea ya está validada.", status);
+    assert.equal(await change("done", failure), failure);
+    assert.equal(cache.getQueryState(QK.myTasks()).isInvalidated, true);
+    for (const key of [QK.tracking(9), QK.portalProjectTasks(9), ...other]) {
+      assert.equal(cache.getQueryState(key).isInvalidated, false);
+    }
+    assert.equal(shownStatus(html()), "in_progress");
+    // La nueva consulta trae lo que de verdad hay en el servidor, y eso es lo que se ve.
+    cache.setQueryData(QK.myTasks(), [{ id: 123, project_id: 9, assigned_user_id: me.id, title: "Entrega", status: "done" }]);
+    assert.equal(shownStatus(html()), "done");
+  });
+}

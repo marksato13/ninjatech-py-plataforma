@@ -1,0 +1,46 @@
+/* Requisitos del proyecto: compartido por la vista del equipo y la del cliente. */
+.texto { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pila { display: grid; gap: 14px; min-width: 0; }
+.grupo { display: grid; gap: 8px; min-width: 0; }
+.campo { display: grid; gap: 4px; min-width: 0; }
+.sinMargen { margin: 0; }
+
+.fila {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-strong);
+  min-width: 0;
+}
+
+.cabeceraFila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.titulo { min-width: 0; overflow-wrap: anywhere; }
+.codigo { margin-right: 6px; }
+
+.nota { display: flex; gap: 6px; align-items: flex-start; min-width: 0; }
+.iconoNota { flex-shrink: 0; margin-top: 3px; }
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.titular { display: grid; gap: 6px; min-width: 0; }
+.version { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.acciones { flex-wrap: wrap; }
+.aviso { display: grid; gap: 10px; justify-items: start; }
+.anterior { min-width: 0; }
+.resumenAnterior { cursor: pointer; padding: 6px 0; }

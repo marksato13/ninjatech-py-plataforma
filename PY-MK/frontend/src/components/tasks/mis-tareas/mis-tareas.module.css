@@ -1,0 +1,15 @@
+/* Textos secundarios de la lista de tareas internas y de los grupos de GitHub. */
+.secundario {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.responsable {
+  color: var(--muted);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.hito {
+  margin: 0;
+}

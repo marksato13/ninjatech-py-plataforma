@@ -7,10 +7,11 @@ import { PrepararDocumento } from "@/components/docs/preparar-documento";
 import { getProjectDocs, type ProjectDocItem } from "@/lib/api";
 import { getDocStatusLabel } from "@/lib/labels";
 import { QK } from "@/lib/query-keys";
+import { AvisoBloque } from "@/components/proyectos/aviso-bloque";
 
 export function ProjectDocuments({ projectId, canUploadDocs }: { projectId: number; canUploadDocs: boolean }) {
   const queryClient = useQueryClient();
-  const { data: docs = [], isError: docsError, isLoading } = useQuery<ProjectDocItem[]>({
+  const { data: docs = [], isError: docsError, error, isLoading, isFetching, refetch } = useQuery<ProjectDocItem[]>({
     queryKey: QK.projectDocs({ project_id: projectId }),
     queryFn: () => getProjectDocs({ project_id: projectId }),
   });
@@ -25,7 +26,7 @@ export function ProjectDocuments({ projectId, canUploadDocs }: { projectId: numb
       </div>
       {canUploadDocs && !docsError && <PrepararDocumento projectId={projectId} docs={docs} />}
       {docsError ? (
-        <p className="form-error" role="alert">No se pudieron cargar los documentos.</p>
+        <AvisoBloque que="los documentos" error={error} onRetry={() => void refetch()} retrying={isFetching} />
       ) : isLoading ? (
         <p className="muted-small" role="status">Cargando documentos…</p>
       ) : docs.length === 0 ? (

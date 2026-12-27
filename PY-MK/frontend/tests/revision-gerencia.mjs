@@ -103,6 +103,9 @@ function scenario(status, { quote = {}, edit = true, reviewer = false, note, con
     ...fixtures, "./ordenes.module.css": {}, "./piezas": pieces, "./etiquetas": fixtures["@/components/ordenes/etiquetas"],
   });
   fixtures["@/components/ordenes/editor-cotizacion"] = editor;
+  fixtures["@/components/ordenes/estado-detalle"] = load("components/ordenes/estado-detalle.tsx", {
+    ...fixtures, "@/lib/session-expired": { ApiError, SessionExpiredError: class extends Error {} },
+  });
   const Page = load("app/(admin)/dashboard/quotes/[id]/page.tsx", fixtures).default;
   function find(node, type, label) {
     if (!React.isValidElement(node)) return;

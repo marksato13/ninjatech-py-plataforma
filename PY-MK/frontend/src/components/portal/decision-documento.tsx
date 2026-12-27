@@ -5,6 +5,7 @@ import { CheckCircle2, MessageSquareWarning } from "lucide-react";
 
 import { decideProjectDoc, type ProjectDocItem } from "@/lib/api";
 import { askReason, confirmApprove, notifyError, notifySuccess } from "@/lib/alerts";
+import { fecha as fechaLima } from "@/components/portal/etiquetas";
 
 /**
  * C1: aprobación del cliente sobre un documento entregado.
@@ -23,9 +24,7 @@ export function DecisionDocumento({
   onDecidido: () => void;
 }) {
   const [enviando, setEnviando] = useState(false);
-  const fecha = doc.client_decision_at
-    ? new Date(doc.client_decision_at).toLocaleDateString("es-PE", { day: "numeric", month: "short", year: "numeric" })
-    : "";
+  const fecha = doc.client_decision_at ? fechaLima(doc.client_decision_at) : "";
 
   async function decidir(decision: "approved" | "changes_requested") {
     if (doc.expired || enviando) return;

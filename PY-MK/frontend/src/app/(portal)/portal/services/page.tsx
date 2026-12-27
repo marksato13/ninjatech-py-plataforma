@@ -13,7 +13,11 @@ import { notifyError, notifySuccess } from "@/lib/alerts";
 import { QK } from "@/lib/query-keys";
 import { Modal } from "@/components/ui/modal";
 import { claseSolicitud, estadoSolicitud, fecha } from "@/components/portal/etiquetas";
-import { ErrorState } from "@/components/ui/query-state";
+import { ErrorState, LoadingState } from "@/components/ui/query-state";
+import { esRechazoDeSesion, SessionExpiredError } from "@/lib/session-expired";
+import styles from "./services.module.css";
+
+const rechazo = (error: unknown) => error instanceof SessionExpiredError || esRechazoDeSesion(error);
 
 export default function PortalServicesPage() {
   const [requestOpen, setRequestOpen] = useState(false);
@@ -22,21 +26,24 @@ export default function PortalServicesPage() {
   const [saving, setSaving] = useState(false);
   const queryClient = useQueryClient();
 
+  // El catálogo y las solicitudes fallan por separado: uno no arrastra al otro.
   const { data: services = [], isLoading, isFetching, error, refetch } = useQuery<ServiceItem[]>({
     queryKey: QK.services(),
     queryFn: getServices,
   });
 
-  const { data: myRequests = [], error: errorSolicitudes } = useQuery<ServiceRequestItem[]>({
+  const solicitudes = useQuery<ServiceRequestItem[]>({
     queryKey: QK.serviceRequests(),
     queryFn: getServiceRequests,
   });
+  const myRequests = solicitudes.data ?? [];
 
   const serviceMap = new Map(services.map((s) => [s.id, s.title]));
 
+  // Lo escrito para un servicio se conserva al cerrar y volver a abrirlo.
   function openRequest(service: ServiceItem) {
+    if (selectedService?.id !== service.id) setFormMessage("");
     setSelectedService(service);
-    setFormMessage("");
     setRequestOpen(true);
   }
 
@@ -55,6 +62,7 @@ export default function PortalServicesPage() {
       notifySuccess("Solicitud enviada", "Te contactaremos a la brevedad.");
       await queryClient.invalidateQueries({ queryKey: QK.serviceRequests() });
       setRequestOpen(false);
+      setFormMessage("");
     } catch (err) {
       notifyError("No se pudo enviar la solicitud", err instanceof Error ? err.message : "");
     } finally {
@@ -69,22 +77,28 @@ export default function PortalServicesPage() {
           <h2>Servicios</h2>
         </div>
         {isLoading || error ? null : (
-          <span style={{ color: "var(--muted)", fontSize: "0.88rem" }}>
+          <span className={styles.contador}>
             {services.length} servicio{services.length !== 1 ? "s" : ""} disponible{services.length !== 1 ? "s" : ""}
           </span>
         )}
       </div>
 
-      {errorSolicitudes ? (
-        <p className="form-error" role="alert">No se pudieron cargar tus solicitudes.</p>
-      ) : null}
-
-      {myRequests.length > 0 && (
-        <article className="panel">
-          <div className="panel-head">
-            <div><h3>Mis solicitudes</h3></div>
-            <span style={{ color: "var(--muted)", fontSize: "0.8rem" }}>{myRequests.length} solicitud{myRequests.length !== 1 ? "es" : ""}</span>
-          </div>
+      <article className="panel">
+        <div className="panel-head">
+          <div><h3>Mis solicitudes</h3></div>
+          {solicitudes.isSuccess && myRequests.length > 0 && (
+            <span className={styles.cuenta}>{myRequests.length} solicitud{myRequests.length !== 1 ? "es" : ""}</span>
+          )}
+        </div>
+        {solicitudes.isError ? (
+          <ErrorState onRetry={rechazo(solicitudes.error) ? undefined : () => void solicitudes.refetch()} retrying={solicitudes.isFetching}>
+            No se pudieron cargar tus solicitudes. El catálogo sigue disponible.
+          </ErrorState>
+        ) : solicitudes.isLoading ? (
+          <LoadingState>Cargando tus solicitudes…</LoadingState>
+        ) : myRequests.length === 0 ? (
+          <p className={`muted-small ${styles.vacio}`}>Aún no has pedido ningún servicio. Elige uno del catálogo para pedir una cotización.</p>
+        ) : (
           <div className="table-like">
             <div className="table-row table-head !grid-cols-[minmax(0,1fr)_200px_140px] max-[700px]:!grid-cols-[minmax(0,1fr)] max-[700px]:!hidden">
               <span>Servicio</span>
@@ -95,15 +109,15 @@ export default function PortalServicesPage() {
               <div className="table-row !grid-cols-[minmax(0,1fr)_200px_140px] max-[700px]:!grid-cols-[minmax(0,1fr)] [overflow-wrap:anywhere]" key={req.id}>
                 <span>{serviceMap.get(req.service_id) || `Servicio #${req.service_id}`}</span>
                 <span><span className={`badge ${claseSolicitud(req.status, req.project_id)}`}>{estadoSolicitud(req.status, req.project_id)}</span></span>
-                <span style={{ color: "var(--muted)", fontSize: "0.78rem" }}>{fecha(req.created_at)}</span>
+                <span className={styles.fecha}>{fecha(req.created_at)}</span>
               </div>
             ))}
           </div>
-        </article>
-      )}
+        )}
+      </article>
 
       {error ? (
-        <ErrorState onRetry={() => void refetch()} retrying={isFetching}>No se pudo cargar el catálogo de servicios.</ErrorState>
+        <ErrorState onRetry={rechazo(error) ? undefined : () => void refetch()} retrying={isFetching}>No se pudo cargar el catálogo de servicios.</ErrorState>
       ) : isLoading ? (
         <Skeleton label="Cargando servicios" />
       ) : services.length === 0 ? (
@@ -121,10 +135,10 @@ export default function PortalServicesPage() {
       <Modal
         isOpen={requestOpen && !!selectedService}
         title={`Solicitar: ${selectedService?.title ?? ""}`}
-        onClose={() => setRequestOpen(false)}
+        onClose={() => { if (!saving) setRequestOpen(false); }}
       >
         <form className="entity-form" onSubmit={handleRequest}>
-          <p style={{ color: "var(--muted)", fontSize: "0.85rem", margin: 0 }}>
+          <p className={styles.resumen}>
             {selectedService?.summary || selectedService?.description || "Completa los datos para solicitar este servicio."}
           </p>
           <textarea
@@ -138,7 +152,7 @@ export default function PortalServicesPage() {
             <button className="button button-primary" type="submit" disabled={saving}>
               {saving ? "Enviando..." : "Enviar solicitud"}
             </button>
-            <button className="button button-ghost" type="button" onClick={() => setRequestOpen(false)}>
+            <button className="button button-ghost" type="button" onClick={() => setRequestOpen(false)} disabled={saving}>
               Cancelar
             </button>
           </div>

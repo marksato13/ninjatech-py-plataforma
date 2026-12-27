@@ -17,16 +17,35 @@ import {
 } from "@/lib/api";
 import { confirmAction, notifyError, notifySuccess } from "@/lib/alerts";
 import { QK } from "@/lib/query-keys";
+import { clasificarFallo } from "@/components/ordenes/estado-detalle";
+import { ErrorState } from "@/components/ui/query-state";
 
 const mensaje = (e: unknown) => (e instanceof Error ? e.message : undefined);
+const unir = (partes: string[]) => partes.length < 2 ? partes.join("") : `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}`;
 
 export function NivelesEquipo({ puedeCorregir }: { puedeCorregir: boolean }) {
   const equipo = useQuery({ queryKey: QK.progresoEquipo(), queryFn: getProgresoEquipo, retry: false });
   const tareas = useQuery({ queryKey: QK.tareasPorValidar(), queryFn: getTareasPorValidar, retry: false });
   const niveles = useQuery({ queryKey: QK.niveles(), queryFn: getNiveles, retry: false });
-  const error = equipo.error ?? tareas.error ?? niveles.error;
+  const fallidas = [
+    { consulta: tareas, que: "las tareas por validar" },
+    { consulta: equipo, que: "el nivel del equipo" },
+    { consulta: niveles, que: "los niveles" },
+  ].filter(({ consulta }) => consulta.isError);
 
-  if (error) return <p className="form-error" role="alert">No se pudo cargar: {mensaje(error)}</p>;
+  if (fallidas.length) {
+    // Reintentar repite solo lo que falló. Sin permiso o sin sesión no hay nada que repetir.
+    const repetibles = fallidas.filter(({ consulta }) => clasificarFallo(consulta.error) === "conexion");
+    return (
+      <ErrorState
+        onRetry={repetibles.length ? () => repetibles.forEach(({ consulta }) => void consulta.refetch()) : undefined}
+        retrying={fallidas.some(({ consulta }) => consulta.isFetching)}
+      >
+        No se pudo cargar {unir(fallidas.map(({ que }) => que))}.
+        {repetibles.length < fallidas.length ? " No tienes acceso o tu sesión terminó." : ""}
+      </ErrorState>
+    );
+  }
   if (!equipo.data || !tareas.data || !niveles.data) return <div className="state-panel" role="status">Cargando…</div>;
 
   return (

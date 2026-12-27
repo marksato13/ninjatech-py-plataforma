@@ -12,12 +12,15 @@ import { Historial, Insignia, ItemsDeCotizacion } from "@/components/ordenes/pie
 import { fechaCorta, mensajeError } from "@/components/ninja-dev/etiquetas";
 import s from "@/components/ordenes/ordenes.module.css";
 import { LoadingState } from "@/components/ui/query-state";
+import { AvisoDesactualizado, clasificarFallo, EstadoDetalle, idDeRuta, reintentarDetalle } from "@/components/ordenes/estado-detalle";
+
+const LISTADO = { href: "/portal/work-orders", texto: "trabajos y cotizaciones" };
 
 export default function CotizacionPortalPage() {
-  const id = Number(useParams<{ id: string }>().id);
+  const id = idDeRuta(useParams<{ id: string }>().id) ?? 0;
   const qc = useQueryClient();
-  const { data: q, isLoading, error } = useQuery({
-    queryKey: QK.quote(id), queryFn: () => getQuote(id), enabled: Number.isInteger(id) && id > 0,
+  const { data: q, isLoading, error, refetch, isFetching } = useQuery({
+    queryKey: QK.quote(id), queryFn: () => getQuote(id), enabled: id > 0, retry: reintentarDetalle,
   });
   const decidir = useMutation({
     mutationFn: (v: { decision: "approved" | "rejected"; note?: string }) => decideQuote(id, v.decision, v.note),
@@ -33,8 +36,13 @@ export default function CotizacionPortalPage() {
     },
   });
 
+  const fallo = id === 0 ? "direccion" : error ? clasificarFallo(error) : null;
+  const reintentar = () => void refetch();
   if (isLoading) return <LoadingState>Cargando cotización…</LoadingState>;
-  if (error || !q) return <p className="form-error" role="alert">No se pudo cargar la cotización: {mensajeError(error) ?? "no existe"}</p>;
+  // Con datos ya cargados, un corte deja la ficha con un aviso; una denegación la retira.
+  if (!q || (fallo && fallo !== "conexion")) {
+    return <EstadoDetalle fallo={fallo ?? "no-encontrado"} que="la cotización" listado={LISTADO} onRetry={reintentar} retrying={isFetching} />;
+  }
 
   async function aprobar(total: string) {
     const ok = await confirmApprove({ title: `¿Aprobar por ${total}?`, text: "Se creará la orden de trabajo. Después no se puede cambiar.", confirmText: "Aprobar cotización" });
@@ -55,6 +63,7 @@ export default function CotizacionPortalPage() {
         </div>
         <Insignia estado={q.status} de={COTIZACION} />
       </div>
+      {fallo === "conexion" && <AvisoDesactualizado que="la cotización" onRetry={reintentar} retrying={isFetching} />}
       <article className="panel" style={{ display: "grid", gap: 14 }}>
         <ItemsDeCotizacion q={q} />
         <div className={s.fila}>

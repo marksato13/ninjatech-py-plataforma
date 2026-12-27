@@ -1,0 +1,30 @@
+.acciones { flex-wrap: wrap; }
+
+.titulo {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.abrir {
+  justify-self: start;
+  max-width: 100%;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-left: 12px;
+}
+
+.etiquetasDetalle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nota { margin: 0; }

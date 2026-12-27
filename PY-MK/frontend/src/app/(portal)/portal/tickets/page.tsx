@@ -22,6 +22,8 @@ import { AvisoGarantia, BadgeFase, BadgeTipo, CambioCliente } from "@/components
 import { Ticket } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState, LoadingState } from "@/components/ui/query-state";
+import { esRechazoDeSesion, SessionExpiredError } from "@/lib/session-expired";
+import styles from "./tickets.module.css";
 
 export default function PortalTicketsPage() {
   const [tab, setTab] = useState<"open" | "closed">("open");
@@ -44,13 +46,17 @@ export default function PortalTicketsPage() {
   const tickets = todos.filter((t) => (tab === "closed") === ["resolved", "closed"].includes(t.status));
 
   // 35-P-03: el cliente solo ve SUS sistemas (el backend filtra por su perfil).
-  const { data: misSistemas, error: errorSistemas } = useQuery({ queryKey: QK.clientSystems(), queryFn: () => getClientSystems() });
+  const sistemasQuery = useQuery({ queryKey: QK.clientSystems(), queryFn: () => getClientSystems() });
+  const { data: misSistemas, error: errorSistemas, isLoading: cargandoSistemas } = sistemasQuery;
+  // Un rechazo no se arregla reintentando; un corte, sí.
+  const sistemasDenegados = errorSistemas instanceof SessionExpiredError || esRechazoDeSesion(errorSistemas);
   const sistemas = (misSistemas?.systems ?? []).filter((s) => s.status !== "retirado");
   const nombreSistema = (id?: number | null) => (id ? misSistemas?.systems.find((s) => s.id === id)?.name ?? null : null);
 
+  // El ticket a medio escribir se conserva al cerrar, al cambiar de tipo y al reintentar:
+  // solo enviarlo lo vacía.
   function abrirCrear(kind: TicketKind) {
     setFormKind(kind);
-    setFormSystem("");
     setCreateOpen(true);
   }
 
@@ -91,7 +97,7 @@ export default function PortalTicketsPage() {
         <div>
           <h2>Tickets</h2>
         </div>
-        <div className="panel-actions" style={{ flexWrap: "wrap" }}>
+        <div className={`panel-actions ${styles.acciones}`}>
           <button className="button button-secondary" type="button" onClick={() => abrirCrear("cambio")}>
             Pedir un cambio
           </button>
@@ -120,7 +126,7 @@ export default function PortalTicketsPage() {
       </div>
       <article className="panel">
         {error ? (
-          <ErrorState onRetry={() => void refetch()} retrying={isFetching}>No se pudieron cargar los tickets: {error.message}</ErrorState>
+          <ErrorState onRetry={error instanceof SessionExpiredError || esRechazoDeSesion(error) ? undefined : () => void refetch()} retrying={isFetching}>No se pudieron cargar los tickets: {error.message}</ErrorState>
         ) : isLoading ? (
           <LoadingState>Cargando tickets…</LoadingState>
         ) : tickets.length === 0 ? (
@@ -136,11 +142,10 @@ export default function PortalTicketsPage() {
             {tickets.map((ticket) => (
               <div className="table-row !grid-cols-[64px_minmax(0,1fr)_110px_140px] max-[700px]:!grid-cols-[minmax(0,1fr)]" key={ticket.id}>
                 <span>#{ticket.id}</span>
-                <span style={{ display: "grid", gap: 4, minWidth: 0 }}>
+                <span className={styles.titulo}>
                   <button
-                    className="button button-ghost"
+                    className={`button button-ghost ${styles.abrir}`}
                     type="button"
-                    style={{ justifySelf: "start", textAlign: "left", maxWidth: "100%", whiteSpace: "normal", overflowWrap: "anywhere" }}
                     onClick={async () => {
                       try {
                         setDetail(await getSupportTicket(ticket.id));
@@ -151,7 +156,7 @@ export default function PortalTicketsPage() {
                   >
                     {ticket.title}
                   </button>
-                  <span style={{ display: "flex", flexWrap: "wrap", gap: 4, paddingLeft: 12 }}>
+                  <span className={styles.etiquetas}>
                     <BadgeTipo kind={ticket.kind} />
                     {nombreSistema(ticket.system_id) ? <span className="badge badge-draft">{nombreSistema(ticket.system_id)}</span> : null}
                     {ticket.kind === "cambio" ? <BadgeFase ticket={ticket} /> : <AvisoGarantia ticket={ticket} />}
@@ -169,16 +174,20 @@ export default function PortalTicketsPage() {
         )}
       </article>
 
-      <Modal isOpen={createOpen} title={esCambio ? "Pedir un cambio" : "Nuevo ticket"} onClose={() => setCreateOpen(false)}>
+      <Modal isOpen={createOpen} title={esCambio ? "Pedir un cambio" : "Nuevo ticket"} onClose={() => { if (!saving) setCreateOpen(false); }}>
         <form className="entity-form" onSubmit={handleCreate}>
           <select aria-label="Tipo" value={formKind} onChange={(e) => setFormKind(e.target.value as TicketKind)}>
             <option value="incidencia">Algo falla (incidencia)</option>
             <option value="cambio">Quiero algo nuevo en un sistema (cambio)</option>
           </select>
           {esCambio && errorSistemas ? (
-            <p className="form-error" role="alert">No se pudieron cargar tus sistemas. Abre un ticket normal o vuelve a intentarlo.</p>
+            <ErrorState onRetry={sistemasDenegados ? undefined : () => void sistemasQuery.refetch()} retrying={sistemasQuery.isFetching}>
+              No se pudieron cargar tus sistemas. Lo que escribiste se conserva: vuelve a intentarlo o abre un ticket normal.
+            </ErrorState>
+          ) : esCambio && cargandoSistemas ? (
+            <LoadingState>Cargando tus sistemas…</LoadingState>
           ) : esCambio && sistemas.length === 0 ? (
-            <p className="muted-small" style={{ margin: 0 }}>
+            <p className={`muted-small ${styles.nota}`}>
               Aún no tienes sistemas registrados con nosotros. Abre un ticket normal y lo vemos juntos.
             </p>
           ) : (
@@ -214,7 +223,7 @@ export default function PortalTicketsPage() {
             ))}
           </select>
           {esCambio ? (
-            <p className="muted-small" style={{ margin: 0 }}>
+            <p className={`muted-small ${styles.nota}`}>
               El equipo estimará las horas. Nada se hace hasta que tú lo apruebes.
             </p>
           ) : null}
@@ -222,7 +231,7 @@ export default function PortalTicketsPage() {
             <button className="button button-primary" type="submit" disabled={saving || (esCambio && !formSystem)}>
               {saving ? "Enviando..." : esCambio ? "Enviar solicitud" : "Crear ticket"}
             </button>
-            <button className="button button-ghost" type="button" onClick={() => setCreateOpen(false)}>
+            <button className="button button-ghost" type="button" onClick={() => setCreateOpen(false)} disabled={saving}>
               Cancelar
             </button>
           </div>
@@ -236,7 +245,7 @@ export default function PortalTicketsPage() {
       >
         {detail ? (
           <div className="page-stack">
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            <div className={styles.etiquetasDetalle}>
               <BadgeTipo kind={detail.kind} />
               {nombreSistema(detail.system_id) ? <span className="badge badge-draft">{nombreSistema(detail.system_id)}</span> : null}
               <AvisoGarantia ticket={detail} />

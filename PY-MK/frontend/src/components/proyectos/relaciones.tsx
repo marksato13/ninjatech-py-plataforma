@@ -8,6 +8,7 @@ import { createProjectLink, deleteProjectLink, getProjectLinks, getProjects, typ
 import { confirmAction, notifyError, notifySuccess } from "@/lib/alerts";
 import { getProjectStatusLabel } from "@/lib/labels";
 import { QK } from "@/lib/query-keys";
+import { AvisoBloque } from "@/components/proyectos/aviso-bloque";
 
 const TIPOS: Record<TipoRelacion, string> = {
   migration: "Es la migración de",
@@ -60,7 +61,7 @@ export function RelacionesProyecto({ projectId }: { projectId: number }) {
   return (
     <article className="panel">
       <div className="panel-head"><h3>Relación con otros proyectos</h3></div>
-      {q.isError ? <p className="form-error" role="alert">No se pudo cargar: {mensaje(q.error)}</p> : null}
+      {q.isError ? <AvisoBloque que="las relaciones" error={q.error} onRetry={() => void q.refetch()} retrying={q.isFetching} /> : null}
       {q.data && q.data.length === 0 ? <p className="muted-small">Todavía no tiene.</p> : null}
       <ul className="m-0 grid list-none gap-2 p-0">
         {(q.data ?? []).map((r) => (
@@ -96,6 +97,11 @@ export function RelacionesProyecto({ projectId }: { projectId: number }) {
             {(proyectos.data ?? []).filter((p) => p.id !== projectId).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </label>
+        {/* Lo escrito en la nota se conserva mientras se reintenta la lista. */}
+        {proyectos.isError ? (
+          <AvisoBloque que="los proyectos para relacionar" error={proyectos.error}
+            onRetry={() => void proyectos.refetch()} retrying={proyectos.isFetching} />
+        ) : null}
         <label>
           Nota, opcional
           <input value={nota} onChange={(e) => setNota(e.target.value)} maxLength={255} />

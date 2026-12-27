@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { getRelatedProjects, type ProyectoDeSolucion } from "@/lib/api";
 import { QK } from "@/lib/query-keys";
+import { AvisoBloque } from "@/components/proyectos/aviso-bloque";
 
 function Lista({ proyectos, conEmpresa }: { proyectos: ProyectoDeSolucion[]; conEmpresa?: boolean }) {
   if (!proyectos.length) return <p className="muted-small">Todavía no hay otros.</p>;
@@ -24,7 +25,12 @@ function Lista({ proyectos, conEmpresa }: { proyectos: ProyectoDeSolucion[]; con
 export function ProyectosRelacionados({ projectId }: { projectId: number }) {
   const q = useQuery({ queryKey: QK.relatedProjects(projectId), queryFn: () => getRelatedProjects(projectId) });
   if (q.isLoading) return null;
-  if (q.isError || !q.data) return <p className="muted-small" role="alert">No se pudieron cargar los proyectos relacionados.</p>;
+  if (q.isError || !q.data) return (
+    <article className="panel">
+      <div className="panel-head"><h3>Proyectos relacionados</h3></div>
+      <AvisoBloque que="los proyectos relacionados" error={q.error} onRetry={() => void q.refetch()} retrying={q.isFetching} />
+    </article>
+  );
   return (
     <article className="panel">
       <div className="panel-head flex-wrap">

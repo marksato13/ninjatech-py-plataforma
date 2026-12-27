@@ -13,6 +13,10 @@ import { Insignia } from "@/components/ordenes/piezas";
 import { fechaCorta, mensajeError } from "@/components/ninja-dev/etiquetas";
 import s from "@/components/ordenes/ordenes.module.css";
 import { ErrorState, LoadingState } from "@/components/ui/query-state";
+import { esRechazoDeSesion, SessionExpiredError } from "@/lib/session-expired";
+import styles from "./work-orders.module.css";
+
+const rechazo = (error: unknown) => error instanceof SessionExpiredError || esRechazoDeSesion(error);
 
 export default function TrabajosPage() {
   const [nueva, setNueva] = useState(false);
@@ -36,18 +40,18 @@ export default function TrabajosPage() {
       <div className="section-heading">
         <div>
           <h2>Trabajos y cotizaciones</h2>
-          <p className="muted-small" style={{ margin: "4px 0 0" }}>Pide un trabajo, responde su cotización y da tu conformidad.</p>
+          <p className={`muted-small ${styles.intro}`}>Pide un trabajo, responde su cotización y da tu conformidad.</p>
         </div>
         <button className="button button-primary" type="button" onClick={() => setNueva(true)}>
           <Plus size={14} aria-hidden="true" /> Pedir un trabajo
         </button>
       </div>
       {bloques.map((b) => (
-        <article className="panel" key={b.titulo} style={{ display: "grid", gap: 12 }}>
-          <h3 style={{ margin: 0 }}>{b.titulo}</h3>
+        <article className={`panel ${styles.bloque}`} key={b.titulo}>
+          <h3 className={styles.titulo}>{b.titulo}</h3>
           {b.q.isLoading ? <LoadingState>Cargando…</LoadingState>
-            : b.q.error ? <ErrorState onRetry={() => void b.q.refetch()} retrying={b.q.isFetching}>No se pudo cargar: {mensajeError(b.q.error)}</ErrorState>
-            : b.filas.length === 0 ? <p className="muted-small" style={{ margin: 0 }}>{b.vacio}</p>
+            : b.q.error ? <ErrorState onRetry={rechazo(b.q.error) ? undefined : () => void b.q.refetch()} retrying={b.q.isFetching}>No se pudo cargar: {mensajeError(b.q.error)}</ErrorState>
+            : b.filas.length === 0 ? <p className={`muted-small ${styles.vacio}`}>{b.vacio}</p>
             : (
               <div className={s.tarjetas}>
                 {b.filas.map((f) => (

@@ -24,6 +24,7 @@ function load(file, fixtures = {}) {
   return exports;
 }
 
+const session = load("lib/session-expired.ts", { "@/lib/auth": { clearSession() {} } });
 const root = "app/(admin)/dashboard/";
 const helpers = load(root + "work-requests/queue.ts");
 const labels = load("components/ordenes/etiquetas.ts");
@@ -77,6 +78,9 @@ function render({ role = "admin", modules = full, detail, rows, quotes = [quote]
   };
   fixtures["@/components/ordenes/piezas"] = load("components/ordenes/piezas.tsx", {
     "./etiquetas": labels, "./ordenes.module.css": {}, "@/components/ninja-dev/etiquetas": formats,
+  });
+  fixtures["@/components/ordenes/estado-detalle"] = load("components/ordenes/estado-detalle.tsx", {
+    ...fixtures, "@/lib/session-expired": session,
   });
   const access = load("components/commercial/access.tsx", fixtures);
   fixtures["@/components/commercial/access"] = access;

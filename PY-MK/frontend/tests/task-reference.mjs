@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import { estados } from "./soporte/estados.mjs";
 import { cargarSeguimiento } from "./soporte/seguimiento.mjs";
+import { cargarMisTareas } from "./soporte/mis-tareas.mjs";
 
 const require = createRequire(import.meta.url);
 const { MutationCache, QueryClient, QueryClientProvider, QueryObserver } = require("@tanstack/react-query");
@@ -46,7 +47,6 @@ function checkReferences(client, component, props) {
 
 // Las consultas de esta vista se satisfacen desde la caché de cada caso.
 const unexpectedQuery = () => assert.fail("La prueba de renderizado no debe hacer consultas");
-const tasksPage = "../src/app/(admin)/dashboard/mis-tareas/page.tsx";
 const tasksFixtures = {
   "@/lib/task-evidence": require("../src/lib/task-evidence.ts"),
   "@/lib/hooks/use-mi-acceso": { useMiAcceso: () => ({ nivelDeRuta: () => "write" }) },
@@ -57,7 +57,7 @@ const tasksFixtures = {
   "@/lib/task-assignees": require("../src/lib/task-assignees.ts"),
   "@/lib/github-task-families": require("../src/lib/github-task-families.ts"),
 };
-const { default: GitHubTasksPage } = load(tasksPage, tasksFixtures);
+const { default: GitHubTasksPage } = cargarMisTareas(load, "../src/", tasksFixtures);
 
 function githubIssue(number, milestone, status = "pending") {
   return {
@@ -160,11 +160,11 @@ test("Mis tareas marca como parcial cada recuento por hito hasta recuperar todos
 });
 
 function tasksWithStatus(status) {
-  // El render estático selecciona el estado mediante el control real de la página.
-  const { default: FilteredTasks } = load(tasksPage, tasksFixtures, (type, props, ...children) => {
-    if (type === "select" && props["aria-label"] === "Filtrar por estado" && props.value === "") {
-      props.onChange({ target: { value: status } });
-    }
+  // El render estático elige el estado con el mismo aviso que manda el filtro de la
+  // página. El desplegable vive en `FiltrosTareas`, y un cambio pedido desde una pieza
+  // hija ya no repinta la página en un render estático: se pide al crear esa pieza.
+  const { default: FilteredTasks } = cargarMisTareas(load, "../src/", tasksFixtures, (type, props, ...children) => {
+    if (type?.name === "FiltrosTareas" && props.estado === "") props.onEstado(status);
     return React.createElement(type, props, ...children);
   });
   return FilteredTasks;
@@ -250,7 +250,7 @@ test("Mis tareas distingue dos títulos iguales y solo cambia el estado de la ta
   client.setQueryData(QK.myGitHubTasks(me.id), github);
   const changes = [];
   const selectors = [];
-  const { default: MyTasks } = load("../src/app/(admin)/dashboard/mis-tareas/page.tsx", {
+  const { default: MyTasks } = cargarMisTareas(load, "../src/", {
     "@/lib/query-keys": { QK },
     "@/lib/api": { getMe: async () => me, updateMyTaskStatus: async (id, status) => changes.push([id, status]) },
     "@/lib/github-task-families": require("../src/lib/github-task-families.ts"),
@@ -578,7 +578,7 @@ test("el enlace recibido desde tickets enfoca la tarea exacta aun si pertenece a
     { ...tasks[1], assigned_user_id: 32, evidence: { id: 7, kind: "finding", title: "Revisar", review_id: 14 } }]);
   client.setQueryData(QK.myGitHubTasks(me.id), { issues: [] });
   for (const [id, href] of [[123, "/dashboard/support-tickets?ticket=7"], [124, "/dashboard/security-reviews/14?hallazgo=7"]]) {
-    const { default: Page } = load(tasksPage, {
+    const { default: Page } = cargarMisTareas(load, "../src/", {
       ...tasksFixtures,
       "next/navigation": { useSearchParams: () => new URLSearchParams(`tarea=${id}`) },
       "@/lib/hooks/use-mi-acceso": { useMiAcceso: () => ({ nivelDeRuta: () => "read" }) },
