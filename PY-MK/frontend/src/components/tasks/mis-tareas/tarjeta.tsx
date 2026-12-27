@@ -3,6 +3,7 @@ import { Pencil } from "lucide-react";
 
 import type { ProjectTaskItem } from "@/lib/api";
 import { assigneeLabel } from "@/lib/task-assignees";
+import { AnotarHoras } from "@/components/horas/anotar-horas";
 import { ETIQUETA_ESTADO, type EstadoTarea } from "./datos";
 import { EvidenciaTarea } from "./evidencia";
 import styles from "./mis-tareas.module.css";
@@ -44,6 +45,7 @@ export function TarjetaTarea({ tarea, editable, escribe, verEquipo, filaRef, blo
             <Pencil size={14} aria-hidden="true" /> Editar
           </button>
         )}
+        {escribe && <AnotarHoras destino={{ task_id: tarea.id }} nombre={`la tarea ${tarea.id}, ${tarea.title}`} />}
       </span>
       <span className={styles.secundario}>{tarea.project_name}</span>
       <span className={styles.responsable}>

@@ -42,6 +42,7 @@ export * from "./requisitos";
 export * from "./evidence";
 export * from "./work-windows";
 export * from "./work-orders";
+export * from "./time-entries";
 export * from "./workflow-templates";
 export * from "./accesos";
 export * from "./oficina";
