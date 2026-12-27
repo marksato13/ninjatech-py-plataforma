@@ -1,7 +1,7 @@
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from app.common.schemas.base import ORMModel
 
@@ -20,6 +20,12 @@ class TicketEventRead(ORMModel):
 class TicketEventCreate(ORMModel):
     event_type: str
     notes: str | None = None
+
+
+class TicketClientMessage(BaseModel):
+    """D-29: lo que el cliente escribe en la conversación de su ticket."""
+
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 
 
 class SupportTicketRead(ORMModel):

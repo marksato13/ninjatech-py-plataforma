@@ -58,7 +58,7 @@ function render(role, { path = role === "partner" ? "projects" : "home", visible
     getMiAcceso: { role, menus: Object.fromEntries(routes.collaborator.map(route => [route, "read"])) },
     getMisMenus: { role: menuRole, portal: visible, staff: visible, blocked },
     getProjectDocs: [doc], getProjects: [], getDevices: [], getAllianceProjects: [],
-    getProjectTasks: tasks, getSupportTickets: tickets, getWorkOrders: [],
+    getProjectTasks: tasks, getSupportTickets: tickets, getWorkOrders: [], getSecurityReviews: [],
     getQuotes: [], getWorkWindows: [], getAcceptanceCases: { can_decide: true, cases: [] }, ...data,
   };
   function useQuery(options) {
@@ -99,6 +99,7 @@ function render(role, { path = role === "partner" ? "projects" : "home", visible
   fixtures["@/components/dashboard/inicio/personal-portal"] = load(`${folder}/personal-portal.tsx`, fixtures);
   fixtures["@/components/ordenes/etiquetas"] = load("components/ordenes/etiquetas.ts", fixtures);
   fixtures["@/components/dashboard/inicio/pendientes-cliente"] = load(`${folder}/pendientes-cliente.tsx`, fixtures);
+  fixtures["./mi-dia"] = load(`${folder}/mi-dia.tsx`, fixtures);
   const Component = role === "collaborator"
     ? load(`${folder}/personal-dashboard.tsx`, fixtures).PersonalDashboard
     : path === "projects" ? load("app/(portal)/portal/projects/page.tsx", fixtures).default
@@ -322,4 +323,70 @@ test("sin el menú de trabajos ni de ventanas no se consultan cotizaciones, órd
   const { html, enabled } = render("client", { data: everything });
   for (const name of ["getQuotes", "getWorkOrders", "getWorkWindows"]) assert.ok(!enabled.includes(name), name);
   assert.doesNotMatch(html, /COT-031|OT-041|Corte de energía/);
+});
+
+// D-32 · Mi día del colaborador.
+const reviewsRoute = "/dashboard/security-reviews";
+const instante = (dias) => new Date(Date.now() + dias * 86_400_000).toISOString().slice(0, 19);
+const conRevisiones = (data = {}) => {
+  const visible = [...routes.collaborator, reviewsRoute];
+  return render("collaborator", { visible, data: {
+    getMiAcceso: { role: "collaborator", menus: Object.fromEntries(visible.map(route => [route, "read"])) }, ...data,
+  } });
+};
+
+test("Mi día reúne lo propio por vencimiento: lo vencido primero y nada de otras personas", () => {
+  const { html, enabled } = conRevisiones({
+    getWorkOrders: [
+      { id: 31, number: "OT-31", title: "Cambiar router", status: "assigned", assigned_to: 11, scheduled_for: instante(-2) },
+      { id: 32, number: "OT-32", title: "Visita hoy", status: "in_progress", assigned_to: 11, scheduled_for: instante(0) },
+      { id: 33, number: "OT-33", title: "De otra persona", status: "assigned", assigned_to: 20, scheduled_for: instante(-3) },
+      { id: 34, number: "OT-34", title: "Ya cerrada", status: "closed", assigned_to: 11, scheduled_for: instante(-3) },
+    ],
+    getSecurityReviews: [
+      { id: 41, status: "scheduled", reviewer_user_id: 11, scheduled_at: instante(3) },
+      { id: 42, status: "scheduled", reviewer_user_id: 20, scheduled_at: instante(-1) },
+      { id: 43, status: "closed", reviewer_user_id: 11, scheduled_at: instante(-1) },
+    ],
+  });
+  assert.ok(enabled.includes("getSecurityReviews"));
+  const orden = ["Vencido", "OT-31: Cambiar router", "Para hoy", "OT-32: Visita hoy", "Próximo", "Revisión #41", "Sin fecha", "Urgente"]
+    .map(texto => html.indexOf(texto));
+  assert.ok(orden.every(i => i >= 0), html);
+  assert.deepEqual([...orden].sort((a, b) => a - b), orden);
+  assert.match(html, /mis-ordenes#orden-31/);
+  assert.match(html, /security-reviews\/41/);
+  assert.doesNotMatch(html, /De otra persona|Ya cerrada|Revisión #42|Revisión #43/);
+});
+
+test("Mi día sin el menú de revisiones no las consulta", () => {
+  const { enabled } = render("collaborator");
+  assert.ok(!enabled.includes("getSecurityReviews"));
+});
+
+test("Mi día con demasiado muestra lo urgente y enlaza al resto por módulo", () => {
+  const muchas = Array.from({ length: 10 }, (_, i) => ({
+    id: 100 + i, number: `OT-${100 + i}`, title: `Visita ${i}`, status: "assigned", assigned_to: 11, scheduled_for: instante(-1),
+  }));
+  const { html } = render("collaborator", { data: { getWorkOrders: muchas } });
+  assert.equal((html.match(/mis-ordenes#orden-/g) ?? []).length, 8);
+  assert.match(html, /Hay más:/);
+  assert.match(html, /href="\/dashboard\/mis-ordenes">2 en Mis órdenes/);
+  assert.match(html, /href="\/dashboard\/mis-tareas">2 en Mis tareas/);
+  assert.match(html, /href="\/dashboard\/support-tickets">1 en Tickets/);
+});
+
+test("el día de Lima decide vencido, hoy y próximo", () => {
+  const { diaDeLimaDe, grupoDe } = load(`${folder}/mi-dia.tsx`, {
+    "next/link": () => null, "./personal.module.css": {},
+  });
+  // 03:00 UTC del 28 todavía es el 27 en Lima; 05:00 UTC ya es el 28.
+  assert.equal(diaDeLimaDe("2026-12-28T03:00:00"), "2026-12-27");
+  assert.equal(diaDeLimaDe("2026-12-28T05:00:00"), "2026-12-28");
+  assert.equal(diaDeLimaDe("2026-12-28T04:59:59Z"), "2026-12-27");
+  assert.equal(diaDeLimaDe(null), null);
+  assert.equal(grupoDe("2026-12-27", "2026-12-28"), "vencido");
+  assert.equal(grupoDe("2026-12-28", "2026-12-28"), "hoy");
+  assert.equal(grupoDe("2026-12-29", "2026-12-28"), "proximo");
+  assert.equal(grupoDe(null, "2026-12-28"), "sin-fecha");
 });
