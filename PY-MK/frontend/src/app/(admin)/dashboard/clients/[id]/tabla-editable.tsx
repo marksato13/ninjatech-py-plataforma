@@ -7,9 +7,9 @@ import type { EditableRows } from "./use-editable-rows";
 type Texts = { title: string; empty: string; failed: string; saved: string; saveFailed: string; addFailed: string; confirm: string; confirmText: string };
 
 /** Tabla en la que cada fila se edita, guarda y elimina por separado. */
-export function TablaEditable<T extends { id: number }>({ rows, columns, texts, canEdit, addLabel, addDisabled, options, failed, create, save, remove, onChanged }: {
+export function TablaEditable<T extends { id: number }>({ rows, columns, texts, canEdit, addLabel, addDisabled, options, failed, create, onAdd, save, remove, onChanged, rowName }: {
   rows: EditableRows<T>;
-  columns: { label: string; field?: keyof T & string; type?: "date"; render?: (row: T) => ReactNode }[];
+  columns: { label: string; field?: keyof T & string; type?: "date" | "checkbox"; maxLength?: number; render?: (row: T) => ReactNode }[];
   texts: Texts;
   canEdit: boolean;
   /** Botón único de alta. Si hay varias cosas que añadir, `options` pone uno por cada una. */
@@ -17,7 +17,11 @@ export function TablaEditable<T extends { id: number }>({ rows, columns, texts, 
   addDisabled?: boolean;
   options?: { id: number; label: string }[];
   failed: boolean;
-  create: (option?: number) => Promise<T>;
+  /** Alta inmediata. Si hay `onAdd`, el botón de alta abre el formulario y no crea nada por sí solo. */
+  create?: (option?: number) => Promise<T>;
+  onAdd?: () => void;
+  /** Cómo se llama cada fila para el lector de pantalla: «Correo de Ana Pérez». */
+  rowName?: (row: T) => string;
   save: (row: T) => Promise<T>;
   remove: (id: number) => Promise<unknown>;
   onChanged?: () => void;
@@ -34,6 +38,8 @@ export function TablaEditable<T extends { id: number }>({ rows, columns, texts, 
   }
 
   async function add(option?: number) {
+    if (onAdd) return onAdd();
+    if (!create) return;
     setAdding(true);
     await attempt(async () => { await rows.added(await create(option)); }, texts.addFailed);
     setAdding(false);
@@ -71,10 +77,21 @@ export function TablaEditable<T extends { id: number }>({ rows, columns, texts, 
         {failed ? <p className="form-error" role="alert">{texts.failed}</p> : rows.rows.length === 0 ? <div className="empty-state">{texts.empty}</div> : null}
         {rows.rows.map((row) => (
           <div className="table-row table-row-wide" key={row.id}>
-            {columns.map(({ label, field, type, render }) => field ? (
-              <input key={label} type={type} readOnly={!canEdit} aria-label={label} placeholder={type ? undefined : label} value={String(row[field] ?? "")}
-                onChange={(e) => rows.edit(row.id, { [field]: type ? e.target.value || null : e.target.value } as Partial<T>)} />
-            ) : <span key={label}>{render?.(row)}</span>)}
+            {columns.map(({ label, field, type, maxLength, render }) => {
+              const nombre = rowName ? `${label} de ${rowName(row)}` : label;
+              if (field && type === "checkbox") return (
+                <label key={label} className="flex min-h-11 items-center gap-2">
+                  <input type="checkbox" aria-label={nombre} checked={Boolean(row[field])} disabled={!canEdit}
+                    onChange={(e) => rows.edit(row.id, { [field]: e.target.checked } as Partial<T>)} />
+                  {render?.(row)}
+                </label>
+              );
+              return field ? (
+                <input key={label} type={type} readOnly={!canEdit} aria-label={nombre} placeholder={type ? undefined : label} value={String(row[field] ?? "")}
+                  maxLength={maxLength}
+                  onChange={(e) => rows.edit(row.id, { [field]: type ? e.target.value || null : e.target.value } as Partial<T>)} />
+              ) : <span key={label}>{render?.(row)}</span>;
+            })}
             {canEdit ? (
               <div className="panel-actions">
                 <button className="button button-secondary" type="button" onClick={() => saveRow(row)}>Guardar</button>
