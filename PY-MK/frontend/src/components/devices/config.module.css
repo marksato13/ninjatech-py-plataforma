@@ -1,0 +1,24 @@
+/* Visor de configuración de equipos. */
+.ayuda { color: var(--muted); font-size: 0.85rem; margin-bottom: 12px; }
+.carga { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.dispositivo { flex: 1 1 220px; min-width: 0; max-width: 100%; }
+.oculto { display: none; }
+.rechazo { border-color: var(--danger); }
+.textoRechazo { display: flex; gap: 8px; align-items: center; color: var(--danger); }
+.resumen { font-weight: 500; font-size: 0.95rem; }
+.acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.opcion { display: flex; gap: 8px; align-items: center; font-size: 0.8rem; color: var(--muted); }
+.aviso { border-color: var(--warning); }
+.tituloAviso { display: flex; gap: 8px; align-items: center; }
+.lista { margin: 0; padding-left: 20px; font-size: 0.82rem; }
+.listaSecundaria { margin: 0; padding-left: 20px; font-size: 0.82rem; color: var(--muted); }
+.listaNormal { margin: 0; padding-left: 20px; font-size: 0.85rem; }
+.nombre { font-weight: 600; }
+.secundario { font-size: 0.82rem; color: var(--muted); }
+.notaComandos { font-size: 0.78rem; color: var(--muted); }
+.comandos { margin: 8px 0 0; padding-left: 20px; font-size: 0.78rem; color: var(--muted); }
+.notaModal { font-size: 0.82rem; color: var(--muted); margin-bottom: 12px; }
+.candidato { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.casilla { margin-top: 3px; }
+.textoCandidato { min-width: 0; overflow-wrap: anywhere; }
+.motivo { font-size: 0.8rem; color: var(--muted); }
