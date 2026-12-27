@@ -63,7 +63,7 @@ export default defineConfig({
     },
     {
       name: "publico",
-      testMatch: /publico\/.*\.spec\.ts/,
+      testMatch: /e2e\/publico\/.*\.spec\.ts$/,
       use: { ...devices["Desktop Chrome"] },
     },
   ],

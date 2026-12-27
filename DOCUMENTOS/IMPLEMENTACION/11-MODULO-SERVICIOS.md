@@ -215,6 +215,7 @@ Expected substring: not "/solucion"
 
 ## ~~11-P-09~~ · Páginas públicas interiores sobre la portada
 
+- [x] 27/12/2026. Kage corrigió la selección del proyecto `publico` de Playwright. Para reproducir, colocar el repositorio en una ruta terminada en `-publico` y ejecutar `npx playwright test --list` desde `qa`. Antes se repetían 20 casos de panel y portal por coincidir el sufijo de la ruta. Ahora se enumeran los mismos 71 casos que en una carpeta neutra. Con `--project=publico` se enumeran solo los 51 públicos. La prueba manual de #610 sigue enumerando los tres enlaces.
 - [x] 27/12/2026. Para comprobar los tres enlaces en el sitio publicado, ejecutar **CI** manualmente con la opción `verificar_enlaces_publicos`. Por defecto está desactivada. El trabajo «Enlaces públicos en producción» usa Chromium anónimo y `qa/playwright.tactil.config.ts`, con un trabajador y sin reintentos. Cada toque a 390 × 844 debe producir un evento táctil de confianza, ir a la sección única y dejar el título estable y descubierto bajo la cabecera, sin errores de JavaScript ni desborde lateral.
   - Desde `qa`, `npx playwright test --config=playwright.tactil.config.ts --list` enumeró únicamente infraestructura, desarrollo y en-preparacion. `npm run typecheck` (tsc) pasó. Para dar por verificado el sitio publicado, comprobar los tres resultados en el registro del trabajo manual. El CI ordinario conserva la URL local.
 
