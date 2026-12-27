@@ -47,6 +47,8 @@ def sync(http_client, headers, pid):
     ("https://github.com/marksato13/ninjadev-juego-leyenda-7", ("marksato13", "ninjadev-juego-leyenda-7")),
     ("https://github.com/marksato13/ninjasec-programacion-produccion",
      ("marksato13", "ninjadev-py-programacion-produccion")),
+    ("https://github.com/marksato13/jur-automatizacion-bim", ("marksato13", "ninjaauto-bim")),
+    ("https://github.com/marksato13/ninjaauto-py-bim-jur", ("marksato13", "ninjaauto-bim")),
     ("https://github.com/otra/py-00", ("otra", "py-00")),
     ("https://github.com/otra/leyenda-7", ("otra", "leyenda-7")),
     ("https://github.com/otra/ninjasec-platform", ("otra", "ninjasec-platform")),
