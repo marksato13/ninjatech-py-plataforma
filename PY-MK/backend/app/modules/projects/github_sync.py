@@ -42,7 +42,8 @@ _RENAMED = {
     "leyenda-7": "ninjadev-juego-leyenda-7",
     "ninjasec-programacion-produccion": "ninjadev-py-programacion-produccion",
     "ninjasec-prototipo-ts": "ninjatech-py-plataforma-prototipo-ts",
-    "jur-automatizacion-bim": "ninjaauto-py-bim-jur",
+    "jur-automatizacion-bim": "ninjaauto-bim",
+    "ninjaauto-py-bim-jur": "ninjaauto-bim",
 }
 _CURRENT = frozenset(_RENAMED.values())
 
