@@ -55,6 +55,7 @@ const tasksFixtures = {
   "@/lib/api": { getMe: unexpectedQuery, getProjectTasks: unexpectedQuery },
   "@/lib/api/projects": { getMyGitHubTasks: unexpectedQuery },
   "@/lib/task-assignees": require("../src/lib/task-assignees.ts"),
+  "@/components/horas/anotar-horas": { AnotarHoras: () => null },
   "@/lib/github-task-families": require("../src/lib/github-task-families.ts"),
 };
 const { default: GitHubTasksPage } = cargarMisTareas(load, "../src/", tasksFixtures);
@@ -256,6 +257,7 @@ test("Mis tareas distingue dos títulos iguales y solo cambia el estado de la ta
     "@/lib/github-task-families": require("../src/lib/github-task-families.ts"),
     "@/lib/api/projects": { getMyGitHubTasks: async () => github },
     "@/lib/task-assignees": require("../src/lib/task-assignees.ts"),
+    "@/components/horas/anotar-horas": { AnotarHoras: () => null },
     "@/lib/alerts": {},
     "./create-task-dialog": {},
     "@/lib/task-evidence": require("../src/lib/task-evidence.ts"),
