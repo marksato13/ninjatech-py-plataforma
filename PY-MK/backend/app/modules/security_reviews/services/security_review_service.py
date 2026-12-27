@@ -12,6 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.common.alcance import ve_cliente
+from app.common.enlaces import enlace_web
 from app.core.time_utils import utcnow
 from app.db.models.client_profile import ClientProfile
 from app.db.models.enums import (
@@ -571,7 +572,7 @@ def add_finding(
         severity=severity,
         title=payload.title,
         description=payload.description,
-        evidence_url=payload.evidence_url,
+        evidence_url=enlace_web(payload.evidence_url),
         status=FindingStatus.OPEN,
     )
     db.add(finding)
@@ -633,6 +634,8 @@ def update_finding(
             value = FindingSeverity(value)
         if field == "status" and value is not None:
             value = FindingStatus(value)
+        if field == "evidence_url":
+            value = enlace_web(value, finding.evidence_url)
         setattr(finding, field, value)
     db.add(finding)
     db.commit()
@@ -676,7 +679,7 @@ def add_attachment(
     attachment = ReviewAttachment(
         review_id=review_id,
         finding_id=payload.finding_id,
-        file_url=payload.file_url,
+        file_url=enlace_web(payload.file_url, obligatorio=True),
         filename=payload.filename,
         uploaded_by=current_user.id,
     )
