@@ -505,6 +505,11 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | DELETE | `/api/v1/project-tasks/{task_id}` | ✅ | ✅ | — | — | — |
 | PUT | `/api/v1/project-tasks/{task_id}` | ✅ | ✅ | — | — | — |
 | PATCH | `/api/v1/project-tasks/{task_id}/status` | ✅ | ✅ | ✅ | — | — |
+| POST | `/api/v1/time-entries` | ✅ | ✅ | ✅ | — | — |
+| GET | `/api/v1/time-entries/mine` | ✅ | ✅ | ✅ | — | — |
+| GET | `/api/v1/time-entries/summary` | ✅ | ✅ | — | — | — |
+| DELETE | `/api/v1/time-entries/{entry_id}` | ✅ | ✅ | ✅ | — | — |
+| PUT | `/api/v1/time-entries/{entry_id}` | ✅ | ✅ | ✅ | — | — |
 
 ### tickets
 
@@ -682,11 +687,6 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | GET | `/api/v1/project-types/{type_id}/usage` | ✅ | ✅ | — | — | — |
 | GET | `/api/v1/projects/` | ✅ | ✅ | ✅ | ✅ | — |
 | GET | `/api/v1/services/` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
-| POST | `/api/v1/time-entries` | ✅ | ✅ | ✅ | — | — |
-| GET | `/api/v1/time-entries/mine` | ✅ | ✅ | ✅ | — | — |
-| GET | `/api/v1/time-entries/summary` | ✅ | ✅ | — | — | — |
-| DELETE | `/api/v1/time-entries/{entry_id}` | ✅ | ✅ | ✅ | — | — |
-| PUT | `/api/v1/time-entries/{entry_id}` | ✅ | ✅ | ✅ | — | — |
 | GET | `/api/v1/users/` | ✅ | ✅ | — | — | — |
 | GET | `/health` | 🌐 | 🌐 | 🌐 | 🌐 | 🌐 |
 | GET | `/health/ready` | 🌐 | 🌐 | 🌐 | 🌐 | 🌐 |
