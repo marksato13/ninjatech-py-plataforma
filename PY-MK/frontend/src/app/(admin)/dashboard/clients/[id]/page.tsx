@@ -43,6 +43,7 @@ import { useCommercialAccess } from "@/components/commercial/access";
 import { CotizacionesCliente, PagosDelCliente, TarjetasComerciales } from "./panel-comercial";
 import { Resumen } from "./resumen";
 import { ConsolasCliente, InventarioCliente, RevisionesCliente, TicketsCliente } from "./soporte";
+import { FormularioAlta, type CampoAlta } from "./formulario-alta";
 import { TablaEditable } from "./tabla-editable";
 import { useEditableRows } from "./use-editable-rows";
 import { capsulaActiva } from "@/lib/capsulas";
@@ -59,6 +60,21 @@ import { SistemasLista } from "@/components/ninja-dev/sistemas-lista";
 const TELEMETRIA = capsulaActiva("telemetria");
 
 type TabKey = "resumen" | "info" | "sites" | "contacts" | "services" | "quotes" | "payments" | "access" | "integrations" | "inventory" | "sistemas" | "projects" | "tickets" | "reviews";
+
+/** D-27: lo que pide el alta. Los límites son los de las columnas del servidor. */
+const CAMPOS_SEDE: CampoAlta[] = [
+  { name: "name", label: "Nombre", maxLength: 160, required: true },
+  { name: "address", label: "Dirección", maxLength: 255 },
+  { name: "city", label: "Ciudad", maxLength: 100 },
+  { name: "country", label: "País", maxLength: 100 },
+];
+const CAMPOS_CONTACTO: CampoAlta[] = [
+  { name: "name", label: "Nombre", maxLength: 160, required: true },
+  { name: "role", label: "Cargo", maxLength: 100 },
+  { name: "email", label: "Correo", maxLength: 160, type: "email" },
+  { name: "phone", label: "Teléfono", maxLength: 50, type: "tel" },
+  { name: "is_primary", label: "Contacto principal", type: "checkbox", hint: "Si ya había otro, deja de serlo." },
+];
 
 /** Cinco secciones en una sola fila. Las que reúnen varias vistas las muestran debajo. */
 const secciones: { label: string; vistas: { key: TabKey; label: string }[] }[] = [
@@ -190,7 +206,10 @@ export default function ClientDetailPage() {
   const queryClient = useQueryClient();
   // Aquí y no en cada tabla: lo escrito sin guardar se conserva al cambiar de pestaña.
   const siteRows = useEditableRows(QK.clientSites(clientId), sites);
-  const contactRows = useEditableRows(QK.clientContacts(clientId), contacts);
+  // El contacto principal, primero: así se ve de un vistazo quién es.
+  const contactRows = useEditableRows(QK.clientContacts(clientId),
+    [...contacts].sort((a, b) => Number(b.is_primary) - Number(a.is_primary)));
+  const [alta, setAlta] = useState<"sede" | "contacto" | null>(null);
   const serviceRows = useEditableRows(QK.clientServices(clientId), clientServices);
 
   const loading = clientLoading;
@@ -284,28 +303,53 @@ export default function ClientDetailPage() {
 
       {activeTab === "sites" ? (
         <TablaEditable rows={siteRows} canEdit={puedeEditar} failed={sitesError} addLabel="Nueva sede" addDisabled={sitesError}
-          columns={[{ label: "Nombre", field: "name" }, { label: "Dirección", field: "address" }, { label: "Ciudad", field: "city" }]}
+          columns={[
+            { label: "Nombre", field: "name", maxLength: 160 }, { label: "Dirección", field: "address", maxLength: 255 },
+            { label: "Ciudad", field: "city", maxLength: 100 }, { label: "País", field: "country", maxLength: 100 },
+          ]}
+          rowName={(site) => site.name}
           texts={{
             title: "Sedes", empty: "Sin sedes registradas.", failed: "No se pudieron cargar las sedes.",
             saved: "Sede actualizada", saveFailed: "No se pudo actualizar", addFailed: "No se pudo crear sede",
             confirm: "¿Eliminar esta sede?", confirmText: "Se eliminará de la ficha del cliente.",
           }}
-          create={() => createClientSite({ client_id: clientId, name: "Nueva sede", status: "active" })}
+          onAdd={() => setAlta("sede")}
           save={(site) => updateClientSite(site.id, site)} remove={deleteClientSite}
           onChanged={() => void queryClient.invalidateQueries({ queryKey: QK.allClientSites() })} />
       ) : null}
 
       {activeTab === "contacts" ? (
         <TablaEditable rows={contactRows} canEdit={puedeEditar} failed={contactsError} addLabel="Nuevo contacto" addDisabled={contactsError}
-          columns={[{ label: "Nombre", field: "name" }, { label: "Correo", field: "email" }, { label: "Teléfono", field: "phone" }]}
+          columns={[
+            { label: "Nombre", field: "name", maxLength: 160 }, { label: "Cargo", field: "role", maxLength: 100 },
+            { label: "Correo", field: "email", maxLength: 160 }, { label: "Teléfono", field: "phone", maxLength: 50 },
+            { label: "Contacto principal", field: "is_primary", type: "checkbox",
+              render: (contact) => contact.is_primary ? <span className="badge badge-approved">Principal</span> : null },
+          ]}
+          rowName={(contact) => contact.name}
           texts={{
             title: "Contactos", empty: "Sin contactos registrados.", failed: "No se pudieron cargar los contactos.",
             saved: "Contacto actualizado", saveFailed: "No se pudo actualizar", addFailed: "No se pudo crear contacto",
             confirm: "¿Eliminar este contacto?", confirmText: "Se eliminará de la ficha del cliente.",
           }}
-          create={() => createClientContact({ client_id: clientId, name: "Nuevo contacto", is_primary: false })}
-          save={(contact) => updateClientContact(contact.id, contact)} remove={deleteClientContact} />
+          onAdd={() => setAlta("contacto")}
+          save={(contact) => updateClientContact(contact.id, contact)} remove={deleteClientContact}
+          // Marcar un principal desmarca a los demás en el servidor: se vuelve a leer la lista.
+          onChanged={() => void queryClient.invalidateQueries({ queryKey: QK.clientContacts(clientId) })} />
       ) : null}
+
+      <FormularioAlta abierto={alta === "sede"} titulo="Nueva sede" confirmar="Guardar sede" exito="Sede creada"
+        onCerrar={() => setAlta(null)} campos={CAMPOS_SEDE}
+        crear={async (v) => {
+          await siteRows.added(await createClientSite({ ...v, client_id: clientId, status: "active" } as Omit<ClientSiteItem, "id">));
+          void queryClient.invalidateQueries({ queryKey: QK.allClientSites() });
+        }} />
+      <FormularioAlta abierto={alta === "contacto"} titulo="Nuevo contacto" confirmar="Guardar contacto" exito="Contacto creado"
+        onCerrar={() => setAlta(null)} campos={CAMPOS_CONTACTO}
+        crear={async (v) => {
+          await contactRows.added(await createClientContact({ ...v, client_id: clientId } as Omit<ClientContactItem, "id">));
+          void queryClient.invalidateQueries({ queryKey: QK.clientContacts(clientId) });
+        }} />
 
       {activeTab === "services" ? (
         <TablaEditable rows={serviceRows} canEdit={puedeEditar} failed={clientServicesError || servicesError}
