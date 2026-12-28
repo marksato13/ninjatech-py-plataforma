@@ -100,3 +100,59 @@ for (const failBoth of [false, true]) {
     }
   });
 }
+
+test.describe("portada móvil oscura con red limitada", () => {
+  test.use({ isMobile: true, hasTouch: true, colorScheme: "dark", reducedMotion: "reduce" });
+
+  for (const width of [320, 390]) {
+    test(`logo completo y una sola descarga del póster a ${width} px`, async ({ page }, testInfo) => {
+      test.setTimeout(90_000);
+      await page.setViewportSize({ width, height: 844 });
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send("Network.enable");
+      await cdp.send("Network.emulateNetworkConditions", {
+        offline: false, latency: 400, downloadThroughput: 50_000, uploadThroughput: 50_000,
+      });
+
+      // Contar desde la primera petición, antes de que React resuelva el tema.
+      const posters: string[] = [];
+      page.on("request", request => {
+        const path = new URL(request.url()).pathname;
+        if (/^\/brand\/portada\/portada-.*\.webp$/.test(path)) posters.push(path);
+      });
+      await page.goto("/", { waitUntil: "load", timeout: 75_000 });
+
+      const poster = page.locator(hero).locator("img");
+      const logo = page.locator("header img");
+      await expect(poster).toHaveAttribute("src", "/brand/portada/portada-oscuro.webp");
+      await expect(logo).toHaveAttribute("src", "/brand/portada/logo-oscuro.webp");
+      for (const image of [poster, logo]) {
+        await image.evaluate((img: HTMLImageElement) => img.decode());
+      }
+      await expect(logo).toHaveJSProperty("naturalWidth", 409);
+      await expect(logo).toHaveJSProperty("naturalHeight", 80);
+      await expect(logo).toBeVisible();
+      await expect(logo).toBeInViewport({ ratio: 1 });
+      const theme = page.getByRole("button", { name: "Tema oscuro" });
+      await expect(theme).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByRole("button", { name: "Abrir menú" })).toBeInViewport();
+      const box = await logo.boundingBox();
+      const control = await theme.boundingBox();
+      expect(box!.x + box!.width).toBeLessThanOrEqual(control!.x);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      expect(posters).toEqual(["/brand/portada/portada-oscuro.webp"]);
+
+      // El final de la respuesta de red no equivale al instante de pintado.
+      const posterResponseMs = await poster.evaluate((img: HTMLImageElement) =>
+        performance.getEntriesByName(img.currentSrc, "resource")[0]?.toJSON().responseEnd,
+      );
+      await testInfo.attach(`medidas-${width}`, {
+        body: JSON.stringify({ width, logo: box, control, posters, posterResponseMs }),
+        contentType: "application/json",
+      });
+      await testInfo.attach(`portada-oscura-${width}`, {
+        body: await page.screenshot(), contentType: "image/png",
+      });
+    });
+  }
+});
