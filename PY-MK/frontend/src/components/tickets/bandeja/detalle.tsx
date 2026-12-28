@@ -25,6 +25,9 @@ type Props = {
  */
 export function DetalleTicket({ ticket, onCambio, onGuardado, onEliminado, usuarios, permisos, expandirTareas, nombres }: Props) {
   const [guardando, setGuardando] = useState(false);
+  // D-29: lo que el cliente leerá. Si falla el envío, sigue en el campo.
+  const [respuesta, setRespuesta] = useState("");
+  const [respondiendo, setRespondiendo] = useState(false);
   const sistema = nombres.sistema(ticket.system_id);
 
   async function guardar() {
@@ -47,6 +50,21 @@ export function DetalleTicket({ ticket, onCambio, onGuardado, onEliminado, usuar
       onCambio({ ...ticket, events: [...ticket.events, event] });
     } catch (err) {
       notifyError("No se pudo agregar el evento", motivo(err));
+    }
+  }
+
+  async function responder() {
+    const texto = respuesta.trim();
+    if (respondiendo || !texto) return;
+    setRespondiendo(true);
+    try {
+      const event = await createSupportTicketEvent(ticket.id, { event_type: "team_reply", notes: texto });
+      onCambio({ ...ticket, events: [...ticket.events, event] });
+      setRespuesta("");
+    } catch (err) {
+      notifyError("No se envió la respuesta", motivo(err));
+    } finally {
+      setRespondiendo(false);
     }
   }
 
@@ -103,6 +121,17 @@ export function DetalleTicket({ ticket, onCambio, onGuardado, onEliminado, usuar
         <button className="button button-secondary" type="button" onClick={agregarEvento}>Agregar evento</button>
         {permisos.esSuperAdmin && <button className="button button-danger button-sm" type="button" onClick={eliminar}>Eliminar ticket</button>}
       </div>
+      {ticket.status !== "closed" && (
+        <div className="entity-form">
+          <label>Responder al cliente
+            <textarea aria-label="Responder al cliente" value={respuesta} rows={3} maxLength={2000} disabled={respondiendo}
+              placeholder="El cliente lo leerá en su portal" onChange={(e) => setRespuesta(e.target.value)} />
+          </label>
+          <button className="button button-secondary" type="button" disabled={respondiendo || !respuesta.trim()} onClick={responder}>
+            {respondiendo ? "Enviando…" : "Enviar al cliente"}
+          </button>
+        </div>
+      )}
       <div className="table-like">
         <div className="table-row table-head"><span>Evento</span><span>Detalle</span><span>Fecha</span></div>
         {ticket.events.map((event) => (

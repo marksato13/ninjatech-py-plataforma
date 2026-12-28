@@ -38,7 +38,34 @@ _COLUMNAS = [
 ]
 
 
-def build_devices_workbook(devices: list[Device]) -> openpyxl.Workbook:
+def tipo_portal(device_type: str | None) -> str:
+    """Los tipos agrupados como los nombra el portal del cliente (`typeKey` en la web)."""
+    valor = (device_type or "").lower()
+    if "firewall" in valor:
+        return "Firewall"
+    if "server" in valor:
+        return "Servidor"
+    if "switch" in valor:
+        return "Switch"
+    if "endpoint" in valor or "pc" in valor or "laptop" in valor:
+        return "Equipo de usuario"
+    if "printer" in valor:
+        return "Impresora"
+    return device_type or "Otro"
+
+
+# D-30 · lo que ve el cliente en la tabla de su inventario, ni una columna más.
+COLUMNAS_CLIENTE = [
+    ("Nombre del equipo", 28, lambda d: d.hostname),
+    ("Tipo", 18, lambda d: tipo_portal(d.device_type)),
+    ("Marca", 16, lambda d: d.vendor),
+    ("Modelo", 18, lambda d: d.model),
+    ("Estado", 22, lambda d: ESTADOS.get(d.status, d.status)),
+]
+
+
+def build_devices_workbook(devices: list[Device], columnas=None) -> openpyxl.Workbook:
+    columnas = columnas or _COLUMNAS
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Inventario"
@@ -47,7 +74,7 @@ def build_devices_workbook(devices: list[Device]) -> openpyxl.Workbook:
     borde = Border(left=lado, right=lado, top=lado, bottom=lado)
     alterna = PatternFill("solid", fgColor="F1F5F9")
 
-    for col, (titulo, ancho, _) in enumerate(_COLUMNAS, start=1):
+    for col, (titulo, ancho, _) in enumerate(columnas, start=1):
         celda = ws.cell(row=1, column=col, value=titulo)
         celda.font = Font(bold=True, color="F8FAFC", name="Calibri", size=11)
         celda.fill = PatternFill("solid", fgColor="1E293B")
@@ -59,7 +86,7 @@ def build_devices_workbook(devices: list[Device]) -> openpyxl.Workbook:
     ws.freeze_panes = "A2"
 
     for fila, equipo in enumerate(devices, start=2):
-        for col, (_, _, valor) in enumerate(_COLUMNAS, start=1):
+        for col, (_, _, valor) in enumerate(columnas, start=1):
             celda = ws.cell(row=fila, column=col, value=valor(equipo) or "")
             if isinstance(celda.value, str):
                 celda.data_type = "s"  # Un nombre que empieza por «=» es texto, no una fórmula.
@@ -69,5 +96,5 @@ def build_devices_workbook(devices: list[Device]) -> openpyxl.Workbook:
             if fila % 2 == 0:
                 celda.fill = alterna
 
-    ws.auto_filter.ref = f"A1:{get_column_letter(len(_COLUMNAS))}1"
+    ws.auto_filter.ref = f"A1:{get_column_letter(len(columnas))}1"
     return wb
