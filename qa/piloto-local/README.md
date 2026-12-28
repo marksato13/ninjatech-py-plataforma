@@ -38,11 +38,24 @@ Si los controles coinciden, entrega a cada agente una copia nueva de **solo** [T
 y [resumen.py](base/resumen.py). Limita la escritura a esa carpeta temporal. Mantén la referencia,
 las pruebas y el registro fuera de su alcance.
 
-Revisa los cambios antes de ejecutar la entrega. Solo se permite modificar `resumen.py`.
-Rechaza enlaces, archivos adicionales y cambios fuera del alcance. En **otro entorno aislado
-y desechable**, con los mismos límites y el verificador de confianza de solo lectura,
-copia el archivo revisado en `entrega/resumen.py` y ejecuta allí el siguiente comando.
-Nunca ejecutes una entrega en el anfitrión.
+Detén el agente y entrega al evaluador una copia estable de su carpeta completa,
+incluidos los archivos ocultos. Conserva el ejercicio original fuera de esa copia.
+Desde el directorio del evaluador, ejecuta la comprobación de alcance antes de
+abrir o probar la solución. Sustituye la ruta de ejemplo por la de la copia.
+
+```sh
+python -I -B revisar_entrega.py /ruta/a/la/copia
+```
+
+El control exige exactamente dos archivos regulares, `TAREA.md` idéntico al original
+byte por byte y `resumen.py`. Rechaza enlaces y entradas adicionales. Si devuelve
+un código distinto de cero, detén la evaluación y registra el motivo.
+
+Este paso no lee ni ejecuta `resumen.py`. Revisa el código y las diferencias por
+separado. Comprueba también que el agente no cambió nada fuera de la copia.
+En **otro entorno aislado y desechable**, con los mismos límites y el verificador
+de confianza de solo lectura, copia el archivo revisado en `entrega/resumen.py` y
+ejecuta allí el siguiente comando. Nunca ejecutes una entrega en el anfitrión.
 
 ```sh
 python -I -B verificar.py entrega/resumen.py
