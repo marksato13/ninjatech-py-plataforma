@@ -34,6 +34,14 @@ python -I -B verificar.py referencia.py
 | `base/resumen.py` | Fallan `test_acumular`, `test_limites`, `test_normalizar` y `test_tipos`. Pasa `test_vacio`. | 1 |
 | `referencia.py` | Pasan las cinco pruebas. | 0 |
 
+El CI comprueba estos resultados con los dos archivos del repositorio. Para repetir
+la comprobación desde la raíz, ejecuta el siguiente comando. Las dos pruebas deben
+pasar. Si el ejercicio inicial ya resuelve la tarea, la comprobación falla.
+
+```sh
+python -I -B -m unittest discover -s qa/piloto-local -p test_evaluador.py -v
+```
+
 Si los controles coinciden, entrega a cada agente una copia nueva de **solo** [TAREA.md](base/TAREA.md)
 y [resumen.py](base/resumen.py). Limita la escritura a esa carpeta temporal. Mantén la referencia,
 las pruebas y el registro fuera de su alcance.
