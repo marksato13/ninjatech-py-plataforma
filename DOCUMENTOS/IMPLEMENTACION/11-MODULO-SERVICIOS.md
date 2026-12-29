@@ -277,6 +277,17 @@ Expected substring: not "/solucion"
 | --- | --- | --- |
 | ~~11-P-10~~ | Separar catálogo y solicitudes. Asignar un área activa una sola vez, convertir en proyecto y restringir las relaciones según acceso. | ✅ [Pruebas y alcance](COMERCIAL.md) |
 
+### Bloque 03 · Aliado sin asignaciones de proyecto
+
+Si la navegación del portal está habilitada y tiene al menos un vínculo de servicio sin contratos, el aliado consulta únicamente sus servicios. Se conservan vacíos los permisos de navegación de proyectos y las líneas. La ficha deja de mostrar la oferta si se desvincula el perfil.
+
+| Verificación | Estado | Evidencia |
+| --- | --- | --- |
+| Capacidades, portal de aliados y menú | Pasó | `24 passed, 2 warnings in 22.84s` |
+| Inicio personal | Pasó | 20 pruebas Node, ESLint y TypeScript con salida 0 |
+| Chrome en entorno local aislado | Pasó | Cuenta de aliado de prueba sin proyecto en 390 px y cuenta de colaborador en 1280 px. Ambas ven su paquete vinculado, sin desbordamiento horizontal |
+| Producción | No se ejecutó | Corrección independiente en borrador |
+
 ### Bloque 03 · Capacidades y vista personal (#630)
 
 El colaborador consulta sus vínculos en Mi trabajo y el aliado en Mis proyectos. Solo se muestran servicios activos y vigentes vinculados a la persona, con requisitos y niveles propios si Formación está habilitado. El reinicio conserva requisitos del catálogo y vacía asignaciones personales.

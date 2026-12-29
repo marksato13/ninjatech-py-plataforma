@@ -23,6 +23,7 @@ export type MisMenus = {
   lines?: Record<string, "sec" | "dev" | "comun">;
   /** Solo para clientes: si su cuenta está vinculada a una empresa. */
   has_company?: boolean;
+  personal_services_only?: boolean;
 };
 
 export type OpcionMenu = {
