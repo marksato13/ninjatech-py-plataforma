@@ -27,13 +27,45 @@ export function Historial({ eventos, de }: { eventos: EventoTrabajo[]; de: Etiqu
   );
 }
 
+export const COBRO = {
+  standard: "Base", setup: "Puesta en marcha", renewal: "Renovación", optional: "Opcional",
+};
+
+export function OfertaCotizada({ q }: { q: CotizacionDetalle }) {
+  const offer = q.catalog_snapshot;
+  if (!offer) return null;
+  return (
+    <section aria-label="Oferta de referencia" className="grid min-w-0 gap-2 rounded-xl border border-[var(--line)] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <strong>{offer.title}</strong>
+        <span className="badge">{offer.revision ? "Revisión " + offer.revision : "Ficha inicial"}</span>
+      </div>
+      {offer.summary && <p className={s.texto}>{offer.summary}</p>}
+      {offer.components.length > 0 && (
+        <ul className="grid gap-2">
+          {offer.components.map((part, index) => (
+            <li key={index} className="flex flex-wrap justify-between gap-x-4 border-t border-[var(--line)] pt-2">
+              <span>{part.title}</span>
+              <strong className="tabular-nums">{part.quantity} {part.unit}{part.duration_months ? " · " + part.duration_months + " meses" : ""}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="muted-small">Oferta de referencia. Las partidas incluidas definen el alcance contratado.</p>
+    </section>
+  );
+}
+
 export function ItemsDeCotizacion({ q }: { q: CotizacionDetalle }) {
   return (
     <div style={{ display: "grid", gap: 10, minWidth: 0 }}>
+      <OfertaCotizada q={q} />
       <div>
         {q.items.map((i, n) => (
           <div className={s.linea} key={n}>
-            <span>{i.description} <span className="muted-small">{ITEM[i.kind]}</span></span>
+            <span>{i.description} <span className="muted-small">{ITEM[i.kind]}
+              {i.billing && i.billing !== "standard" && <> · {COBRO[i.billing]}{i.billing === "optional" ? " (fuera del total)" : ""}</>}
+            </span></span>
             <span className={s.numero}>{Number(i.quantity)} × {dinero(i.unit_price, q.currency)} = {dinero(i.line_total, q.currency)}</span>
           </div>
         ))}

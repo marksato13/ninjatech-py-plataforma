@@ -104,9 +104,22 @@ def build_quote_pdf(q: QuoteDetailOut, *, cliente: str, asunto: str) -> bytes:
     tabla_datos.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("BOTTOMPADDING", (0, 0), (-1, -1), 2)]))
     historia += [tabla_datos, Spacer(1, 6 * mm)]
 
+    if offer := q.catalog_snapshot:
+        edition = f"revisión {offer.revision}" if offer.revision else "ficha inicial"
+        historia.append(p(f"Oferta de referencia · {offer.title} · {edition}", "sub"))
+        if offer.summary:
+            historia.append(p(offer.summary))
+        for part in offer.components:
+            term = f" · {part.duration_months} meses" if part.duration_months else ""
+            historia.append(p(f"{part.title} · {part.quantity} {part.unit}{term}"))
+        historia.append(p("El alcance contratado se detalla en las partidas incluidas."))
+        historia.append(Spacer(1, 3 * mm))
+    labels = {"setup": "Puesta en marcha", "renewal": "Renovación", "optional": "Opcional, fuera del total"}
     filas = [[p(t, "cabecera") for t in ("Tipo", "Descripción", "Cantidad", "Precio unitario", "Importe")]]
     for item in q.items:
-        filas.append([p(_ITEM.get(item.kind, item.kind)), p(item.description), p(_cantidad(item.quantity), "num"),
+        label = labels.get(item.billing)
+        detail = f"{label} · {item.description}" if label else item.description
+        filas.append([p(_ITEM.get(item.kind, item.kind)), p(detail), p(_cantidad(item.quantity), "num"),
                       p(dinero(item.unit_price, q.currency), "num"), p(dinero(item.line_total, q.currency), "num")])
     tabla = Table(filas, colWidths=[26 * mm, None, 20 * mm, 30 * mm, 30 * mm], repeatRows=1)
     tabla.setStyle(TableStyle([

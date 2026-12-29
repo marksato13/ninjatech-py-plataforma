@@ -11,6 +11,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     CheckConstraint,
     Date,
@@ -60,6 +61,8 @@ class WorkRequest(Base):
     site_id: Mapped[int | None] = mapped_column(
         ForeignKey("client_sites.id", ondelete="SET NULL"), nullable=True
     )
+    service_id: Mapped[int | None] = mapped_column(ForeignKey("services.id"), index=True)
+    service_request_id: Mapped[int | None] = mapped_column(ForeignKey("service_requests.id"), unique=True)
     requested_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -112,6 +115,7 @@ class Quote(Base):
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     decided_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     # Revisión interna del borrador. La versión comercial y la decisión del cliente son independientes.
+    catalog_snapshot: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
     review_revision: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
     review_state: Mapped[str] = mapped_column(String(20), nullable=False, server_default="idle")
     review_note: Mapped[str | None] = mapped_column(String(500))
@@ -142,6 +146,7 @@ class QuoteItem(Base):
     quote_id: Mapped[int] = mapped_column(
         ForeignKey("quotes.id", ondelete="CASCADE"), nullable=False, index=True
     )
+    billing: Mapped[str] = mapped_column(String(16), nullable=False, server_default="standard")
     kind: Mapped[str] = mapped_column(String(12), nullable=False)
     description: Mapped[str] = mapped_column(String(300), nullable=False)
     quantity: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)

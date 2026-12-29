@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -12,7 +12,11 @@ import { persistSession } from "@/lib/auth";
 import { loginSchema, type LoginFormValues } from "@/lib/validation";
 import { GoogleSignInButton } from "./google-sign-in-button";
 
+const subscribe = () => () => {};
+
 export function LoginForm() {
+  // Antes de hidratar, ningún control puede mandar credenciales con el envío nativo.
+  const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const router = useRouter();
   const searchParams = useSearchParams();
   const sessionExpired = searchParams.get("expired") === "1";
@@ -58,7 +62,8 @@ export function LoginForm() {
   }
 
   return (
-    <form className="login-form" onSubmit={(event) => void handleSubmit(onSubmit)(event)} noValidate>
+    <form className="login-form" method="post" onSubmit={(event) => void handleSubmit(onSubmit)(event)} noValidate>
+      <noscript>Activa JavaScript para iniciar sesión.</noscript>
       {sessionExpired && !apiError ? (
         <p className="form-error" style={{ background: "color-mix(in srgb, var(--warning) 12%, transparent)", padding: "8px 12px", borderRadius: 6 }}>
           Tu sesión expiró. Por favor, inicia sesión nuevamente.
@@ -70,6 +75,7 @@ export function LoginForm() {
       <label>
         <span>Correo electrónico</span>
         <input
+          disabled={!ready}
           type="email"
           autoComplete="email"
           placeholder="usuario@empresa.com"
@@ -82,6 +88,7 @@ export function LoginForm() {
         <label htmlFor="login-password">Contraseña</label>
         <div style={{ position: "relative" }}>
           <input
+            disabled={!ready}
             id="login-password"
             type={showPassword ? "text" : "password"}
             autoComplete="current-password"
@@ -118,7 +125,7 @@ export function LoginForm() {
 
       <Link href="/recuperar" style={{ color: "var(--primary)", justifySelf: "end" }}>¿Olvidaste tu contraseña?</Link>
 
-      <button className="button button-primary" type="submit" disabled={isSubmitting || googlePending}>
+      <button className="button button-primary" type="submit" disabled={!ready || isSubmitting || googlePending}>
         {isSubmitting ? "Ingresando..." : "Ingresar"}
       </button>
 
