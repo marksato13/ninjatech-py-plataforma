@@ -52,7 +52,7 @@ export async function convertServiceRequest(requestId: number, payload: { projec
 }
 
 // Borrador, aprobación e historial (20-P-12). La web solo cambia con `publishServiceDraft`.
-export type ServiceContent = { offer_details?: OfferDetails | null; title: string; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public: boolean; active: boolean };
+export type ServiceContent = Preparation & { offer_details?: OfferDetails | null; title: string; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public: boolean; active: boolean };
 export type ServiceRevision = ServiceContent & {
   id: number; service_id: number; revision: number; status: "draft" | "submitted" | "published" | "superseded"; edit_version: number;
   review_note?: string | null; edited_by_name?: string | null; approved_by_name?: string | null; approved_at?: string | null; updated_at: string;
@@ -70,7 +70,13 @@ export async function getServiceRevisions(serviceId: number): Promise<ServiceRev
 
 /** `editVersion`: la del borrador que se tenía delante; 0 si no había. */
 export async function saveServiceDraft(serviceId: number, editVersion: number, content: ServiceContent): Promise<ServiceRevisions> {
-  return request<ServiceRevisions>(`/services/${serviceId}/draft`, { method: "PUT", body: JSON.stringify({ ...content, edit_version: editVersion }) });
+  // La composición tiene un contrato cerrado, los campos de preparación viajan a su lado.
+  const body = { ...content, edit_version: editVersion };
+  if (content.offer_details) {
+    const { readiness, training_goal, tools, ...composition } = content.offer_details;
+    Object.assign(body, { readiness, training_goal, tools, offer_details: composition });
+  }
+  return request<ServiceRevisions>(`/services/${serviceId}/draft`, { method: "PUT", body: JSON.stringify(body) });
 }
 
 export async function submitServiceDraft(serviceId: number, editVersion: number): Promise<ServiceRevisions> {

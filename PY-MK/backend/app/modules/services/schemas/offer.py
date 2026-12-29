@@ -36,9 +36,6 @@ class OfferDetails(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     kind: OfferType = "service"
-    readiness: Readiness | None = None
-    training_goal: str | None = Field(default=None, max_length=500)
-    tools: list[Tool] = Field(default_factory=list, max_length=20)
     valid_from: date | None = None
     valid_until: date | None = None
     components: list[OfferComponent] = Field(default_factory=list, max_length=50)
@@ -46,8 +43,6 @@ class OfferDetails(BaseModel):
 
     @model_validator(mode="after")
     def validate_offer(self):
-        if self.readiness == "training" and not (self.training_goal or "").strip():
-            raise ValueError("Indica qué debe demostrar el equipo para completar la formación")
         if self.valid_from and self.valid_until and self.valid_until < self.valid_from:
             raise ValueError("El fin de vigencia debe ser igual o posterior al inicio")
         if self.components and self.kind != "package":
@@ -59,3 +54,11 @@ class OfferDetails(BaseModel):
         if len(urls) != len(set(urls)):
             raise ValueError("Un repositorio solo puede aparecer una vez")
         return self
+
+
+class OfferRecord(OfferDetails):
+    """Representación persistida. El contrato OfferDetails sigue cerrado y sin cambios."""
+
+    readiness: Readiness | None = None
+    training_goal: str | None = Field(default=None, max_length=500)
+    tools: list[Tool] = Field(default_factory=list, max_length=20)

@@ -19,7 +19,12 @@ import { ApiError } from "@/lib/session-expired";
 type Form = { offer_details: OfferDetails; title: string; category: string; summary: string; description: string; price_label: string; is_public: boolean; active: boolean };
 
 const toForm = (c: ServiceContent): Form => ({
-  offer_details: c.offer_details ?? { kind: "service", components: [], valid_from: null, valid_until: null },
+  offer_details: {
+    ...(c.offer_details ?? { kind: "service", components: [], valid_from: null, valid_until: null }),
+    readiness: c.readiness ?? c.offer_details?.readiness,
+    training_goal: c.training_goal ?? c.offer_details?.training_goal,
+    tools: c.tools ?? c.offer_details?.tools,
+  },
   title: c.title, category: c.category ?? "", summary: c.summary ?? "", description: c.description ?? "",
   price_label: c.price_label ?? "", is_public: c.is_public, active: c.active,
 });

@@ -394,3 +394,8 @@ La biblioteca es una fuente de fichas editables. Contiene 47 propuestas en seis 
 | Nueva ficha sin repositorio | Falló y se corrigió | `Cannot read properties of undefined (reading 'length')`. Se inicializó la lista de repositorios en todas las propuestas. |
 | Visibilidad | Pasó | `PASS alta interna de meta` y `PASS formación a piloto con revisión. No aparece en la web.` |
 | Aprovisionamiento externo | No se ejecutó | Las tarjetas y los diagramas no contratan licencias, envían mensajes ni activan productos. |
+
+### Compatibilidad del editor y aislamiento de pruebas
+
+- El primer CI falló con `response-optional-property-added` en la composición cerrada del catálogo. Se conservaron los campos y el nombre de `OfferDetails`. Las versiones devuelven los datos de preparación al lado de la composición. Un editor que omita esos datos conserva los valores previos. Verificación local frente a develop con oasdiff de CI · `No breaking changes to report, but the specs are different.`
+- La primera suite completa encontró `UNIQUE constraint failed: organizations.name`. El caso de aislamiento de mantenimiento crea una empresa ficticia con nombre y slug únicos. Ejecución local conjunta de estimación, mantenimiento y regresiones · `57 passed, 3 warnings in 29.98s`. Interfaz · `pass 36`, `fail 0`, `tsc=0`, `eslint=0`.

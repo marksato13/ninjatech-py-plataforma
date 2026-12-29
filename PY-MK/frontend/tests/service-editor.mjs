@@ -161,7 +161,7 @@ test("Solo quien aprueba ve Publicar y Devolver, y solo sobre lo enviado", async
 });
 
 test("Una meta de formación se aprueba como ficha interna sin sugerir que se publica", () => {
-  const draft = draftOf("submitted", { active: false, is_public: false, offer_details: { kind: "service", components: [], valid_from: null, valid_until: null, readiness: "training", training_goal: "Validar en el laboratorio" } });
+  const draft = draftOf("submitted", { active: false, is_public: false, offer_details: { kind: "service", components: [], valid_from: null, valid_until: null }, readiness: "training", training_goal: "Validar en el laboratorio" });
   const view = editor({ live, draft, history: [] }, { canPublish: true });
   assert.ok(view.controls.has("Aprobar uso interno"));
   assert.ok(!view.controls.has("Publicar"));

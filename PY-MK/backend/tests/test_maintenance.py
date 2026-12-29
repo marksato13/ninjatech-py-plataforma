@@ -1,5 +1,6 @@
 """35-P-07. Sin acuerdos implícitos, duplicados de horas ni cambios sin permiso."""
 from datetime import date, datetime, timedelta
+from uuid import uuid4
 
 import pytest
 from sqlalchemy import select
@@ -89,7 +90,8 @@ def test_reporte_mensual_y_respuesta_sin_multiplicar_minutos(db, case):
 
 def test_solo_administracion_con_acceso_y_organizacion_correcta(db, case):
     c = case
-    other = Organization(name="Otra empresa", slug=f"otra-{c.org}")
+    key = uuid4().hex[:12]
+    other = Organization(name=f"Organización de prueba SLA {key}", slug=f"sla-{key}")
     db.add(other)
     db.commit()
     _, external = usuario(db, c.h, other.id, RoleCode.SUPER_ADMIN)
@@ -120,13 +122,19 @@ def test_en_formacion_no_sale_al_publico_y_se_exige_meta(case):
 def test_preparacion_requiere_aprobacion_y_respeta_privacidad(db, http_client):
     from tests.test_servicios_borrador_aprobacion import _escenario, _guardar, _publicar
     e = _escenario(db)
-    data = {"kind": "service", "readiness": "training", "training_goal": "Validar en laboratorio",
+    data = {"offer_details": {"kind": "service"}, "readiness": "training", "training_goal": "Validar en laboratorio",
             "tools": ["Simulador"]}
-    assert _guardar(http_client, e, offer_details=data).status_code == 422
-    assert _guardar(http_client, e, offer_details=data, active=False, is_public=True).status_code == 422
-    _publicar(http_client, e, offer_details=data, active=False, is_public=False)
+    assert _guardar(http_client, e, **data).status_code == 422
+    assert _guardar(http_client, e, **data, active=False, is_public=True).status_code == 422
+    _publicar(http_client, e, **data, active=False, is_public=False)
     assert e.s not in {row["id"] for row in http_client.get(API + "/services/").json()}
+    url = f"{API}/services/{e.s}/revisions"
+    live = http_client.get(url, headers=e.h[RoleCode.SUPER_ADMIN]).json()["live"]
+    assert live["readiness"] == "training" and live["tools"] == ["Simulador"]
+    assert live["training_goal"] == data["training_goal"]
+    assert set(live["offer_details"]) == {"kind", "components", "valid_from", "valid_until", "private_repositories"}
+    assert _guardar(http_client, e, offer_details=live["offer_details"], active=True).status_code == 422
     data["readiness"] = "available"
-    _publicar(http_client, e, offer_details=data, active=True, is_public=True)
+    _publicar(http_client, e, **data, active=True, is_public=True)
     row = next(item for item in http_client.get(API + "/services/").json() if item["id"] == e.s)
     assert row["tools"] is None and row["training_goal"] is None and row["readiness"] is None
