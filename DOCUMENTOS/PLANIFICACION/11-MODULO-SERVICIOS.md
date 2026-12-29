@@ -101,3 +101,7 @@ Columnas: ID, Cliente, Servicio, Estado, Fecha
 ## Comercial · 11-P-10
 
 Separar catálogo y solicitudes. Asignar un área activa una sola vez, convertir en proyecto y restringir las relaciones según acceso. Ver [perfiles y criterios de aceptación](COMERCIAL.md).
+
+## Evolución del catálogo y entrega
+
+Ver [Catálogo de ofertas y ciclo de entrega](11-CATALOGO-OFERTAS-Y-ENTREGA.md) para la clasificación, el recorrido comercial, la matriz de accesos y el plan por bloques.

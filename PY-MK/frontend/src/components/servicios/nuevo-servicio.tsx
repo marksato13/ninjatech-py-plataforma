@@ -8,15 +8,24 @@ import { createService, type ServiceItem } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/alerts";
 import { QK } from "@/lib/query-keys";
 import { SelectorArea, useAreasDisponibles } from "./areas";
+import type { Oferta } from "./ofertas";
 import { motivo, SERVICIO_VACIO, slugDe, type NuevoServicioForm } from "./datos";
 
 /** Vive montado: cerrar sin querer conserva lo escrito hasta crear el servicio. */
-export function NuevoServicio({ isOpen, canPublish, onClose, onCreated }: {
-  isOpen: boolean; canPublish: boolean; onClose: () => void; onCreated: (service: ServiceItem) => void;
+export function NuevoServicio({ isOpen, canPublish, onClose, onCreated, oferta }: {
+  isOpen: boolean; canPublish: boolean; onClose: () => void; onCreated: (service: ServiceItem) => void; oferta?: Oferta;
 }) {
   const queryClient = useQueryClient();
   const areas = useAreasDisponibles(isOpen);
-  const [form, setForm] = useState(SERVICIO_VACIO);
+  const [form, setForm] = useState<NuevoServicioForm>(() => oferta ? {
+    ...SERVICIO_VACIO,
+    title: oferta.title,
+    category: [oferta.type, oferta.area].join(" · "),
+    summary: oferta.summary,
+    description: oferta.includes.map((item) => "• " + item).join("\n"),
+    price_label: "A cotizar",
+    is_public: false,
+  } : SERVICIO_VACIO);
   const [saving, setSaving] = useState(false);
   const cambia = (cambio: Partial<NuevoServicioForm>) => setForm((actual) => ({ ...actual, ...cambio }));
   const slug = slugDe(form.title);
@@ -51,7 +60,7 @@ export function NuevoServicio({ isOpen, canPublish, onClose, onCreated }: {
   }
 
   return (
-    <Modal isOpen={isOpen} title="Nuevo servicio" onClose={() => { if (!saving) onClose(); }}>
+    <Modal isOpen={isOpen} title={oferta ? "Preparar ficha interna" : "Nuevo servicio"} onClose={() => { if (!saving) onClose(); }}>
       <div className="entity-form">
         <label className="form-field">Nombre del servicio *
           <input required minLength={2} maxLength={120} value={form.title} onChange={(e) => cambia({ title: e.target.value })} />
