@@ -59,7 +59,8 @@ export default function ProjectDetailPage() {
 function ProjectDetail() {
   const params = useParams();
   const projectId = Number(params?.projectId);
-  const requestedTab = useSearchParams().get("tab") === "requirements" ? "requirements" : "info";
+  const tab = useSearchParams().get("tab");
+  const requestedTab = tab === "requirements" || tab === "docs" ? tab : "info";
   const { nivelDeRuta } = useMiAcceso();
   const [tabSelection, setTabSelection] = useState<{ requestedTab: TabKey; tab: TabKey } | null>(null);
   const activeTab = tabSelection?.requestedTab === requestedTab ? tabSelection.tab : requestedTab;

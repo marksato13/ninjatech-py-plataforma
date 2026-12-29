@@ -214,6 +214,7 @@ export const QK = {
   timeSummary:     (f?: object)                => ["time-entries", "summary", getStoredUser()?.id ?? null, f] as const,
   workOrder:       (id: number)                => ["work-orders", id]             as const,
   workOrderRatings: ()                         => ["work-orders", "ratings"]      as const,
+  orderDelivery: (id: number, project: number) => ["order-delivery", id, project, getStoredUser()?.id ?? null] as const,
   workOrderProjects: (id: number)              => ["work-order-projects", id, getStoredUser()?.id ?? null] as const,
   projectWorkOrders: (id: number)              => ["work-orders", "project", id, getStoredUser()?.id ?? null] as const,
 

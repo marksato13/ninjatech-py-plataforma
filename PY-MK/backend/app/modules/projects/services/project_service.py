@@ -34,6 +34,7 @@ from app.modules.projects.schemas import (
 
 # Lo que se perdería (o impediría el borrado) al eliminar un proyecto.
 _CON_DATOS = {
+    "order_deliveries": "expedientes de entrega",
     "project_members": "equipo", "project_docs": "documentos", "project_tasks": "tareas",
     "payment_milestones": "pagos", "acceptance_cases": "pruebas de aceptación",
     "requirement_versions": "requisitos", "work_windows": "ventanas", "project_updates": "avances",

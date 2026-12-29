@@ -94,6 +94,7 @@ from app.db.models.study_plan import (
     StudyRepoAccessRequest,
 )
 from app.db.models.support_ticket import SupportTicket, SupportTicketEvent, TicketLink
+from app.db.models.order_delivery import OrderDelivery
 from app.db.models.work_order import Quote, QuoteItem, WorkEvent, WorkOrder, WorkRequest
 from app.db.models.work_order_project import WorkOrderProject
 from app.db.models.time_entry import TimeEntry
@@ -208,6 +209,7 @@ __all__ = [
     "WorkRequest",
     "Quote",
     "QuoteItem",
+    "OrderDelivery",
     "WorkOrder",
     "WorkOrderProject",
     "TimeEntry",

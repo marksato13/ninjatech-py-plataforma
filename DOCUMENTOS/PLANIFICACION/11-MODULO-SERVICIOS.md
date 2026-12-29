@@ -104,4 +104,4 @@ Separar catálogo y solicitudes. Asignar un área activa una sola vez, convertir
 
 ## Evolución del catálogo y entrega
 
-Ver [Catálogo de ofertas y ciclo de entrega](11-CATALOGO-OFERTAS-Y-ENTREGA.md) para la clasificación, el recorrido comercial, la matriz de accesos y el plan por bloques.
+Ver [Catálogo de ofertas y ciclo de entrega](11A-CATALOGO-OFERTAS-Y-ENTREGA.md) para la clasificación, el recorrido comercial, la matriz de accesos y el plan por bloques.

@@ -12,7 +12,9 @@ from sqlalchemy.orm import Session
 from app.common.deps.auth import CurrentUser, get_current_user, require_roles
 from app.common.deps.database import get_db
 from app.db.models.enums import RoleCode
+from app.modules.work_orders.schemas import delivery as delivery_sc
 from app.modules.work_orders.schemas import work_order as sc
+from app.modules.work_orders.services.delivery import DeliveryService
 from app.modules.work_orders.services import order_import
 from app.modules.work_orders.services.work_order_service import WorkOrderService
 
@@ -187,3 +189,21 @@ def assign_work_order(order_id: int, payload: sc.WorkOrderAssignIn, srv: WorkOrd
 @work_orders_router.post("/{order_id}/status", response_model=sc.WorkOrderTeamDetailOut | sc.WorkOrderDetailOut)
 def move_work_order(order_id: int, payload: sc.WorkOrderStatusIn, srv: WorkOrderService = Depends(_srv)):
     return srv.move_order(order_id, payload)
+
+
+@work_orders_router.get("/{order_id}/projects/{project_id}/delivery", response_model=delivery_sc.Delivery,
+                        dependencies=[Depends(_admin)])
+def get_delivery(order_id: int, project_id: int, srv: WorkOrderService = Depends(_srv)):
+    return DeliveryService(srv, order_id, project_id).view()
+
+
+@work_orders_router.post("/{order_id}/projects/{project_id}/delivery", response_model=delivery_sc.Delivery,
+                         status_code=status.HTTP_201_CREATED, dependencies=[Depends(_admin)])
+def save_delivery(order_id: int, project_id: int, payload: delivery_sc.Save, srv: WorkOrderService = Depends(_srv)):
+    return DeliveryService(srv, order_id, project_id, write=True).save(payload)
+
+
+@work_orders_router.post("/{order_id}/projects/{project_id}/delivery/approve", response_model=delivery_sc.Delivery,
+                         dependencies=[Depends(_admin)])
+def approve_delivery(order_id: int, project_id: int, payload: delivery_sc.Approve, srv: WorkOrderService = Depends(_srv)):
+    return DeliveryService(srv, order_id, project_id, write=True).approve(payload)

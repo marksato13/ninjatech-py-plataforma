@@ -311,3 +311,63 @@ El colaborador consulta sus vínculos en Mi trabajo y el aliado en Mis proyectos
 | Catálogo, cotizaciones, equipo y ficha de cliente | Pasó | 52 pruebas Node, 0 fallos. ESLint y TypeScript con salida 0 |
 | PostgreSQL y Chrome local | Pasó | Migración a 20261229_03 en base nueva. Superadmin creó solicitud y envió al portal una cotización de cinco cuentas por doce meses. A S/ 20 cada una con IGV, total S/ 118. El opcional de S/ 50 se mostró aparte en la vista cliente a 390 px sin desbordamiento |
 | Producción | No se ejecutó | Borrador para develop, datos ficticios, correo saliente deshabilitado |
+
+### Bloque 05 · Expediente de entrega
+
+| ID | Criterio | Estado |
+| --- | --- | --- |
+| ~~11-P-11~~ | Preparar la entrega por orden y proyecto, registrar evidencias con versión y solicitar una segunda firma independiente | Implementado en rama de revisión |
+
+**Recorrido de prueba.** En **Órdenes de trabajo**, abre una orden nacida de una cotización aprobada. Vincula un proyecto del mismo cliente. Abre **Expediente de entrega** debajo del proyecto. Se proponen las cantidades y partidas contratadas. Confirma el alcance, la versión del artefacto y el perfil. Guarda el primer borrador aunque falten evidencias.
+
+| Perfil | Requisitos iniciales |
+| --- | --- |
+| Web simple | Alcance, despliegue, pruebas, reversión y acta de entrega |
+| TI gestionado | Los anteriores más arquitectura, manual de operación, solicitud de cambio y ventana autorizada |
+| Cloud | TI gestionado más comunicaciones, cuenta y costos, monitoreo y recuperación |
+| TI y operación industrial | TI gestionado más comunicaciones, segmentación, FAT/SAT y acta de planta independiente con conformidad del cliente |
+
+- **Soporte** añade el acuerdo de servicio. **Agregar requisito** permite ampliar la lista. Una excepción se justifica en los requisitos que la admiten y queda sujeta a la aprobación del expediente completo.
+- **Ver documentos del proyecto** abre la pestaña de documentos. Se admiten versiones verificadas, activas, habilitadas, vigentes y sin cambios solicitados por el cliente. **Actualizar evidencias** vuelve a consultar sus versiones. Si un documento deja de estar disponible, vuelve a elegirlo o déjalo pendiente.
+- Un plan aprobado conserva la referencia a su plantilla y revisión. Sus pasos obligatorios deben estar resueltos. Un despliegue enlazado debe coincidir con cliente, proyecto y versión, con resultado correcto y prueba de humo registrada.
+- Solo administración con acceso efectivo a la orden, al proyecto y a la cotización. Se valida también el permiso de Servicios si hay ficha vinculada y el de las fuentes operativas si se usan. Una persona diferente de la que preparó la revisión debe aprobarla. La escritura requiere permiso de edición en Órdenes y Proyectos.
+- Una edición crea una versión nueva. Un cambio de evidencia o plan invalida la vigencia de la firma al consultar o aprobar. Las revisiones guardadas conservan sus referencias, fechas y firmantes. El enlace abre el documento del proyecto y su historial, no copia el archivo.
+- La aprobación es documental. La conformidad del cliente para el acta industrial no acredita por sí sola su cargo en planta. El equipo debe verificar la autoridad de quien firma. La ejecución, los permisos operativos y la autorización de una intervención permanecen en sus procesos propios.
+- Migración `20261229_04` sobre `20261229_03`. Revertir elimina los expedientes, por lo que el ensayo de reversión se hizo antes de crear la primera entrega en una base local desechable.
+
+| Verificación local | Estado | Resultado |
+| --- | --- | --- |
+| Accesos, aislamiento, órdenes, proyectos y entrega | Pasó | `144 passed, 5 warnings in 802.19s` en SQLite aislado. Sobre develop con #633 se repitieron entrega y capacidades tras ajustar la conformidad opcional. `10 passed, 2 warnings in 47.18s` |
+| Interfaz y fechas | Pasó | Regresiones de órdenes, proyectos y portal. Tres pruebas de expediente en cada zona (Lima, UTC, Madrid). `tests=0 eslint=0 tsc=0` son los códigos de salida |
+| Migración en PostgreSQL | Pasó | `Running downgrade 20261229_04 -> 20261229_03`, `Running upgrade 20261229_03 -> 20261229_04`, `20261229_04 (head)` |
+| Chrome local | Pasó | Datos ficticios, 390 y 1440 px en claro y oscuro, apertura por teclado. Administrador preparó cinco evidencias y superadmin aprobó la segunda versión. Al editar el artefacto se conservó la firma anterior y la tercera versión quedó pendiente. Se abrió el documento desde su referencia. Un 503 simulado conservó el borrador, Reintentar recuperó la lectura y un 403 retiró el contenido |
+| Producción y correos | No se ejecutó | Pruebas aisladas, sin acciones sobre sistemas externos |
+
+## Bloque 06 · Validación comercial previa a la integración
+
+Datos ficticios y dos organizaciones en local. La orden de prueba se abrió desde **Órdenes de trabajo → Proyectos vinculados → Expediente de entrega**. La validación corresponde a la rama del PR [#634](https://github.com/marksato13/ninjatech-py-plataforma/pull/634). La integración y el despliegue siguen pendientes de autorización.
+
+| Prueba | Estado | Evidencia |
+| --- | --- | --- |
+| Cotización extensa antes del ajuste | Falló | La partida en el índice 7 quedó incompleta. Faltaban otras 91 partidas al recortar el alcance a 2 000 caracteres |
+| Del paquete al historial después del ajuste | Pasó | `test_quote_catalog.py` y `test_order_delivery.py` dieron `10 passed, 2 warnings in 55.19s`. Se mantiene el nombre emitido aunque cambie el catálogo, con cinco cuentas por doce meses. De cien partidas, se guardan las 99 contratadas y se excluye la opcional. El expediente no contiene referencias privadas |
+| Límite y persistencia | Pasó | El editor y la API admiten 32 000 caracteres. Con 32 001, el editor avisa y bloquea el guardado, y la API devuelve 422. En PostgreSQL y Chrome se guardaron las 99 partidas de una segunda orden ficticia, se recargó la página y coincidieron los 7 820 caracteres del historial |
+| Autorización en la API | Pasó | Administrador y superadmin con permisos efectivos reciben 200. Cliente, colaborador y aliado reciben 403 al consultar, guardar y aprobar. Una cuenta de administración de otra organización recibe 404 en las tres acciones |
+| Sesiones en Chrome | Pasó | A 390 y 1 440 px. El administrador puede revisar la versión preparada por superadmin. El autor no puede firmarla. El cliente y el aliado regresan a su portal. El colaborador sin asignación ve el estado de orden no disponible. Ninguno de estos tres perfiles ve el expediente |
+| Sitio público | Pasó | Siete rutas en Chrome sin sesión a ambos anchos, con navegación por teclado y sin contenido de los expedientes. Inicio, nosotros, servicios, proyectos, contacto e ingreso devolvieron 200. El enlace de agenda llegó a contacto y conservó el origen de campaña |
+| Interfaz y recuperación | Pasó | Cuatro pruebas de expediente en cada zona (Lima, UTC y Madrid), incluido el estado de error de red y el retiro de información al perder acceso. `tests=0 eslint=0 tsc=0` |
+| Base de datos | Pasó | PostgreSQL local en `20261229_04 (head)`. Se reutilizó el ensayo de reversión del bloque 05 realizado antes de crear datos. Este ajuste no cambia tablas |
+| Producción, correos externos y ejecución del pase | No se ejecutó | Fuera del alcance de la validación local |
+
+Para repetir la comprobación, emitir una cotización con 99 partidas de cinco cuentas cada una y una opcional. Aceptarla desde el portal del cliente, vincular un proyecto del mismo cliente y abrir el expediente. Confirmar que el texto incluye la última sede y excluye el opcional. Guardar un borrador, volver a entrar y cotejar cada línea de la versión guardada. La falta de evidencias debe impedir su aprobación.
+
+### Selección de proyectos y ejemplo del Paquete Fundador
+
+En **Elegir proyectos**, quien puede editar la orden y sus proyectos, y consultar Servicios y Cotizaciones, ve si el proyecto coincide con el servicio cotizado. Cuando ambos tienen servicios distintos se puede enlazar para seguimiento y la pantalla anticipa que el expediente requiere un proyecto compatible. Si falta una de las referencias, la lista se mantiene neutral. La API vuelve a validar la relación al abrir el expediente. Los proyectos ya vinculados se mantienen al cancelar o perder conexión.
+
+| Comprobación | Estado | Resultado |
+| --- | --- | --- |
+| Órdenes, permisos, cotizaciones y vínculos | Pasó | `28 passed, 2 warnings in 132.55s`. El cliente no recibe el campo de comparación. El técnico asignado y el administrador con un módulo bloqueado no reciben el identificador |
+| Interfaz | Pasó | `pass 44`, `fail 0` y `tests=0 eslint=0 tsc=0` en las pruebas de expediente, avisos, equipo y portal. En Chrome local se distinguieron cuatro proyectos del cliente, uno coincidente, dos de otro servicio y uno sin ficha. Teclado y cancelación, 390 y 1 440 px en claro y oscuro. Un 503 simulado permitió reintentar, la lista vacía conservó el vínculo y la recuperación volvió a mostrar las cuatro opciones |
+| Ejemplo interno de Desarrollo | Pasó | Cotización aceptada con siete componentes y un soporte opcional excluido de la orden. Cinco cuentas por doce meses. Vínculo, retiro y nueva vinculación de colaborador y aliado sin acceso al expediente. Borrador inicial y segunda versión con cinco documentos de ejemplo, firmada por otra cuenta. El enlace privado y la ficha interna quedaron fuera del catálogo público |
+| Sistemas externos | No se ejecutó | Importes y referencias ficticios. Sin aprovisionar dominios, cuentas ni alojamiento, sin correo saliente ni cambios en producción |

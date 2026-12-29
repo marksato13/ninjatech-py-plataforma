@@ -106,7 +106,9 @@ function OrderDetail({ id, access }: { id: number; access: Acceso }) {
         </div> : null}
       </article>
       {access.canRead("projects") && (
-        <WorkOrderProjects key={o.id} orderId={o.id} clientId={o.client_id} canEdit={canEdit && access.canWrite("projects")} />
+        <WorkOrderProjects key={o.id} orderId={o.id} clientId={o.client_id} canEdit={canEdit && access.canWrite("projects")}
+          serviceId={access.canRead("services") && access.canRead("quotes") ? o.delivery_service_id : null}
+          delivery={access.canRead("quotes") && access.canRead("work-orders")} />
       )}
       <Historial eventos={o.events} de={ORDEN} />
     </section>
