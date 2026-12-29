@@ -72,6 +72,7 @@ export type ResumenValoraciones = {
   recent: (Valoracion & { work_order_id: number; work_order_number: string; client_name: string })[];
 };
 export type OrdenDetalle = Orden & {
+  delivery_service_id?: number | null;
   items: { kind: TipoItem; description: string; quantity: string }[]; events: EventoTrabajo[];
   rating?: Valoracion | null;
 };

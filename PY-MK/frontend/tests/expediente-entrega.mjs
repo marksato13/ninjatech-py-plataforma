@@ -10,7 +10,8 @@ const { createElement } = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const render = (type, props) => renderToStaticMarkup(createElement(type, props));
 function load(file, extra) {
-  const path = file === "etiquetas" ? "portal/etiquetas.ts" : "ordenes/delivery-" + file + ".tsx";
+  const path = file === "etiquetas" ? "portal/etiquetas.ts" :
+    file === "projects" ? "ordenes/work-order-projects.tsx" : "ordenes/delivery-" + file + ".tsx";
   const source = readFileSync(new URL("../src/components/" + path, import.meta.url), "utf8");
   const { outputText } = ts.transpileModule(source, {
     fileName: file + ".tsx", compilerOptions: {
@@ -94,4 +95,35 @@ test("las firmas conservan el día de Lima y el enlace al documento del proyecto
   assert.match(html, /Aprobó #5 el 26/);
   assert.match(html, /Conformidad del cliente del 26/);
   assert.match(html, /projects\/19\?tab=docs#documento-2/);
+});
+
+test("el selector distingue el servicio contratado sin filtrar otros vínculos ni inferir permisos", () => {
+  const react = require("react");
+  const { WorkOrderProjects } = load("projects", {
+    react: { ...react, useState: (initial) => react.useState(initial === false ? true : initial) },
+    "./delivery-panel": {}, "@/components/ui/modal": { Modal: ({ children }) => children },
+    "@/lib/alerts": {}, "@/lib/api/projects": {}, "@/lib/api/work-orders": {},
+    "@/lib/query-keys": { QK: { workOrderProjects: () => "links", projects: () => "options" } },
+    "@/lib/session-expired": {}, "./work-order-query-state": { isWorkOrdersForbidden: () => false },
+    "./ordenes.module.css": {}, "next/link": ({ children }) => children,
+    "@tanstack/react-query": {
+      useMutation: () => ({}), useQueryClient: () => ({}),
+      useQuery: ({ queryKey }) => ({ isSuccess: true, data: queryKey === "links" ? [] : [
+        { id: 1, name: "Web", client_id: 2, service_id: 11 },
+        { id: 2, name: "Operación", client_id: 2, service_id: 12 },
+        { id: 3, name: "Piloto", client_id: 2, service_id: null },
+        { id: 4, name: "Otro cliente", client_id: 99, service_id: 11 },
+      ] }),
+    },
+  });
+  const props = { orderId: 1, clientId: 2, canEdit: true, delivery: true, serviceId: 11 };
+  const html = render(WorkOrderProjects, props);
+  assert.equal(html.match(/Mismo servicio/g)?.length, 1);
+  assert.equal(html.match(/Otro servicio/g)?.length, 1);
+  assert.match(html, /sin expediente de entrega/);
+  assert.match(html, /Piloto/);
+  assert.doesNotMatch(html, /Otro cliente/);
+  for (const overrides of [{ delivery: false }, { serviceId: null }, { portal: true }]) {
+    assert.doesNotMatch(render(WorkOrderProjects, { ...props, ...overrides }), /Mismo servicio|Otro servicio/);
+  }
 });

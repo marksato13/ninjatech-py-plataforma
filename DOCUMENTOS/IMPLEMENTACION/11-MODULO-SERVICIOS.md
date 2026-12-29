@@ -360,3 +360,14 @@ Datos ficticios y dos organizaciones en local. La orden de prueba se abrió desd
 | Producción, correos externos y ejecución del pase | No se ejecutó | Fuera del alcance de la validación local |
 
 Para repetir la comprobación, emitir una cotización con 99 partidas de cinco cuentas cada una y una opcional. Aceptarla desde el portal del cliente, vincular un proyecto del mismo cliente y abrir el expediente. Confirmar que el texto incluye la última sede y excluye el opcional. Guardar un borrador, volver a entrar y cotejar cada línea de la versión guardada. La falta de evidencias debe impedir su aprobación.
+
+### Selección de proyectos y ejemplo del Paquete Fundador
+
+En **Elegir proyectos**, quien puede editar la orden y sus proyectos, y consultar Servicios y Cotizaciones, ve si el proyecto coincide con el servicio cotizado. Cuando ambos tienen servicios distintos se puede enlazar para seguimiento y la pantalla anticipa que el expediente requiere un proyecto compatible. Si falta una de las referencias, la lista se mantiene neutral. La API vuelve a validar la relación al abrir el expediente. Los proyectos ya vinculados se mantienen al cancelar o perder conexión.
+
+| Comprobación | Estado | Resultado |
+| --- | --- | --- |
+| Órdenes, permisos, cotizaciones y vínculos | Pasó | `28 passed, 2 warnings in 132.55s`. El cliente no recibe el campo de comparación. El técnico asignado y el administrador con un módulo bloqueado no reciben el identificador |
+| Interfaz | Pasó | `pass 44`, `fail 0` y `tests=0 eslint=0 tsc=0` en las pruebas de expediente, avisos, equipo y portal. En Chrome local se distinguieron cuatro proyectos del cliente, uno coincidente, dos de otro servicio y uno sin ficha. Teclado y cancelación, 390 y 1 440 px en claro y oscuro. Un 503 simulado permitió reintentar, la lista vacía conservó el vínculo y la recuperación volvió a mostrar las cuatro opciones |
+| Ejemplo interno de Desarrollo | Pasó | Cotización aceptada con siete componentes y un soporte opcional excluido de la orden. Cinco cuentas por doce meses. Vínculo, retiro y nueva vinculación de colaborador y aliado sin acceso al expediente. Borrador inicial y segunda versión con cinco documentos de ejemplo, firmada por otra cuenta. El enlace privado y la ficha interna quedaron fuera del catálogo público |
+| Sistemas externos | No se ejecutó | Importes y referencias ficticios. Sin aprovisionar dominios, cuentas ni alojamiento, sin correo saliente ni cambios en producción |

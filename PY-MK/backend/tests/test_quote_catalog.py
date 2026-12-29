@@ -12,6 +12,7 @@ from app.db.models.organization import Organization
 from app.db.models.project import Project
 from app.db.models.service import Service
 from app.db.models.service_request import ServiceRequest
+from app.db.models.user_module_block import UserModuleBlock
 from tests.conftest import API
 from tests.test_cotizacion_pdf import _texto
 from tests.work_orders_util import Caso, usuario
@@ -83,7 +84,20 @@ def test_package_to_approved_order(case, db):
     pdf = _texto(c.get(path + "/pdf", c.cli).content)
     assert "Fundador" in pdf and "Opcional" in pdf and "Otro título" not in pdf and "private" not in pdf
     order = c.post(path + "/decision", c.cli, {"decision": "approved"}).json()["work_order_id"]
-    items = c.get(f"/work-orders/{order}", c.admin).json()["items"]
+    detail = c.get(f"/work-orders/{order}", c.admin).json()
+    assert detail["delivery_service_id"] == c.offer.id
+    assert "delivery_service_id" not in c.get(f"/work-orders/{order}", c.cli).json()
+    assigned = c.post(f"/work-orders/{order}/assign", c.admin, {"assigned_to": c.tec_u.id})
+    assert assigned.status_code == 200, assigned.text
+    assert c.get(f"/work-orders/{order}", c.tec).json().get("delivery_service_id") is None
+    block = UserModuleBlock(user_id=c.admin_u.id, module="services", level="none")
+    db.add(block)
+    for module in ("services", "quotes", "projects"):
+        block.module = module
+        db.commit()
+        restricted = c.get(f"/work-orders/{order}", c.admin)
+        assert restricted.status_code == 200 and restricted.json()["delivery_service_id"] is None
+    items = detail["items"]
     assert [i["description"] for i in items] == ["Instalación", "Renovación"]
 
 

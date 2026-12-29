@@ -280,6 +280,7 @@ class WorkOrderDetailOut(WorkOrderOut):
 
 
 class WorkOrderTeamDetailOut(WorkOrderTeamOut):
+    delivery_service_id: int | None = None
     items: list[WorkOrderItemOut]
     events: list[WorkEventOut]
     rating: WorkOrderRatingOut | None = None

@@ -32,6 +32,7 @@ from app.db.models.organization import Organization
 from app.db.models.organization_alert_threshold import OrganizationAlertThreshold
 from app.db.models.project import Project
 from app.db.models.project_member import ProjectMember
+from app.db.models.service import Service
 from app.db.models.user import User
 from app.modules.work_orders.services import quote_catalog
 from app.db.models.work_order import Quote, QuoteItem, WorkEvent, WorkOrder, WorkRequest
@@ -512,11 +513,28 @@ class WorkOrderService:
     def get_order(self, order_id: int) -> sc.WorkOrderDetailOut | sc.WorkOrderTeamDetailOut:
         o = self._order(order_id)
         tipo = sc.WorkOrderDetailOut if self._es_cliente() else sc.WorkOrderTeamDetailOut
-        return tipo(**self._order_out(o).model_dump(),
-                    items=[sc.WorkOrderItemOut(**self._campos(i, sc.WorkOrderItemOut))
-                           for i in self._items(o.quote_id) if i.billing != "optional"],
-                    events=self._eventos(o),
-                    rating=self._valoracion(o.id))
+        detail = tipo(**self._order_out(o).model_dump(),
+                      items=[sc.WorkOrderItemOut(**self._campos(i, sc.WorkOrderItemOut))
+                             for i in self._items(o.quote_id) if i.billing != "optional"],
+                      events=self._eventos(o),
+                      rating=self._valoracion(o.id))
+        if self.admin and isinstance(detail, sc.WorkOrderTeamDetailOut):
+            detail.delivery_service_id = self._delivery_service_id(o)
+        return detail
+
+    def _delivery_service_id(self, order: WorkOrder) -> int | None:
+        """Orienta el selector sin restringir los vínculos de seguimiento de otras áreas."""
+        if not all(permite_destino(self.db, self.user, code, editar=edit) for code, edit in (
+            ("work-orders", True), ("projects", True), ("quotes", False), ("services", False),
+        )):
+            return None
+        org = self.user.organization_id
+        return self.db.scalar(select(Service.id)
+            .join(WorkRequest, WorkRequest.service_id == Service.id)
+            .join(Quote, Quote.request_id == WorkRequest.id)
+            .where(Service.organization_id == org, WorkRequest.organization_id == org,
+                   WorkRequest.client_id == order.client_id, Quote.organization_id == org,
+                   Quote.id == order.quote_id, Quote.status == "approved"))
 
     # ------------------------------------------------------- valoración (D-44)
 

@@ -15,8 +15,8 @@ import { ApiError } from "@/lib/session-expired";
 import { isWorkOrdersForbidden, LoadError, retryWorkOrders } from "./work-order-query-state";
 import s from "./ordenes.module.css";
 
-export function WorkOrderProjects({ orderId, clientId, portal = false, canEdit = false, delivery = false }: {
-  orderId: number; clientId: number; portal?: boolean; canEdit?: boolean; delivery?: boolean;
+export function WorkOrderProjects({ orderId, clientId, serviceId, portal = false, canEdit = false, delivery = false }: {
+  orderId: number; clientId: number; serviceId?: number | null; portal?: boolean; canEdit?: boolean; delivery?: boolean;
 }) {
   const [editorOpen, setEditorOpen] = useState(false);
   const projects = useQuery({
@@ -54,7 +54,7 @@ export function WorkOrderProjects({ orderId, clientId, portal = false, canEdit =
           </ul>
         ) : <p>Esta orden aún no tiene proyectos enlazados.</p>}
       {editable && editorOpen && projects.data ? (
-        <ProjectPicker orderId={orderId} clientId={clientId} linked={projects.data}
+        <ProjectPicker orderId={orderId} clientId={clientId} serviceId={delivery ? serviceId : null} linked={projects.data}
           linksFailed={projects.isError} linksFetching={projects.isFetching} retryLinks={() => projects.refetch()}
           onClose={() => setEditorOpen(false)} />
       ) : null}
@@ -64,8 +64,20 @@ export function WorkOrderProjects({ orderId, clientId, portal = false, canEdit =
 
 const MAX_PROJECTS = 50;
 
-function ProjectPicker({ orderId, clientId, linked, linksFailed, linksFetching, retryLinks, onClose }: {
-  orderId: number; clientId: number; linked: WorkOrderProject[];
+function ProjectServiceHint({ serviceId, projectServiceId }: {
+  serviceId?: number | null; projectServiceId?: number | null;
+}) {
+  if (serviceId == null || projectServiceId == null) return null;
+  const match = serviceId === projectServiceId;
+  return (
+    <small className={match ? s.sameService : s.otherService}>
+      {match ? "Mismo servicio que la cotización" : "Otro servicio. Puedes vincularlo para seguimiento, sin expediente de entrega."}
+    </small>
+  );
+}
+
+function ProjectPicker({ orderId, clientId, serviceId, linked, linksFailed, linksFetching, retryLinks, onClose }: {
+  orderId: number; clientId: number; serviceId?: number | null; linked: WorkOrderProject[];
   linksFailed: boolean; linksFetching: boolean; retryLinks: () => void; onClose: () => void;
 }) {
   const searchId = useId();
@@ -140,14 +152,16 @@ function ProjectPicker({ orderId, clientId, linked, linksFailed, linksFetching, 
                 ) : null}
                 <fieldset className={s.projectOptions}>
                   <legend>Proyectos del cliente</legend>
-                  {matches.length ? matches.map(({ id, name }) => (
+                  {matches.length ? matches.map(({ id, name, service_id }) => (
                     <label key={id} className={s.projectOption} htmlFor={`${searchId}-${id}`}>
                       <input id={`${searchId}-${id}`} type="checkbox" checked={selected.has(id)} disabled={save.isPending}
                         onChange={(event) => {
                           const checked = event.target.checked;
                           setChanges((current) => new Map(current).set(id, checked));
                         }} />
-                      <span>{name}</span>
+                      <span className={s.projectName}>{name}
+                        <ProjectServiceHint serviceId={serviceId} projectServiceId={service_id} />
+                      </span>
                     </label>
                   )) : <p role="status">No se encontraron proyectos con esa búsqueda.</p>}
                 </fieldset>
