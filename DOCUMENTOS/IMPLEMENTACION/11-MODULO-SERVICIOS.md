@@ -371,3 +371,26 @@ En **Elegir proyectos**, quien puede editar la orden y sus proyectos, y consulta
 | Interfaz | Pasó | `pass 44`, `fail 0` y `tests=0 eslint=0 tsc=0` en las pruebas de expediente, avisos, equipo y portal. En Chrome local se distinguieron cuatro proyectos del cliente, uno coincidente, dos de otro servicio y uno sin ficha. Teclado y cancelación, 390 y 1 440 px en claro y oscuro. Un 503 simulado permitió reintentar, la lista vacía conservó el vínculo y la recuperación volvió a mostrar las cuatro opciones |
 | Ejemplo interno de Desarrollo | Pasó | Cotización aceptada con siete componentes y un soporte opcional excluido de la orden. Cinco cuentas por doce meses. Vínculo, retiro y nueva vinculación de colaborador y aliado sin acceso al expediente. Borrador inicial y segunda versión con cinco documentos de ejemplo, firmada por otra cuenta. El enlace privado y la ficha interna quedaron fuera del catálogo público |
 | Sistemas externos | No se ejecutó | Importes y referencias ficticios. Sin aprovisionar dominios, cuentas ni alojamiento, sin correo saliente ni cambios en producción |
+
+## 11-P-12 · Preparación comercial y diagramas de paquetes
+
+| Código | Compromiso | Estado |
+| --- | --- | --- |
+| 11-P-12 | Distinguir oportunidades de aprendizaje, pilotos y servicios disponibles. Mostrar qué integra cada paquete. | En revisión |
+
+La biblioteca es una fuente de fichas editables. Contiene 47 propuestas en seis áreas, ocho paquetes y nueve metas de formación. Es una selección de trabajo, no una acreditación ni una lista de servicios vendidos. Filtra por área, preparación, tipo, herramienta o texto. Antes de ofertar, revisa alcance, preguntas, forma de cotizar y evidencia de entrega.
+
+- **En formación** requiere una meta verificable. Al preparar una ficha desde una meta, se crea inactiva y privada. Registra las habilidades y personas que se necesitan en Capacidades.
+- **En piloto** permite organizar la validación interna. **En pausa** conserva la ficha. Ambos quedan sin publicación.
+- **Disponible** permite preparar la oferta comercial. Para mostrarla en la web, se debe seleccionar la publicación y aprobar la revisión. Las herramientas del equipo y metas internas no forman parte del contenido público.
+- Los diagramas de biblioteca son ejemplos. En el editor la composición nace de vínculos reales, con cantidad, unidad, duración y herramientas del servicio. Un nombre parecido no vincula fichas de forma automática. La organización y la línea deben coincidir y los componentes deben ser individuales y activos.
+
+| Verificación | Estado | Evidencia |
+|---|---|---|
+| Compatibilidad del catálogo inicial | Falló y se corrigió | `test_de_borrador_a_la_web_con_aprobacion_auditada` detectó valores implícitos en dos campos. Se preservaron los valores ausentes y se repitió sin modificar la prueba. |
+| Catálogo, sistemas, permisos y calendario | Pasó | `54 passed, 3 warnings in 35.44s` y otra selección con `45 passed, 2 warnings in 112.18s`. Hay casos comunes entre ambas ejecuciones. |
+| Interfaz | Pasó | `tests 36`, `pass 36`, `fail 0`, `tsc=0`, `eslint=0` |
+| Chrome local | Pasó | `ofertas 47`, `metas 9`, `fundador 7`, `paquete 1440 exceso 0`, `paquete 390 exceso 0` |
+| Nueva ficha sin repositorio | Falló y se corrigió | `Cannot read properties of undefined (reading 'length')`. Se inicializó la lista de repositorios en todas las propuestas. |
+| Visibilidad | Pasó | `PASS alta interna de meta` y `PASS formación a piloto con revisión. No aparece en la web.` |
+| Aprovisionamiento externo | No se ejecutó | Las tarjetas y los diagramas no contratan licencias, envían mensajes ni activan productos. |

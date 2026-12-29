@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { AREAS_OFERTA, OFERTAS, TIPOS_OFERTA, type Oferta } from "./ofertas";
 
+import { PackageDiagram } from "./package-diagram";
+
 const areaIcons = {
   Desarrollo: Code2, Infraestructura: Server, Cloud, Seguridad: Shield, "Datos e IA": Sparkles, "Operaciones y OT": Workflow,
 };
@@ -16,11 +18,13 @@ export function BibliotecaOfertas({ onUse }: { onUse: (oferta: Oferta) => void }
   const [area, setArea] = useState("");
   const [type, setType] = useState("");
   const [query, setQuery] = useState("");
+  const [scope, setScope] = useState("");
   const [selected, setSelected] = useState<Oferta | null>(null);
   const term = query.trim().toLocaleLowerCase("es");
   const offers = OFERTAS.filter((offer) =>
+    (!scope || (scope === "training" ? !!offer.trainingGoal : !offer.trainingGoal)) &&
     (!area || offer.area === area) && (!type || offer.type === type) &&
-    (!term || [offer.title, offer.summary, ...offer.includes].some((field) => field.toLocaleLowerCase("es").includes(term))));
+    (!term || [offer.title, offer.summary, offer.trainingGoal ?? "", ...(offer.tools ?? []), ...offer.includes].some((field) => field.toLocaleLowerCase("es").includes(term))));
 
   return (
     <section aria-label="Biblioteca de ofertas" className="grid gap-4">
@@ -28,6 +32,11 @@ export function BibliotecaOfertas({ onUse }: { onUse: (oferta: Oferta) => void }
       <div className="filter-bar">
         <label className="form-field">Buscar oferta
           <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
+        </label>
+        <label className="form-field">Preparación
+          <select value={scope} onChange={(event) => setScope(event.target.value)}>
+            <option value="">Toda la biblioteca</option><option value="candidate">Para evaluar</option><option value="training">Metas de formación</option>
+          </select>
         </label>
         <label className="form-field">Área
           <select value={area} onChange={(event) => setArea(event.target.value)}>
@@ -43,6 +52,9 @@ export function BibliotecaOfertas({ onUse }: { onUse: (oferta: Oferta) => void }
         </label>
       </div>
       <p className="muted-small" role="status">{offers.length} {offers.length === 1 ? "oferta" : "ofertas"}</p>
+      {!offers.length && <div className="state-panel">Sin resultados. <Button variant="ghost" onClick={() => {
+        setScope(""); setType(""); setArea(""); setQuery("");
+      }}>Quitar filtros</Button></div>}
       <div className="card-grid">
         {offers.map((offer) => {
           const AreaIcon = areaIcons[offer.area];
@@ -54,6 +66,7 @@ export function BibliotecaOfertas({ onUse }: { onUse: (oferta: Oferta) => void }
                 <span className="muted-small">{offer.area}</span>
                 <span className="badge inline-flex items-center gap-1"><TypeIcon size={13} aria-hidden="true" />{offer.type}</span>
               </div>
+              {offer.trainingGoal && <span className="badge badge-pending">Meta de formación</span>}
               <h3>{offer.title}</h3>
               <p>{offer.summary}</p>
               <Button variant="secondary" onClick={() => setSelected(offer)} aria-label={`Ver oferta de ${offer.title}`}>Ver oferta</Button>
@@ -64,6 +77,9 @@ export function BibliotecaOfertas({ onUse }: { onUse: (oferta: Oferta) => void }
       {selected && <Modal isOpen title={selected.title} onClose={() => setSelected(null)}>
         <div className="grid gap-4">
           <p>{selected.summary}</p>
+          {selected.trainingGoal && <section><h4>Meta antes de ofrecerlo</h4><p>{selected.trainingGoal}</p></section>}
+          {selected.parts ? <PackageDiagram title={selected.title} parts={selected.parts} example /> :
+            !!selected.tools?.length && <section><h4>Herramientas sugeridas</h4><p>{selected.tools.join(" · ")}</p></section>}
           <section><h4>Qué incluye</h4>
             <ul className="list-disc pl-5">{selected.includes.map((item) => <li key={item}>{item}</li>)}</ul>
           </section>

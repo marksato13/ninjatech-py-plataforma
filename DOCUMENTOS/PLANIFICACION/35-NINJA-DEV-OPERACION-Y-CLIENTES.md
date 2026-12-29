@@ -1,7 +1,7 @@
 # 35 - Ninja Dev: operación y gestión de clientes
 
 > Plan del 2026-11-25 · [Estado y evidencia](../IMPLEMENTACION/35-NINJA-DEV-OPERACION-Y-CLIENTES.md) revisados el 2026-12-14.
-> Seis entregas integradas. Quedan el estimador (35-P-04) y las reglas comerciales de mantenimiento (35-P-07).
+> Siete entregas integradas. El acuerdo mensual (35-P-07) queda en revisión.
 > Depende de: `34` (modos Sec/Dev, `areas.business_line`), C1 (decisión del
 > cliente sobre documentos, PR #49) y C3 (hitos de pago, PR #50).
 > Base: la propuesta de `DOCUMENTOS/NINJA-DEV/09-MODULOS-PROPUESTOS.md`.
@@ -172,14 +172,17 @@ documentos que ya existe**.
   revisa, lo publica y el cliente lo aprueba con C1.
 - Nada se envía solo: publicar es una acción del admin.
 
-### 35-P-07 · Mantenimiento y SLA — **bloqueado por decisión de negocio**
+### 35-P-07 · Mantenimiento y SLA
 
-Qué es: horas incluidas por mes según el plan de soporte del sistema,
-consumo a partir de los tickets, tiempos de respuesta y reporte mensual.
+Un administrador autorizado registra el acuerdo de un sistema para un mes.
+Define horas incluidas, cobertura de cambios y garantía, respuesta por prioridad,
+días sin atención y tratamiento del exceso según lo pactado con el cliente.
+El plan informativo `support_plan` no crea obligaciones. No se asumen contratos
+por defecto. Los valores de ejemplo son editables y requieren confirmación.
 
-**No se programa** hasta que Mark fije las reglas comerciales: horas por
-plan, qué cuenta como incidencia o como cambio, tiempos de respuesta y qué
-pasa con el exceso. Hasta entonces, `support_plan` (35-P-01) solo informa.
+El informe distingue los minutos registrados por tarea en el mes y la primera
+respuesta del equipo a tickets abiertos en el mes. El CSV debe coincidir con el
+detalle de pantalla. No se generan cargos ni aprobaciones automáticas.
 
 ### 35-P-08 · Panel Ninja Dev
 
@@ -209,7 +212,7 @@ colaborador **una vez fusionado el backend**, contra el contrato de la API.
 | 5 | 35-P-04 Estimador | Claude | Claude (tarifas privadas) | C3 |
 | 6 | 35-P-06 Documentos desde plantilla | Claude | Colaborador | 4, 5 |
 | 7 | 35-P-08 Panel Ninja Dev | — | Colaborador | 1–3 |
-| — | 35-P-07 Mantenimiento y SLA | Bloqueado | Bloqueado | Decisión de Mark |
+| 8 | 35-P-07 Mantenimiento y SLA | Acuerdos y reloj | Ficha de sistema | 35-P-01 y condiciones de cada cliente |
 
 ## Criterios de aceptación (todos los módulos)
 

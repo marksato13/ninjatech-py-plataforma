@@ -3,6 +3,7 @@
 import { GitFork, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { OfferDetails, ServiceItem } from "@/lib/api";
+import { PackageDiagram } from "./package-diagram";
 
 const types = [
   ["service", "Servicio"], ["solution", "Solución"], ["product", "Producto"], ["package", "Paquete"],
@@ -12,7 +13,8 @@ const blankComponent = { service_id: 0, quantity: 1, unit: "unidad", duration_mo
 const blankRepo = { label: "", url: "" };
 const names = new Map<string, string>(types);
 
-export function OfferFields({ value, services, serviceId, disabled, canManagePrivate, onChange }: {
+export function OfferFields({ value, services, serviceId, title, disabled, canManagePrivate, onChange }: {
+  title?: string;
   value: OfferDetails;
   services: ServiceItem[];
   serviceId: number;
@@ -23,7 +25,20 @@ export function OfferFields({ value, services, serviceId, disabled, canManagePri
   const repositories = value.private_repositories ?? [];
   const owner = services.find((item) => item.id === serviceId);
   const candidates = services.filter((item) => item.id !== serviceId && item.active &&
+    (!item.readiness || item.readiness === "available") &&
     (item.offer_type ?? "service") === "service" && (item.line_id ?? null) === (owner?.line_id ?? null));
+
+  const linked = value.components.filter((item) => item.service_id > 0).map((item) => {
+    const service = candidates.find((row) => row.id === item.service_id);
+    return {
+      title: service?.title ?? item.service_title ?? "Servicio sin nombre",
+      tools: service?.tools ?? [],
+      quantity: item.quantity,
+      unit: item.unit,
+      duration_months: item.duration_months,
+      unavailable: !service,
+    };
+  });
 
   return (
     <section className="grid gap-3" aria-label="Tipo y composición">
@@ -47,9 +62,10 @@ export function OfferFields({ value, services, serviceId, disabled, canManagePri
         </label>
       </div>
       {value.kind === "package" && (
-        <fieldset className="grid gap-3">
+        <fieldset className="grid min-w-0 gap-3">
           <legend>Servicios del paquete</legend>
           <p className="muted-small">Vincula servicios individuales de la misma línea. La vigencia de un componente se expresa en meses.</p>
+          <PackageDiagram title={title ?? owner?.title ?? ""} tools={value.tools ?? []} parts={linked} />
           {value.components.map((component, index) => {
             const update = (patch: Partial<typeof component>) =>
               onChange({ ...value, components: value.components.map((row, i) => i === index ? { ...row, ...patch } : row) });
@@ -93,7 +109,7 @@ export function OfferFields({ value, services, serviceId, disabled, canManagePri
             onClick={() => onChange({ ...value, components: [...value.components, blankComponent] })}>
             <Plus size={16} aria-hidden="true" />Vincular servicio
           </Button>
-          {!candidates.length && <p className="muted-small">Primero crea un servicio individual activo en la misma línea.</p>}
+          {!candidates.length && <p className="muted-small">Selecciona un servicio individual activo y disponible de la misma línea o crea uno primero.</p>}
         </fieldset>
       )}
       {canManagePrivate && (
@@ -131,7 +147,9 @@ export function offerLabel(kind: string) {
 }
 
 export function offerFieldsValid(value: OfferDetails) {
-  return (!value.valid_from || !value.valid_until || value.valid_from <= value.valid_until)
+  return (value.readiness !== "training" || !!value.training_goal?.trim())
+    && (value.tools ?? []).length <= 20 && (value.tools ?? []).every((tool) => tool.trim().length > 0 && tool.trim().length <= 80)
+    && (!value.valid_from || !value.valid_until || value.valid_from <= value.valid_until)
     && value.components.every((item) => item.service_id > 0 && Number.isInteger(item.quantity) && item.quantity > 0
       && item.quantity <= 100000 && item.unit.trim() && (item.duration_months === null ||
         (Number.isInteger(item.duration_months) && item.duration_months > 0 && item.duration_months <= 120)))

@@ -14,6 +14,12 @@ from app.db.models.service_revision import ServiceRevision
 from app.modules.auth.schemas import CurrentUser
 from app.modules.services.schemas.offer import OfferDetails
 
+def check_readiness(data: dict | None, active: bool, public: bool) -> None:
+    state = (data or {}).get("readiness")
+    if state and ((state == "available") != active or (state != "available" and public)):
+        raise HTTPException(422, "Solo se puede activar o publicar un servicio disponible")
+
+
 def kind_of(row: Service | ServiceRevision) -> str:
     return offer_kind(row.offer_details, row.category)
 

@@ -77,9 +77,10 @@ def save_draft(db: Session, user: CurrentUser, service_id: int, payload: Service
         datos["offer_details"] = offers.draft_details(db, user, service, draft, payload.offer_details, active=payload.active)
         if (draft or service).offer_details is None and datos["offer_details"] == {
             "kind": offers.kind_of(draft or service), "valid_from": None, "valid_until": None,
-            "components": [], "private_repositories": None,
+            "components": [], "private_repositories": None, "readiness": None, "training_goal": None, "tools": [],
         }:
             datos["offer_details"] = None
+    offers.check_readiness(datos["offer_details"], payload.active, payload.is_public)
     fila = revisiones.guardar(db, user, service, payload.edit_version, datos)
     return _cerrar(db, user, service, "draft_saved", fila.revision)
 
@@ -103,6 +104,7 @@ def publish_draft(db: Session, user: CurrentUser, service_id: int, payload: Serv
     fila = revisiones.exigir_abierta(db, service, payload.edit_version)
     if fila.status != "submitted":
         raise HTTPException(409, "Solo se publica un borrador enviado a aprobar")
+    offers.check_readiness(fila.offer_details, fila.active, fila.is_public)
     if service.active and not fila.active and offers.dependents(db, service):
         raise HTTPException(409, "Desvincula el servicio de sus paquetes antes de desactivarlo")
     if fila.offer_details or offers.kind_of(fila) == "package":

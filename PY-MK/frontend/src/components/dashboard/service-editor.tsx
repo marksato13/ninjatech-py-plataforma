@@ -73,6 +73,8 @@ function EditorForm({ service, services, data, canPublish, dirty, setDirty, relo
   const version = draft?.edit_version ?? 0;
   const submitted = draft?.status === "submitted";
   const valid = form.title.trim().length >= 2 && offerFieldsValid(form.offer_details);
+  const visible = form.active && form.is_public;
+  const decision = visible ? "Publicar" : "Aprobar uso interno";
   const nothingNew = same(form, toForm(data.live));
 
   function change(patch: Partial<Form>) {
@@ -116,9 +118,10 @@ function EditorForm({ service, services, data, canPublish, dirty, setDirty, relo
 
   async function publish() {
     if (await confirmApprove({
-      title: `¿Publicar "${form.title}"?`, confirmText: "Publicar",
-      text: "Sustituye lo que hoy ven los visitantes y los clientes. La versión actual queda guardada.",
-    })) await run("publish", () => publishServiceDraft(service.id, version), "Servicio publicado", true);
+      title: `¿${decision} para "${form.title}"?`, confirmText: decision,
+      text: visible ? "La ficha se mostrará a visitantes y clientes. La versión actual queda guardada."
+        : "La ficha quedará solo en el catálogo interno. Si estaba publicada, se retirará de la web y del portal.",
+    })) await run("publish", () => publishServiceDraft(service.id, version), visible ? "Servicio publicado" : "Ficha interna aprobada", true);
   }
 
   async function giveBack() {
@@ -139,9 +142,10 @@ function EditorForm({ service, services, data, canPublish, dirty, setDirty, relo
       <input required={key === "title"} maxLength={max} value={form[key]} disabled={!!busy} onChange={(e) => change({ [key]: e.target.value })} />
     </label>
   );
-  const toggle = (key: "active" | "is_public", on: string, off: string) => (
+  const readiness = form.offer_details.readiness ?? (form.active ? "available" : "paused");
+  const toggle = (key: "is_public", on: string, off: string) => (
     <label className="toggle-switch">
-      <input type="checkbox" checked={form[key]} disabled={!!busy} onChange={(e) => change({ [key]: e.target.checked })} />
+      <input type="checkbox" checked={form[key]} disabled={!!busy || readiness !== "available"} onChange={(e) => change({ [key]: e.target.checked })} />
       <span className="toggle-track"><span className="toggle-thumb" /></span>
       <span>{form[key] ? on : off}</span>
     </label>
@@ -150,9 +154,9 @@ function EditorForm({ service, services, data, canPublish, dirty, setDirty, relo
   return (
     <div className="grid gap-6">
       <div role="status" className="grid gap-1">
-        {!draft ? <p>Editas la versión publicada. Nada cambia en la web hasta que se apruebe.</p> : submitted ? (
+        {!draft ? <p>Editas la versión vigente. Nada cambia en la web hasta que se apruebe.</p> : submitted ? (
           <p><span className="badge badge-pending">Por aprobar</span> {draft.edited_by_name ? `Preparado por ${draft.edited_by_name}. ` : ""}
-            {canPublish ? "Revisa la vista previa antes de publicar." : "Un super admin tiene que publicarlo. Si lo cambias, vuelve a borrador."}</p>
+            {canPublish ? "Revisa el alcance y la visibilidad antes de aprobar." : "Un superadministrador tiene que aprobarlo. Si lo cambias, vuelve a borrador."}</p>
         ) : <p><span className="badge badge-draft">Borrador</span> Todavía no se ve en la web.</p>}
         {draft?.review_note && <p><strong>Para corregir:</strong> {draft.review_note}</p>}
       </div>
@@ -167,7 +171,16 @@ function EditorForm({ service, services, data, canPublish, dirty, setDirty, relo
           </label>
           {text("price_label", "Precio referencial (opcional)", 80)}
           <div className="flex flex-wrap gap-4">
-            {toggle("active", "Activo", "Inactivo")}
+            <label className="form-field">Estado del servicio
+              <select aria-label="Estado del servicio" disabled={!!busy} value={readiness} onChange={(e) => {
+                const state = e.target.value as NonNullable<OfferDetails["readiness"]>;
+                change({ active: state === "available", is_public: state === "available" && form.is_public,
+                  offer_details: { ...form.offer_details, readiness: state } });
+              }}>
+                <option value="available">Disponible</option><option value="training">En formación</option>
+                <option value="pilot">En piloto</option><option value="paused">En pausa</option>
+              </select>
+            </label>
             {toggle("is_public", "Público", "Solo interno")}
           </div>
         </div>
@@ -176,11 +189,21 @@ function EditorForm({ service, services, data, canPublish, dirty, setDirty, relo
           {form.active && form.is_public
             ? <ServiceCard service={{ ...service, ...form, title: form.title.trim() || "Sin nombre" }}>{null}</ServiceCard>
             : <p>No se mostrará en la web ni en el portal: {form.active ? "está marcado como solo interno" : "está inactivo"}.</p>}
-          <p className="muted-small">En /servicios el visitante ve el nombre en la lista del formulario. Si está destacado, también el resumen.</p>
+          {visible && <p className="muted-small">En /servicios el visitante ve el nombre en la lista del formulario. Si está destacado, también el resumen.</p>}
         </section>
       </div>
 
-      <OfferFields value={form.offer_details} services={services} serviceId={service.id} disabled={!!busy}
+      <label className="form-field">Meta de formación{readiness === "training" ? " *" : " (opcional)"}
+        <textarea disabled={!!busy} maxLength={500} rows={2} value={form.offer_details.training_goal ?? ""}
+          onChange={(e) => change({ offer_details: { ...form.offer_details, training_goal: e.target.value || null } })} />
+        {readiness === "training" && !form.offer_details.training_goal?.trim() && <span role="alert">Indica qué debe demostrar el equipo antes de ofrecer el servicio.</span>}
+      </label>
+      <label className="form-field">Herramientas del equipo (una por línea)
+        <textarea rows={3} disabled={!!busy} value={(form.offer_details.tools ?? []).join("\n")}
+          onChange={(e) => change({ offer_details: { ...form.offer_details, tools: e.target.value ? e.target.value.split("\n") : [] } })} />
+        <span className="muted-small">Máximo 20 herramientas de 80 caracteres, sin líneas vacías. Esta información es interna.</span>
+      </label>
+      <OfferFields title={form.title} value={form.offer_details} services={services} serviceId={service.id} disabled={!!busy}
         canManagePrivate={canPublish} onChange={(offer_details) => change({ offer_details })} />
       {failure && <div role="alert">
         <p>{failure.message}</p>
@@ -195,7 +218,7 @@ function EditorForm({ service, services, data, canPublish, dirty, setDirty, relo
           onClick={() => void run("save", save, "Borrador guardado")}>Guardar borrador</Button>
         {submitted && !dirty ? canPublish && <>
           <Button variant="secondary" disabled={!!busy} onClick={() => void giveBack()}>Devolver</Button>
-          <Button loading={busy === "publish"} disabled={!!busy} onClick={() => void publish()}>Publicar</Button>
+          <Button loading={busy === "publish"} disabled={!!busy} onClick={() => void publish()}>{decision}</Button>
         </> : <Button loading={busy === "submit"} disabled={!!busy || !valid || nothingNew} onClick={() => void submit()}>Enviar a aprobar</Button>}
       </div>
 

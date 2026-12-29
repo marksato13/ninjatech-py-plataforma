@@ -1,7 +1,9 @@
 import { request } from "./client";
 
 export type OfferType = "service" | "solution" | "product" | "package";
-export type OfferDetails = {
+type Readiness = "available" | "training" | "pilot" | "paused";
+type Preparation = { readiness?: Readiness | null; training_goal?: string | null; tools?: string[] | null };
+export type OfferDetails = Preparation & {
   kind: OfferType;
   valid_from: string | null;
   valid_until: string | null;
@@ -10,14 +12,14 @@ export type OfferDetails = {
 };
 
 /** El área puede completarse después del alta, antes de convertir una solicitud. */
-export type ServiceItem = { id: number; title: string; slug: string; area_id?: number | null; line_id?: number | null; offer_type?: OfferType | null; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public?: boolean; active: boolean };
+export type ServiceItem = Preparation & { id: number; title: string; slug: string; area_id?: number | null; line_id?: number | null; offer_type?: OfferType | null; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public?: boolean; active: boolean };
 export type ServiceRequestItem = { id: number; service_id: number; requester_name: string; requester_email: string; status: string; request_type?: string | null; message?: string | null; created_at?: string | null; client_id?: number | null; project_id?: number | null; line_id?: number | null };
 
 export async function getServices(): Promise<ServiceItem[]> {
   return request<ServiceItem[]>("/services/");
 }
 
-export async function createService(payload: { title: string; slug: string; offer_type?: OfferType; area_id?: number | null; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public?: boolean; active?: boolean }): Promise<ServiceItem> {
+export async function createService(payload: Preparation & { title: string; slug: string; offer_type?: OfferType; area_id?: number | null; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public?: boolean; active?: boolean }): Promise<ServiceItem> {
   return request<ServiceItem>("/services/", { method: "POST", body: JSON.stringify(payload) });
 }
 

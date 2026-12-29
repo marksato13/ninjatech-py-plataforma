@@ -1,11 +1,15 @@
 """Composición de ofertas y referencias GitHub para el editor interno."""
 
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 OfferType = Literal["service", "solution", "product", "package"]
+
+
+Readiness = Literal["available", "training", "pilot", "paused"]
+Tool = Annotated[str, Field(min_length=1, max_length=80, pattern=r".*\S.*")]
 
 
 class OfferComponent(BaseModel):
@@ -32,6 +36,9 @@ class OfferDetails(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     kind: OfferType = "service"
+    readiness: Readiness | None = None
+    training_goal: str | None = Field(default=None, max_length=500)
+    tools: list[Tool] = Field(default_factory=list, max_length=20)
     valid_from: date | None = None
     valid_until: date | None = None
     components: list[OfferComponent] = Field(default_factory=list, max_length=50)
@@ -39,6 +46,8 @@ class OfferDetails(BaseModel):
 
     @model_validator(mode="after")
     def validate_offer(self):
+        if self.readiness == "training" and not (self.training_goal or "").strip():
+            raise ValueError("Indica qué debe demostrar el equipo para completar la formación")
         if self.valid_from and self.valid_until and self.valid_until < self.valid_from:
             raise ValueError("El fin de vigencia debe ser igual o posterior al inicio")
         if self.components and self.kind != "package":
