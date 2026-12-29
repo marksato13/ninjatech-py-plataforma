@@ -86,7 +86,7 @@ Dev construye y documenta. Arquitectura e Infra diseñan dependencias y comunica
 Abrir **Servicios → Biblioteca de ofertas**, filtrar por área y tipo, abrir una oferta y elegir **Preparar ficha interna**. Editar el título, elegir el área oficial y guardar. El registro usa el catálogo y la revisión existentes. Las notas de preventa quedan en la biblioteca y los componentes del paquete se copian como alcance editable. Los vínculos estructurados de composición, skills y expedientes tienen sus criterios en los bloques 02 a 05.
 
 
-[Descargar plantilla editable de pase a operación](11-PLANTILLA-PASE-A-OPERACION.md).
+[Descargar plantilla editable de pase a operación](11B-PLANTILLA-PASE-A-OPERACION.md).
 
 ## Bloque 02 · Composición y vigencias
 
