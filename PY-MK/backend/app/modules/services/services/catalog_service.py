@@ -88,7 +88,13 @@ def list_services(db: Session, current_user: CurrentUser | None) -> list[Service
     if current_user is not None and "services" in apagados(db, current_user):
         return [ServiceRead(id=s.id, title=s.title, slug="", is_public=s.is_public, active=s.active) for s in rows]
     visible = [ServiceRead.model_validate(item) for item in rows]
-    if current_user is None or current_user.role not in staff:
+    if internal:
+        for item, row in zip(visible, rows):
+            data = row.offer_details or {}
+            item.readiness = data.get("readiness")
+            item.training_goal = data.get("training_goal")
+            item.tools = data.get("tools") or None
+    else:
         for item in visible:
             item.line_id = None
     return visible
@@ -96,9 +102,19 @@ def list_services(db: Session, current_user: CurrentUser | None) -> list[Service
 
 def create_service(db: Session, current_user: CurrentUser, payload: ServiceCreate) -> ServiceRead:
     # La organizacion sale de la sesion; lo que envie el cuerpo se ignora.
-    service = Service(**payload.model_dump(exclude={"offer_type"}), organization_id=current_user.organization_id)
+    service = Service(**payload.model_dump(exclude={"offer_type", "tools", "training_goal", "readiness"}), organization_id=current_user.organization_id)
     if payload.offer_type:
         service.offer_details = {"kind": payload.offer_type}
+    if payload.readiness or payload.tools or payload.training_goal:
+        readiness = payload.readiness or ("available" if service.active else "paused")
+        if readiness == "training" and not (payload.training_goal or "").strip():
+            raise HTTPException(422, "Define una meta antes de guardar la formación")
+        service.offer_details = dict(kind=offers.kind_of(service), readiness=readiness,
+                                     tools=payload.tools, training_goal=payload.training_goal)
+        if readiness != "available":
+            service.active = service.is_public = False
+        elif not service.active:
+            raise HTTPException(422, "Una oferta disponible debe estar activa")
     if offers.kind_of(service) == "package":
         # Primero compone el paquete en el editor y luego envíalo a revisión.
         service.is_public = False
@@ -125,7 +141,10 @@ def create_service(db: Session, current_user: CurrentUser, payload: ServiceCreat
         current_user.id,
     )
     db.refresh(service)
-    return ServiceRead.model_validate(service)
+    item = ServiceRead.model_validate(service)
+    item.readiness = (service.offer_details or {}).get("readiness") or ("available" if service.active else "paused")
+    item.training_goal, item.tools = payload.training_goal, payload.tools
+    return item
 
 
 def assign_service_area(

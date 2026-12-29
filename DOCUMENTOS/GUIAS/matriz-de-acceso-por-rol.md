@@ -2,7 +2,7 @@
 
 <!-- Generado por PY-MK/backend/scripts/matriz_de_acceso.py. No editar a mano. -->
 
-**509 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
+**516 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
 
 ## Cómo leerla
 
@@ -239,6 +239,11 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | GET | `/api/v1/payment-milestones/clients/{client_id}` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | GET | `/api/v1/payment-milestones/projects/{project_id}` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | POST | `/api/v1/payment-milestones/projects/{project_id}` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
+| GET | `/api/v1/payment-milestones/projects/{project_id}/estimate` | ✅ | ✅ | — | — | — |
+| POST | `/api/v1/payment-milestones/projects/{project_id}/estimate` | ✅ | ✅ | — | — | — |
+| PUT | `/api/v1/payment-milestones/projects/{project_id}/estimate/hours` | — | — | ✅ | — | — |
+| POST | `/api/v1/payment-milestones/projects/{project_id}/estimate/milestones` | ✅ | ✅ | — | — | — |
+| POST | `/api/v1/payment-milestones/projects/{project_id}/estimate/review` | ✅ | ✅ | — | — | — |
 | DELETE | `/api/v1/payment-milestones/{milestone_id}` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | PUT | `/api/v1/payment-milestones/{milestone_id}` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | GET | `/api/v1/project-docs` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
@@ -499,6 +504,8 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | GET | `/api/v1/client-systems/{system_id:int}` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | PUT | `/api/v1/client-systems/{system_id:int}` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | POST | `/api/v1/client-systems/{system_id:int}/environments` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
+| GET | `/api/v1/client-systems/{system_id:int}/maintenance` | ✅ | ✅ | — | — | — |
+| PUT | `/api/v1/client-systems/{system_id:int}/maintenance` | ✅ | ✅ | — | — | — |
 
 ### tasks
 

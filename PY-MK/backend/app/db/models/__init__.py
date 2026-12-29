@@ -45,7 +45,9 @@ from app.db.models.project_recommendation import ProjectRecommendation
 from app.db.models.project_requirement import ProjectRequirement
 from app.db.models.project_task import ProjectTask
 from app.db.models.project_tracking import ProjectDevice, ProjectUpdate
+from app.db.models.estimate import Estimate, EstimateItem, HourSuggestion, MilestoneBatch, RateCard
 from app.db.models.payment_milestone import PaymentMilestone
+from app.db.models.maintenance import MaintenanceAgreement
 from app.db.models.client_system import ClientSystem, ClientSystemEnvironment
 from app.db.models.client_system_deployment import ClientSystemDeployment
 from app.db.models.acceptance_case import AcceptanceCase, AcceptanceCaseRequirement
@@ -180,7 +182,9 @@ __all__ = [
     "NavVisibility",
     "ProjectDevice",
     "ProjectUpdate",
+    "Estimate", "EstimateItem", "HourSuggestion", "MilestoneBatch", "RateCard",
     "PaymentMilestone",
+    "MaintenanceAgreement",
     "ClientSystem",
     "ClientSystemEnvironment",
     "ClientSystemDeployment",

@@ -1,11 +1,15 @@
 """Composición de ofertas y referencias GitHub para el editor interno."""
 
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 OfferType = Literal["service", "solution", "product", "package"]
+
+
+Readiness = Literal["available", "training", "pilot", "paused"]
+Tool = Annotated[str, Field(min_length=1, max_length=80, pattern=r".*\S.*")]
 
 
 class OfferComponent(BaseModel):
@@ -50,3 +54,11 @@ class OfferDetails(BaseModel):
         if len(urls) != len(set(urls)):
             raise ValueError("Un repositorio solo puede aparecer una vez")
         return self
+
+
+class OfferRecord(OfferDetails):
+    """Representación persistida. El contrato OfferDetails sigue cerrado y sin cambios."""
+
+    readiness: Readiness | None = None
+    training_goal: str | None = Field(default=None, max_length=500)
+    tools: list[Tool] = Field(default_factory=list, max_length=20)

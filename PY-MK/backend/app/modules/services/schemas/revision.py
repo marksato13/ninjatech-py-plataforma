@@ -4,7 +4,7 @@ from typing import Literal
 from pydantic import ConfigDict, Field, field_validator
 
 from app.common.schemas.base import ORMModel
-from app.modules.services.schemas.offer import OfferDetails
+from app.modules.services.schemas.offer import OfferDetails, Readiness, Tool
 
 RevisionStatus = Literal["draft", "submitted", "published", "superseded"]
 
@@ -13,6 +13,9 @@ class ServiceContent(ORMModel):
     """Lo que se edita de un servicio. El slug y el área no cambian: hay enlaces y solicitudes que dependen de ellos."""
 
     offer_details: OfferDetails | None = None
+    readiness: Readiness | None = None
+    training_goal: str | None = Field(default=None, max_length=500)
+    tools: list[Tool] = Field(default_factory=list, max_length=20)
     title: str = Field(min_length=2, max_length=120)
     category: str | None = Field(default=None, max_length=80)
     summary: str | None = Field(default=None, max_length=255)

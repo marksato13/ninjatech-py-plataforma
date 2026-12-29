@@ -12,7 +12,15 @@ from app.db.models.organization import Organization
 from app.db.models.service import Service, offer_kind
 from app.db.models.service_revision import ServiceRevision
 from app.modules.auth.schemas import CurrentUser
-from app.modules.services.schemas.offer import OfferDetails
+from app.modules.services.schemas.offer import OfferRecord
+
+def check_readiness(data: dict | None, active: bool, public: bool) -> None:
+    state = (data or {}).get("readiness")
+    if state == "training" and not (data.get("training_goal") or "").strip():
+        raise HTTPException(422, "Indica una meta para el servicio en formación")
+    if state and ((state == "available") != active or (state != "available" and public)):
+        raise HTTPException(422, "Solo se puede activar o publicar un servicio disponible")
+
 
 def kind_of(row: Service | ServiceRevision) -> str:
     return offer_kind(row.offer_details, row.category)
@@ -30,11 +38,11 @@ def lock_catalog(db: Session, org_id: int) -> None:
     db.execute(select(Organization.id).where(Organization.id == org_id).with_for_update())
 
 
-def visible_details(row: Service | ServiceRevision, user: CurrentUser) -> OfferDetails:
+def visible_details(row: Service | ServiceRevision, user: CurrentUser) -> OfferRecord:
     data = row.offer_details or {"kind": kind_of(row)}
     if user.role != RoleCode.SUPER_ADMIN.value:
         data = {key: value for key, value in data.items() if key != "private_repositories"}
-    return OfferDetails.model_validate(data)
+    return OfferRecord.model_validate(data)
 
 
 def dependents(db: Session, target: Service) -> bool:
@@ -54,7 +62,7 @@ def dependents(db: Session, target: Service) -> bool:
 
 
 def validate_components(
-    db: Session, user: CurrentUser, service: Service, details: OfferDetails, *, active: bool, publishing: bool = False
+    db: Session, user: CurrentUser, service: Service, details: OfferRecord, *, active: bool, publishing: bool = False
 ) -> dict:
     ids = {item.service_id for item in details.components}
     if service.id in ids:
@@ -81,7 +89,7 @@ def validate_components(
 
 def draft_details(
     db: Session, user: CurrentUser, service: Service, draft: ServiceRevision | None,
-    details: OfferDetails, *, active: bool,
+    details: OfferRecord, *, active: bool,
 ) -> dict:
     previous = (draft.offer_details if draft else service.offer_details) or {}
     requested = details.private_repositories

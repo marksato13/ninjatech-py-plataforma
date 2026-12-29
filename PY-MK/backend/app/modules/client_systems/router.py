@@ -39,11 +39,14 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from app.common.deps.auth import CurrentUser, get_current_user
+from app.common.deps.auth import CurrentUser, get_current_user, require_roles
+from app.db.models.enums import RoleCode
+from app.modules.client_systems.maintenance import AgreementWrite, maintenance
 from app.common.deps.database import get_db
 from app.modules.client_systems import service
 from app.modules.client_systems.schemas import EntornoIn, EntornoUpdate, SistemaIn, SistemaUpdate
 
+_ADMIN_SLA = require_roles(RoleCode.ADMIN.value, RoleCode.SUPER_ADMIN.value)
 router = APIRouter(prefix="/client-systems", tags=["client-systems"])
 
 
@@ -94,3 +97,16 @@ def editar_entorno(env_id: int, payload: EntornoUpdate, user: CurrentUser = Depe
 def quitar_entorno(env_id: int, user: CurrentUser = Depends(get_current_user),
                    db: Session = Depends(get_db)) -> dict:
     return service.quitar_entorno(db, user, env_id)
+
+
+@router.get("/{system_id:int}/maintenance", response_model=None)
+def ver_acuerdo(system_id: int, month: str = Query(pattern=r"^20[0-9]{2}-(0[1-9]|1[0-2])$"),
+                user: CurrentUser = Depends(_ADMIN_SLA), db: Session = Depends(get_db)) -> dict:
+    return maintenance(db, user, system_id, month)
+
+
+@router.put("/{system_id:int}/maintenance", response_model=None)
+def guardar_acuerdo(system_id: int, payload: AgreementWrite,
+                    month: str = Query(pattern=r"^20[0-9]{2}-(0[1-9]|1[0-2])$"),
+                    user: CurrentUser = Depends(_ADMIN_SLA), db: Session = Depends(get_db)) -> dict:
+    return maintenance(db, user, system_id, month, payload)

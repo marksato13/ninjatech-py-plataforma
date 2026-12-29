@@ -80,14 +80,17 @@ function editor(data, { canPublish = false, answer = true, fail } = {}) {
     return make(type, props, key);
   };
   fixtures["react/jsx-runtime"] = { ...runtime, jsx: wrap(runtime.jsx), jsxs: wrap(runtime.jsxs) };
-  const fields = {};
-  const fieldPath = "components/servicios/offer-fields.tsx";
-  const compiled = ts.transpileModule(readFileSync(new URL("../src/" + fieldPath, import.meta.url), "utf8"), {
-    fileName: fieldPath,
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
-  });
-  compileFunction(compiled.outputText, ["require", "exports"])((name) => fixtures[name] ?? require(name), fields);
-  fixtures["@/components/servicios/offer-fields"] = fields;
+  fixtures["./package-diagram.module.css"] = {};
+  for (const file of ["package-diagram", "offer-fields"]) {
+    const exports = {};
+    const fieldPath = "components/servicios/" + file + ".tsx";
+    const compiled = ts.transpileModule(readFileSync(new URL("../src/" + fieldPath, import.meta.url), "utf8"), {
+      fileName: fieldPath,
+      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
+    });
+    compileFunction(compiled.outputText, ["require", "exports"])((name) => fixtures[name] ?? require(name), exports);
+    fixtures["@/components/servicios/" + file] = fixtures["./" + file] = exports;
+  }
   const file = "components/dashboard/service-editor.tsx";
   const { outputText } = ts.transpileModule(readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8"), {
     fileName: file,
@@ -155,6 +158,13 @@ test("Solo quien aprueba ve Publicar y Devolver, y solo sobre lo enviado", async
   await canceled.press("Publicar");
   await canceled.press("Devolver");
   assert.deepEqual(canceled.calls, []);
+});
+
+test("Una meta de formación se aprueba como ficha interna sin sugerir que se publica", () => {
+  const draft = draftOf("submitted", { active: false, is_public: false, offer_details: { kind: "service", components: [], valid_from: null, valid_until: null }, readiness: "training", training_goal: "Validar en el laboratorio" });
+  const view = editor({ live, draft, history: [] }, { canPublish: true });
+  assert.ok(view.controls.has("Aprobar uso interno"));
+  assert.ok(!view.controls.has("Publicar"));
 });
 
 test("Cambiar algo ya enviado retira Publicar: se aprobaría otra cosa", () => {

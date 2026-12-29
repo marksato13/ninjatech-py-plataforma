@@ -29,6 +29,7 @@ import { confirmAction, notifyError, notifySuccess } from "@/lib/alerts";
 import { QK } from "@/lib/query-keys";
 import { Modal } from "@/components/ui/modal";
 import { DesplieguesBoard } from "./despliegues-board";
+import { Mantenimiento } from "./mantenimiento";
 import { ENTORNO, ESTADO_SISTEMA, FLUJO_RAMAS, METODOLOGIA, PLAN_SOPORTE, fechaCorta, mensajeError, textoVence } from "./etiquetas";
 import { FormSistema } from "./form-sistema";
 import s from "./ninja-dev.module.css";
@@ -276,6 +277,8 @@ export function FichaSistema({ id }: { id: number }) {
           </div>
         )}
       </article>
+
+      {puede && <Mantenimiento key={id} systemId={id} />}
 
       <DesplieguesBoard systemId={id} />
 

@@ -35,7 +35,9 @@ test("el Centro exige lectura de Mis tareas y reserva GitHub del equipo para ges
     }) },
     "@/lib/query-keys": { QK },
     "@/lib/api/requisitos": { getRequisitos: unexpectedQuery },
-    "@/components/tracking/hitos-de-pago": { HitosDePago: () => null },
+    "@/lib/auth": { getStoredUser: () => ({ role: manager ? "admin" : "collaborator" }) },
+    "@/components/tracking/project-estimate": { ProjectEstimate: () => null },
+    "@/components/tracking/hitos-de-pago": { HitosDePago: () => "Pagos del proyecto" },
     "@/components/tracking/seguimiento-vista": {
       SeguimientoVista: ({ teamSummary }) => teamSummary({ canManageTeam: manager, hasRepository: true }),
     },
@@ -49,6 +51,7 @@ test("el Centro exige lectura de Mis tareas y reserva GitHub del equipo para ges
       const html = render(client, Center);
       const canRead = access === "read" || access === "write";
       assert.match(html, /Estado de requisitos/);
+      assert.equal(html.includes("Pagos del proyecto"), manager);
       assert.equal(html.includes("GitHub personal"), canRead);
       assert.equal(html.includes("GitHub del equipo"), canRead && manager);
     }
