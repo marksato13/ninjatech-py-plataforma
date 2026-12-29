@@ -44,8 +44,8 @@ export function CatalogoServicios({ catalog, mode, filtros, onFiltros, counts, a
   const toApprove = services.filter((s) => pendingStatus.get(s.id) === "submitted").length;
   const search = query.trim().toLocaleLowerCase("es");
   const listed = services.filter((s) => visibleEnModo(lineaDeArea(s.area_id, areaMap), mode)
-    && (publication === "all" || (publication === "pending" ? pendingStatus.has(s.id) : publication === "active" ? s.active : !s.active))
-    && (!search || [s.title, s.category, s.summary].some((v) => v?.toLocaleLowerCase("es").includes(search))));
+    && (publication === "all" || (publication === "pending" ? pendingStatus.has(s.id) : publication === "active" ? s.active : publication === "inactive" ? !s.active : (s.readiness ?? (s.active ? "available" : "paused")) === publication))
+    && (!search || [s.title, s.category, s.summary, s.training_goal, ...(s.tools ?? [])].some((v) => v?.toLocaleLowerCase("es").includes(search))));
   const falla = perdida(catalog) || (scoped && perdida(areas));
   const cargando = !catalog.data || (scoped && !areas.data);
   const recargar = () => { void catalog.refetch(); void areas.refetch(); };
@@ -72,6 +72,8 @@ export function CatalogoServicios({ catalog, mode, filtros, onFiltros, counts, a
         <label className="form-field">Disponibilidad
           <select value={publication} onChange={(e) => setPublication(e.target.value)}>
             <option value="active">Activos</option><option value="inactive">Inactivos</option>
+            <option value="training">En formación</option><option value="pilot">En piloto</option>
+            <option value="paused">En pausa</option>
             {canManage && <option value="pending">Con cambios sin publicar</option>}<option value="all">Todos</option>
           </select>
         </label>
@@ -96,12 +98,13 @@ export function CatalogoServicios({ catalog, mode, filtros, onFiltros, counts, a
               provider={<>
                 <ChipLinea linea={lineaDeArea(service.area_id, areaMap)} />
                 {service.area_id && areaMap.has(service.area_id) && <span className="badge">{areaMap.get(service.area_id)?.name}</span>}
-                {!service.active ? <span className="badge">Inactivo</span> : !service.is_public && <span className="badge">Solo interno</span>}
+                {!service.active ? <span className="badge">{service.readiness === "training" ? "En formación" : service.readiness === "pilot" ? "En piloto" : service.readiness === "paused" ? "En pausa" : "Inactivo"}</span> : !service.is_public && <span className="badge">Solo interno</span>}
                 {pendingStatus.has(service.id) && (pendingStatus.get(service.id) === "submitted"
                   ? <span className="badge badge-pending">Por aprobar</span> : <span className="badge badge-draft">Borrador</span>)}
               </>}
               onDelete={isSuperAdmin ? () => void eliminar(service) : undefined}>
               {asignar(service.id)}
+              {service.training_goal && service.readiness === "training" && <p className="muted-small"><strong>Meta</strong> · {service.training_goal}</p>}
               {canSeeCapabilities && <Button variant="secondary" aria-label={`Capacidades de ${service.title}`} onClick={() => setCapabilityService(service)}>
                 <UserRoundCheck size={18} aria-hidden="true" /> Capacidades
               </Button>}

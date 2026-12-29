@@ -87,6 +87,7 @@ POR_PADRE: dict[str, tuple[str, str]] = {
     "application_reviews": ("application_id", "job_applications"),
     "client_contacts": ("client_id", "clients"),
     "client_sites": ("client_id", "clients"),
+    "maintenance_agreements": ("system_id", "client_systems"),
     "client_system_deployments": ("system_id", "client_systems"),
     "client_system_environments": ("system_id", "client_systems"),
     # De seguridad: ver `_SEC`.

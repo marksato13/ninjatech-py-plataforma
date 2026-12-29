@@ -1,7 +1,9 @@
 import { request } from "./client";
 
 export type OfferType = "service" | "solution" | "product" | "package";
-export type OfferDetails = {
+type Readiness = "available" | "training" | "pilot" | "paused";
+type Preparation = { readiness?: Readiness | null; training_goal?: string | null; tools?: string[] | null };
+export type OfferDetails = Preparation & {
   kind: OfferType;
   valid_from: string | null;
   valid_until: string | null;
@@ -10,14 +12,14 @@ export type OfferDetails = {
 };
 
 /** El área puede completarse después del alta, antes de convertir una solicitud. */
-export type ServiceItem = { id: number; title: string; slug: string; area_id?: number | null; line_id?: number | null; offer_type?: OfferType | null; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public?: boolean; active: boolean };
+export type ServiceItem = Preparation & { id: number; title: string; slug: string; area_id?: number | null; line_id?: number | null; offer_type?: OfferType | null; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public?: boolean; active: boolean };
 export type ServiceRequestItem = { id: number; service_id: number; requester_name: string; requester_email: string; status: string; request_type?: string | null; message?: string | null; created_at?: string | null; client_id?: number | null; project_id?: number | null; line_id?: number | null };
 
 export async function getServices(): Promise<ServiceItem[]> {
   return request<ServiceItem[]>("/services/");
 }
 
-export async function createService(payload: { title: string; slug: string; offer_type?: OfferType; area_id?: number | null; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public?: boolean; active?: boolean }): Promise<ServiceItem> {
+export async function createService(payload: Preparation & { title: string; slug: string; offer_type?: OfferType; area_id?: number | null; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public?: boolean; active?: boolean }): Promise<ServiceItem> {
   return request<ServiceItem>("/services/", { method: "POST", body: JSON.stringify(payload) });
 }
 
@@ -50,7 +52,7 @@ export async function convertServiceRequest(requestId: number, payload: { projec
 }
 
 // Borrador, aprobación e historial (20-P-12). La web solo cambia con `publishServiceDraft`.
-export type ServiceContent = { offer_details?: OfferDetails | null; title: string; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public: boolean; active: boolean };
+export type ServiceContent = Preparation & { offer_details?: OfferDetails | null; title: string; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public: boolean; active: boolean };
 export type ServiceRevision = ServiceContent & {
   id: number; service_id: number; revision: number; status: "draft" | "submitted" | "published" | "superseded"; edit_version: number;
   review_note?: string | null; edited_by_name?: string | null; approved_by_name?: string | null; approved_at?: string | null; updated_at: string;
@@ -68,7 +70,13 @@ export async function getServiceRevisions(serviceId: number): Promise<ServiceRev
 
 /** `editVersion`: la del borrador que se tenía delante; 0 si no había. */
 export async function saveServiceDraft(serviceId: number, editVersion: number, content: ServiceContent): Promise<ServiceRevisions> {
-  return request<ServiceRevisions>(`/services/${serviceId}/draft`, { method: "PUT", body: JSON.stringify({ ...content, edit_version: editVersion }) });
+  // La composición tiene un contrato cerrado, los campos de preparación viajan a su lado.
+  const body = { ...content, edit_version: editVersion };
+  if (content.offer_details) {
+    const { readiness, training_goal, tools, ...composition } = content.offer_details;
+    Object.assign(body, { readiness, training_goal, tools, offer_details: composition });
+  }
+  return request<ServiceRevisions>(`/services/${serviceId}/draft`, { method: "PUT", body: JSON.stringify(body) });
 }
 
 export async function submitServiceDraft(serviceId: number, editVersion: number): Promise<ServiceRevisions> {

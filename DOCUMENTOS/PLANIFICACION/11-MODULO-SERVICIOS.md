@@ -105,3 +105,11 @@ Separar catálogo y solicitudes. Asignar un área activa una sola vez, convertir
 ## Evolución del catálogo y entrega
 
 Ver [Catálogo de ofertas y ciclo de entrega](11A-CATALOGO-OFERTAS-Y-ENTREGA.md) para la clasificación, el recorrido comercial, la matriz de accesos y el plan por bloques.
+
+## Preparación de la oferta y diagramas · 11-P-12
+
+El catálogo interno diferencia formación, piloto, disponibilidad y pausa. Una
+meta de aprendizaje exige un resultado verificable antes de ofertar la capacidad.
+Las propuestas se preparan individualmente con revisión del alcance y publicación.
+Cada paquete debe mostrar una composición legible en móvil, con herramientas,
+servicios, cantidades y vigencias. Distinguir siempre ejemplos y vínculos reales.
