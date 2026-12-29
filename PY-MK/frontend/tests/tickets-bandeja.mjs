@@ -198,3 +198,18 @@ test("el detalle muestra la apertura y los eventos en hora de Lima", async () =>
   assert.match(html, /25 dic\.? 2026/);
   assert.doesNotMatch(html, /2026-12-26T02:00:00/);
 });
+
+test("D-29: el equipo responde al cliente y, si falla, lo escrito se conserva", async () => {
+  const p = await preparar({ buscar: "ticket=7" });
+  p.render();
+  p.type("Responder al cliente", "  Mañana pasamos a revisarla  ");
+  p.failures.set("createSupportTicketEvent", corte());
+  let html = await p.press("Enviar al cliente");
+  assert.match(html, /Mañana pasamos a revisarla {2}<\/textarea>/);
+  assert.equal(p.avisos.at(-1)[1], "No se envió la respuesta");
+  p.failures.delete("createSupportTicketEvent");
+  html = await p.press("Enviar al cliente");
+  assert.deepEqual(p.llamadas.filter(([n]) => n === "createSupportTicketEvent").at(-1),
+    ["createSupportTicketEvent", [7, { event_type: "team_reply", notes: "Mañana pasamos a revisarla" }]]);
+  assert.doesNotMatch(html, /revisarla {2}<\/textarea>/);
+});

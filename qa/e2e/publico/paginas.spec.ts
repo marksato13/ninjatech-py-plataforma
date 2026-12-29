@@ -62,6 +62,15 @@ test("/servicios: tres áreas con escena, destacados del panel y formulario por 
   await expect(page.locator("option", { hasText: "AWS" })).toHaveCount(0);
 });
 
+async function projectSection(page: Page, id: string) {
+  // El navegador resuelve el fragmento en toda la página, incluida la cabecera.
+  const target = page.locator(`[id="${id}"]`);
+  await expect(target).toHaveCount(1);
+  const section = target.and(page.locator("main section"));
+  await expect(section).toHaveCount(1);
+  return section;
+}
+
 test("/servicios: cada enlace de trabajos apunta a una sección publicada", async ({ page }) => {
   await page.goto("/servicios");
   const targets = await page.locator('main a[href^="/proyectos#"]').evaluateAll(
@@ -70,11 +79,11 @@ test("/servicios: cada enlace de trabajos apunta a una sección publicada", asyn
   expect(targets).toEqual(expect.arrayContaining(["#infraestructura", "#desarrollo", "#en-preparacion"]));
   await page.goto("/proyectos");
   for (const target of targets) {
-    await expect(page.locator(`section${target}`)).toHaveCount(1);
+    await projectSection(page, target.slice(1));
   }
 });
 
-test.describe("Servicios a Proyectos con entrada táctil", () => {
+test.describe("Servicios a Proyectos con entrada táctil", { tag: "@tactil-publico" }, () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
   for (const area of ["infraestructura", "desarrollo", "en-preparacion"]) {
@@ -83,23 +92,51 @@ test.describe("Servicios a Proyectos con entrada táctil", () => {
       const desborde = () => page.evaluate(() =>
         document.documentElement.scrollWidth - document.documentElement.clientWidth
       );
-      await page.goto("/servicios");
+      let jsErrors = 0;
+      page.on("pageerror", () => jsErrors++);
+      // HomeHeader inserta la imagen después de leer las preferencias en el cliente.
+      const logo = page.locator("header.cabecera a.logo img");
+      const response = await page.goto("/servicios");
+      expect(response?.status()).toBe(200);
+      await expect(page).toHaveURL("/servicios");
+      await expect(logo).toHaveCount(1);
+      expect(await page.evaluate(() => [innerWidth, innerHeight])).toEqual([390, 844]);
+      expect(await page.evaluate(() => navigator.maxTouchPoints)).toBeGreaterThan(0);
       expect(await desborde()).toBe(0);
-      await page.locator(`main a[href="${destino}"]`).tap();
-      await expect(page).toHaveURL(destino);
 
-      const seccion = page.locator(`main section#${area}`);
-      await expect(seccion).toHaveCount(1);
+      // El documento puede cambiar durante el toque. Escuchar antes de navegar.
+      const link = page.locator(`main a[href="${destino}"]`);
+      await link.evaluate(a => a.addEventListener("pointerdown", event => {
+        if (event instanceof PointerEvent && event.isTrusted && event.pointerType === "touch") {
+          console.debug("qa454:touch");
+        }
+      }, { once: true }));
+      await Promise.all([
+        page.waitForEvent("console", { predicate: msg => msg.text() === "qa454:touch", timeout: 10_000 }),
+        link.tap(),
+      ]);
+      await expect(page).toHaveURL(destino);
+      await expect(logo).toHaveCount(1);
+
+      const seccion = await projectSection(page, area);
       const titulo = seccion.getByRole("heading", { level: 2 });
       await expect(titulo).toBeVisible();
-      await expect.poll(() => titulo.evaluate(el => {
-        const cabecera = document.querySelector("header.cabecera");
+      await expect.poll(() => titulo.evaluate(async el => {
+        await document.fonts.ready;
+        const header = document.querySelector("header.cabecera");
         const rect = el.getBoundingClientRect();
-        return cabecera !== null &&
-          rect.top >= cabecera.getBoundingClientRect().bottom &&
-          rect.bottom <= window.innerHeight;
+        if (!header || rect.top < Math.max(0, header.getBoundingClientRect().bottom) ||
+            rect.bottom > innerHeight) return false;
+        // Al desplazarse, el título puede pasar un instante por el área visible.
+        for (let i = 0; i < 8; i++) {
+          await new Promise(requestAnimationFrame);
+          if (Math.abs(el.getBoundingClientRect().top - rect.top) >= 0.5) return false;
+        }
+        const x = rect.left + rect.width / 2;
+        return el.contains(document.elementFromPoint(x, rect.top + rect.height / 2));
       })).toBe(true);
       expect(await desborde()).toBe(0);
+      expect(jsErrors).toBe(0);
     });
   }
 });

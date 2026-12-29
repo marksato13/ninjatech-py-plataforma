@@ -4,11 +4,11 @@
 
 <!-- avance:inicio -->
 
-**Falta el 15,2 %** · 43 de 282 compromisos abiertos. Hay 239 cerrados (84,8 %).
+**Falta el 15,2 %** · 43 de 283 compromisos abiertos. Hay 240 cerrados (84,8 %).
 
 | Bloque | Total | Cerrados | Abiertos | Falta |
 | --- | ---: | ---: | ---: | ---: |
-| 01–22 · Operación y portal | 192 | 187 | 5 | 2,6 % |
+| 01–22 · Operación y portal | 193 | 188 | 5 | 2,6 % |
 | 23–32 · Módulos por fases | 46 | 19 | 27 | 58,7 % |
 | 33 · Entrega y automatización | 11 | 5 | 6 | 54,5 % |
 | 34–37 · Líneas de negocio, órdenes y permisos | 33 | 28 | 5 | 15,2 % |
@@ -33,7 +33,7 @@ El nombre abre el checklist y la última columna abre los requisitos. La columna
 | [12 · Proyectos](12-MODULO-PROYECTOS.md) | 23/23 | 0,0 % | — | [Plan 12](../PLANIFICACION/12-MODULO-PROYECTOS.md) |
 | [13 · Usuarios](13-MODULO-USUARIOS.md) | 9/9 | 0,0 % | — | [Plan 13](../PLANIFICACION/13-MODULO-USUARIOS.md) |
 | [14 · Portal Cliente](14-PORTAL-CLIENTE.md) | 6/6 | 0,0 % | — | [Plan 14](../PLANIFICACION/14-PORTAL-CLIENTE.md) |
-| [15 · Postulaciones (Reclutamiento)](15-MODULO-POSTULACIONES.md) | 7/7 | 0,0 % | — | [Plan 15](../PLANIFICACION/15-MODULO-POSTULACIONES.md) |
+| [15 · Postulaciones (Reclutamiento)](15-MODULO-POSTULACIONES.md) | 8/8 | 0,0 % | — | [Plan 15](../PLANIFICACION/15-MODULO-POSTULACIONES.md) |
 | [16 · Auditoría (Audit Log)](16-MODULO-AUDITORIA.md) | 4/6 | 33,3 % | 05, 06 | [Plan 16](../PLANIFICACION/16-MODULO-AUDITORIA.md) |
 | [17 · Aprobaciones](17-MODULO-APROBACIONES.md) | 6/6 | 0,0 % | — | [Plan 17](../PLANIFICACION/17-MODULO-APROBACIONES.md) |
 | [18 · Alertas y Notificaciones](18-MODULO-ALERTAS.md) | 6/7 | 14,3 % | 06 | [Plan 18](../PLANIFICACION/18-MODULO-ALERTAS.md) |

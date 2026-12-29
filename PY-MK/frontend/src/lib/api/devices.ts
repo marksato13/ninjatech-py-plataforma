@@ -46,6 +46,14 @@ export async function exportDevicesXlsx(filters?: ExportFilters): Promise<void> 
   return downloadFile(`/devices/export-xlsx${buildQuery({ ...filters })}`, "inventario.xlsx");
 }
 
+/**
+ * D-30: el cliente descarga su propio inventario. No se manda el cliente: el servidor lo saca
+ * de la sesión. `tipo` es el grupo que muestra el portal («Firewall», «Equipo de usuario»…).
+ */
+export async function exportMyDevicesXlsx(filters?: { site_id?: number; device_status?: string; tipo?: string }): Promise<void> {
+  return downloadFile(`/devices/mine/export-xlsx${buildQuery({ ...filters })}`, "mi_inventario.xlsx");
+}
+
 export type DeviceConfigItem = {
   id: number;
   device_id: number;

@@ -84,3 +84,47 @@ test("A 390 px cada dato de la tabla lleva su nombre y no hay estilos en línea"
     assert.doesNotMatch(readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8"), /style=\{\{/, file);
   }
 });
+
+// D-30: descargar en Excel lo que se ve, con los filtros elegidos.
+const conAvisos = async (fallan = {}, api = {}) => {
+  const avisos = [];
+  const p = await montar("app/(portal)/portal/inventory/page.tsx", {
+    api: { getAllClientSites: sedes, getDevices: equipos, exportMyDevicesXlsx: undefined, ...api }, reales, fallan,
+    fixtures: { "@/lib/alerts": { notifyError: (t, d) => avisos.push([t, d]) } },
+  });
+  return { ...p, avisos };
+};
+
+test("Descargar Excel manda los filtros elegidos y nunca el cliente", async () => {
+  const p = await conAvisos();
+  p.render();
+  await p.press("Descargar Excel");
+  assert.deepEqual(p.llamadas.find(([n]) => n === "exportMyDevicesXlsx"), ["exportMyDevicesXlsx", [{}]]);
+  p.type("Filtrar por sede", "11");
+  await p.refresh();
+  p.type("Filtrar por estado", "active");
+  p.type("Filtrar por tipo", "Firewall");
+  await p.press("Descargar Excel");
+  const [, [filtros]] = p.llamadas.filter(([n]) => n === "exportMyDevicesXlsx").at(-1);
+  assert.deepEqual(filtros, { site_id: 11, device_status: "active", tipo: "Firewall" });
+  assert.equal(Object.keys(filtros).some((k) => k.includes("client")), false);
+});
+
+test("Si falla la descarga se avisa y los filtros siguen elegidos", async () => {
+  const p = await conAvisos({ exportMyDevicesXlsx: new TypeError("Sin conexión") });
+  p.render();
+  p.type("Filtrar por estado", "active");
+  const html = await p.press("Descargar Excel");
+  assert.equal(p.avisos[0][0], "No se pudo descargar el inventario");
+  assert.match(html, /<option value="active" selected="">/);
+  assert.match(html, /Descargar Excel/);
+});
+
+test("Sin equipos que mostrar, o mientras falla la carga, no se ofrece descargar", async () => {
+  assert.doesNotMatch((await conAvisos({}, { getDevices: [] })).render(), /Descargar Excel/);
+  assert.doesNotMatch((await conAvisos({ getDevices: new TypeError("Sin conexión") })).render(), /Descargar Excel/);
+  const p = await conAvisos();
+  p.render();
+  p.type("Filtrar por tipo", "Switch");
+  assert.doesNotMatch(p.render(), /Descargar Excel/);
+});
