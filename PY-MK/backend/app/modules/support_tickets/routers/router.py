@@ -16,6 +16,7 @@ from app.modules.support_tickets.schemas import (
     SupportTicketRead,
     SupportTicketUpdate,
     TicketClientDecision,
+    TicketClientMessage,
     TicketConvert,
     TicketEstimate,
     TicketEventCreate,
@@ -180,7 +181,7 @@ def get_ticket(
     ),
     db: Session = Depends(get_db),
 ) -> SupportTicketDetail:
-    return SupportTicketDetail.model_validate(TicketService(db, current_user).get_or_404(ticket_id))
+    return TicketService(db, current_user).detail(ticket_id)
 
 
 @router.patch("/{ticket_id}", response_model=SupportTicketRead)
@@ -215,6 +216,17 @@ def add_ticket_event(
     db: Session = Depends(get_db),
 ) -> TicketEventRead:
     return TicketEventRead.model_validate(TicketService(db, current_user).add_event(ticket_id, payload))
+
+
+@router.post("/{ticket_id}/messages", response_model=TicketEventRead, status_code=status.HTTP_201_CREATED)
+def add_client_message(
+    ticket_id: int,
+    payload: TicketClientMessage,
+    current_user: CurrentUser = Depends(require_roles(RoleCode.CLIENT.value)),
+    db: Session = Depends(get_db),
+) -> TicketEventRead:
+    """D-29: el cliente responde en su ticket. Otro cliente o un ticket ajeno reciben 404."""
+    return TicketEventRead.model_validate(TicketService(db, current_user).add_client_message(ticket_id, payload))
 
 
 # ---------------------------------------------------------------------------

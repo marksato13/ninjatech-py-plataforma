@@ -192,6 +192,7 @@ Expected substring: not "/solucion"
 
 - [x] Variante B integrada en `develop` mediante #372 (`424c748`). El CI de `c4244d1` aprobó los ocho controles. La versión llegó a `main` en el PR #409. La revisión documental no comprobó el despliegue.
 
+- [x] ~~Añadir cobertura del logo oscuro y el póster en móvil con red limitada~~. En `qa/e2e/publico/portada.spec.ts`, los dos casos de «portada móvil oscura con red limitada» emulan Chromium a 320 y 390 px, con movimiento reducido, 400 ms de latencia y 50 kB/s. Comprueban la decodificación del logo de 409 × 80, que se vea entero sin invadir los controles y que se pida una sola imagen de portada del tema correcto. Adjuntan una captura y medidas de la cabecera y la respuesta de red. Desde `qa`, con la instancia de pruebas activa, ejecutar `npx playwright test --project=publico -g "portada móvil oscura con red limitada"`.
 - [x] **QA independiente de Hibiki (Codex) sobre el candidato #372**, commit `dbc12c2`, que adelanta el póster sin romper la garantía de esta ficha. Compilación de ese commit servida en `http://127.0.0.1:8914/`, Chromium, **8 de 8 escenarios en verde**: anchos 390 y 1440 por cada uno de claro de sistema, claro guardado sobre sistema oscuro, oscuro, y oscuro guardado con movimiento reducido.
 
   En todos: **un solo `.webp`, el del tema correcto**, y ninguna imagen del otro tema **desde el primer fotograma con el póster decodificado**. Sin errores de hidratación ni de CSP, y sin vídeo con movimiento reducido.
@@ -215,6 +216,7 @@ Expected substring: not "/solucion"
 
 ## ~~11-P-09~~ · Páginas públicas interiores sobre la portada
 
+- [x] 27/12/2026. Kage corrigió la selección del proyecto `publico` de Playwright. Para reproducir, colocar el repositorio en una ruta terminada en `-publico` y ejecutar `npx playwright test --list` desde `qa`. Antes se repetían 20 casos de panel y portal por coincidir el sufijo de la ruta. Ahora se enumeran los mismos 71 casos que en una carpeta neutra. Con `--project=publico` se enumeran solo los 51 públicos. La prueba manual de #610 sigue enumerando los tres enlaces.
 - [x] 27/12/2026. Para comprobar los tres enlaces en el sitio publicado, ejecutar **CI** manualmente con la opción `verificar_enlaces_publicos`. Por defecto está desactivada. El trabajo «Enlaces públicos en producción» usa Chromium anónimo y `qa/playwright.tactil.config.ts`, con un trabajador y sin reintentos. Cada toque a 390 × 844 debe producir un evento táctil de confianza, ir a la sección única y dejar el título estable y descubierto bajo la cabecera, sin errores de JavaScript ni desborde lateral.
   - Desde `qa`, `npx playwright test --config=playwright.tactil.config.ts --list` enumeró únicamente infraestructura, desarrollo y en-preparacion. `npm run typecheck` (tsc) pasó. Para dar por verificado el sitio publicado, comprobar los tres resultados en el registro del trabajo manual. El CI ordinario conserva la URL local.
 

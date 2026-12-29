@@ -74,7 +74,7 @@ export default function MisOrdenesPage() {
           ) : (
             <div className={s.tarjetas}>
               {ordenes.map((o) => (
-                <div className={s.tarjeta} key={o.id}>
+                <div className={s.tarjeta} key={o.id} id={`orden-${o.id}`}>
                   <div className={s.cabeza}>
                     <span className={s.titulo}>{o.number}: {o.title}</span>
                     <Insignia estado={o.status} de={ORDEN} />

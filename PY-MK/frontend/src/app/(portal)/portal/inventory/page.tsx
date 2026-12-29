@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Archive, CheckCircle, Server } from "lucide-react";
+import { AlertTriangle, Archive, CheckCircle, Download, Server } from "lucide-react";
 
-import { DeviceItem, getAllClientSites, getDevices } from "@/lib/api";
+import { DeviceItem, exportMyDevicesXlsx, getAllClientSites, getDevices } from "@/lib/api";
+import { notifyError } from "@/lib/alerts";
 import { QK } from "@/lib/query-keys";
 import { esRechazoDeSesion, SessionExpiredError } from "@/lib/session-expired";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,6 +22,7 @@ export default function PortalInventoryPage() {
   const [filtros, setFiltros] = useState<Filtros>(SIN_FILTROS);
   const cambiar = (cambio: Partial<Filtros>) => setFiltros((actual) => ({ ...actual, ...cambio }));
   const limpiar = () => setFiltros(SIN_FILTROS);
+  const [descargando, setDescargando] = useState(false);
 
   // Las sedes solo sirven para filtrar: si fallan, el inventario se ve completo.
   const sedes = useQuery({ queryKey: QK.allClientSites(), queryFn: () => getAllClientSites() });
@@ -35,11 +37,35 @@ export default function PortalInventoryPage() {
   const sinDatos = isLoading || !!error;
   const valor = (n: number) => (sinDatos ? undefined : n);
 
+  // D-30: el Excel lleva lo mismo que la tabla, con los filtros que se ven elegidos.
+  async function descargar() {
+    if (descargando) return;
+    setDescargando(true);
+    try {
+      await exportMyDevicesXlsx({
+        ...(filtros.sede ? { site_id: Number(filtros.sede) } : {}),
+        ...(filtros.estado ? { device_status: filtros.estado } : {}),
+        ...(filtros.tipo ? { tipo: filtros.tipo } : {}),
+      });
+    } catch (err) {
+      notifyError("No se pudo descargar el inventario", err instanceof Error ? err.message : "");
+    } finally {
+      setDescargando(false);
+    }
+  }
+
   return (
     <section className="page-stack">
       <div className="section-heading">
         <div><h2>Inventario</h2></div>
-        {!sinDatos && <span className={styles.contador}>{kpis.total} dispositivo{kpis.total !== 1 ? "s" : ""}</span>}
+        <div className={styles.cabecera}>
+          {!sinDatos && <span className={styles.contador}>{kpis.total} dispositivo{kpis.total !== 1 ? "s" : ""}</span>}
+          {!sinDatos && devices.length > 0 && (
+            <button className="button button-secondary button-sm" type="button" disabled={descargando} onClick={descargar}>
+              <Download size={14} aria-hidden="true" /> {descargando ? "Descargando…" : "Descargar Excel"}
+            </button>
+          )}
+        </div>
       </div>
 
       {kpis.pending > 0 && (
