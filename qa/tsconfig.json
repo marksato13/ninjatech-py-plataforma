@@ -11,6 +11,6 @@
     "noEmit": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["e2e/**/*.ts", "playwright.config.ts"],
+  "include": ["e2e/**/*.ts", "playwright.config.ts", "playwright.tactil.config.ts"],
   "exclude": ["node_modules"]
 }

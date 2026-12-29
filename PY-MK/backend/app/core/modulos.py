@@ -41,7 +41,7 @@ MODULOS: tuple[Modulo, ...] = (
     _m("projects", "Proyectos", "projects cobros",
        "projects project-teams project-members project-requirements project-recommendations project-docs tracking alliances requirements "
        "acceptance-cases payment-milestones workflow-templates"),
-    _m("tasks", "Mis tareas", "mis-tareas", "project-tasks"),
+    _m("tasks", "Mis tareas", "mis-tareas", "project-tasks time-entries"),
     _m("work-orders", "Órdenes de trabajo", "work-orders mis-ordenes", "work-orders"),
     _m("tickets", "Tickets", "support-tickets", "support-tickets"),
     _m("work-windows", "Ventanas de trabajo", "work-windows", "work-windows"),
@@ -70,6 +70,8 @@ MODULOS: tuple[Modulo, ...] = (
 LIBRES = frozenset({
     "auth", "navigation", "module-access", "business-lines", "organizations", "areas", "project-types", "products",
     "dashboard-goals", "doc-types", "alerts", "audit-logs", "capsulas", "",
+    # D-41: el buscador no es un módulo; comprueba el de cada tipo antes de juntar resultados.
+    "search",
 })
 
 # Con el módulo apagado, su listado sigue sirviendo para elegir por el nombre.

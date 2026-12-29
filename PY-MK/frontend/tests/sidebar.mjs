@@ -81,6 +81,7 @@ function panel({
     "./alerts-widget": { NotificationCenter: () => null },
     "./user-menu": { UserMenu: ({ settings }) => settings ? h("span", null, "Ajustes visibles") : null },
     "./selector-modo": selector ?? { SelectorModo: () => null },
+    "./buscador": { Buscador: () => null },
   };
   fixtures["@/lib/query-keys"] = load("lib/query-keys.ts", fixtures);
   fixtures["@/lib/secciones"] = load("lib/secciones.ts", fixtures);

@@ -12,6 +12,7 @@ import { DatosDeOrden, Historial, Insignia } from "@/components/ordenes/piezas";
 import { WorkOrderProjects } from "@/components/ordenes/work-order-projects";
 import { fechaCorta, mensajeError } from "@/components/ninja-dev/etiquetas";
 import { Modal } from "@/components/ui/modal";
+import { AnotarHoras } from "@/components/horas/anotar-horas";
 import s from "@/components/ordenes/ordenes.module.css";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState, LoadingState } from "@/components/ui/query-state";
@@ -73,7 +74,7 @@ export default function MisOrdenesPage() {
           ) : (
             <div className={s.tarjetas}>
               {ordenes.map((o) => (
-                <div className={s.tarjeta} key={o.id}>
+                <div className={s.tarjeta} key={o.id} id={`orden-${o.id}`}>
                   <div className={s.cabeza}>
                     <span className={s.titulo}>{o.number}: {o.title}</span>
                     <Insignia estado={o.status} de={ORDEN} />
@@ -90,6 +91,8 @@ export default function MisOrdenesPage() {
                         <button className="button button-secondary button-sm" type="button" disabled={mover.isPending} onClick={() => conNota(o.id, "on_hold", "¿Por qué se pausa?", "Pausar orden")}>Pausar</button>
                       </>
                     ) : null}
+                    {o.status !== "cancelled" && o.status !== "pending_assignment"
+                      ? <AnotarHoras destino={{ work_order_id: o.id }} nombre={`la orden ${o.number}`} /> : null}
                     <button className="button button-ghost button-sm" type="button" onClick={() => setAbierta(o)}>Ver detalle</button>
                   </div>
                 </div>

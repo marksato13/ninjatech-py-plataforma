@@ -207,7 +207,12 @@ export const QK = {
   quotes:          ()                          => ["quotes"]                      as const,
   quote:           (id: number)                => ["quotes", id]                  as const,
   workOrders:      ()                          => ["work-orders"]                 as const,
+  /** D-43: horas propias (por tarea u orden) y totales del admin. */
+  timeEntries:     (f?: object)                => ["time-entries", "mine", getStoredUser()?.id ?? null, f] as const,
+  timeEntriesAll:  ()                          => ["time-entries"]                as const,
+  timeSummary:     (f?: object)                => ["time-entries", "summary", getStoredUser()?.id ?? null, f] as const,
   workOrder:       (id: number)                => ["work-orders", id]             as const,
+  workOrderRatings: ()                         => ["work-orders", "ratings"]      as const,
   workOrderProjects: (id: number)              => ["work-order-projects", id, getStoredUser()?.id ?? null] as const,
   projectWorkOrders: (id: number)              => ["work-orders", "project", id, getStoredUser()?.id ?? null] as const,
 

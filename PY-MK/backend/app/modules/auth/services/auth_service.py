@@ -1,13 +1,13 @@
 from google.auth.exceptions import GoogleAuthError, TransportError
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token as google_id_token
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.exceptions import AppError
-from app.core.security import create_access_token, verify_password
+from app.core.security import create_access_token, formato_antiguo, hash_password, verify_password
 from app.core.time_utils import utcnow
 from app.db.models.enums import RoleCode, UserStatus
 from app.db.models.user import User
@@ -31,6 +31,14 @@ class AuthService:
             user = iguales[0] if len(iguales) == 1 else None
         if not user or not verify_password(password, user.password_hash):
             raise AppError("Correo o contraseña incorrectos", 401)
+        if formato_antiguo(user.password_hash):
+            # Solo si sigue siendo la misma: un cambio de contraseña simultáneo no se pisa.
+            self.db.execute(
+                update(User)
+                .where(User.id == user.id, User.password_hash == user.password_hash)
+                .values(password_hash=hash_password(password))
+                .execution_options(synchronize_session=False)
+            )
         user.last_login_at = utcnow()
         self.db.add(user)
         self.db.commit()

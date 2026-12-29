@@ -122,6 +122,11 @@ export async function createSupportTicketEvent(ticketId: number, payload: { even
   return request<SupportTicketEventItem>(`/support-tickets/${ticketId}/events`, { method: "POST", body: JSON.stringify(payload) });
 }
 
+/** D-29: el cliente responde en la conversación de su ticket. El servidor solo lo admite de su propio cliente. */
+export async function sendTicketMessage(ticketId: number, text: string): Promise<SupportTicketEventItem> {
+  return request<SupportTicketEventItem>(`/support-tickets/${ticketId}/messages`, { method: "POST", body: JSON.stringify({ text }) });
+}
+
 export async function createTicketFromFinding(findingId: number, payload: { priority: string; assigned_to?: number | null; category?: string | null; description_override?: string | null }): Promise<SupportTicketItem> {
   return request<SupportTicketItem>(`/support-tickets/from-finding/${findingId}`, { method: "POST", body: JSON.stringify(payload) });
 }

@@ -9,6 +9,7 @@ from fastapi import HTTPException, UploadFile
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.common.enlaces import enlace_web
 from app.common.filtro_lineas import limite
 from app.common.storage import IMAGE_TYPES, storage
 from app.db.models.collaborator_profile import CollaboratorProfile
@@ -28,6 +29,14 @@ _NOMBRES = {
     "photo_url": "La dirección de la foto", "portfolio_url": "La dirección del portafolio",
     "phone": "El teléfono", "cv_url": "La dirección del CV",
 }
+
+_ENLACES = ("photo_url", "portfolio_url", "cv_url")
+
+
+def _comprobar_enlaces(valores: dict, profile: CollaboratorProfile | None = None) -> None:
+    for campo in _ENLACES:
+        if campo in valores:
+            valores[campo] = enlace_web(valores[campo], getattr(profile, campo, None))
 
 
 def _comprobar_largos(valores: dict) -> None:
@@ -98,8 +107,10 @@ def create_collaborator(
     existing = db.scalar(select(CollaboratorProfile).where(CollaboratorProfile.user_id == user.id))
     if existing is not None:
         return CollaboratorRead.model_validate(existing), False
-    _comprobar_largos(payload.model_dump())
-    profile = CollaboratorProfile(**payload.model_dump())
+    valores = payload.model_dump()
+    _comprobar_largos(valores)
+    _comprobar_enlaces(valores)
+    profile = CollaboratorProfile(**valores)
     db.add(profile)
     db.flush()
     AuditService(db).record(current_user.organization_id, "collaborator.created",
@@ -116,6 +127,7 @@ def update_collaborator(
     profile = _ficha(db, current_user, profile_id)
     valores = payload.model_dump(exclude_unset=True)
     _comprobar_largos(valores)
+    _comprobar_enlaces(valores, profile)
     cambios = sorted(campo for campo, valor in valores.items() if getattr(profile, campo) != valor)
     if cambios:
         for campo in cambios:

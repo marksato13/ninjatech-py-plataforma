@@ -1,4 +1,4 @@
-import { buildQuery, request } from "./client";
+import { buildQuery, downloadFile, request } from "./client";
 
 /**
  * Solicitudes, cotizaciones y órdenes de trabajo (planificación 36).
@@ -54,8 +54,16 @@ export type Orden = {
   completed_at: string | null; accepted_at: string | null; closed_at: string | null; completion_note: string | null;
   line_id?: number | null; assigned_to?: number | null; assignee_name?: string | null; contact_name?: string | null; contact_phone?: string | null;
 };
+/** D-44: la nota del cliente tras su conformidad. */
+export type Valoracion = { score: number; comment: string | null; created_at: string };
+/** Sin valoraciones, `average` llega null: no hay promedio que mostrar. */
+export type ResumenValoraciones = {
+  count: number; average: number | null;
+  recent: (Valoracion & { work_order_id: number; work_order_number: string; client_name: string })[];
+};
 export type OrdenDetalle = Orden & {
   items: { kind: TipoItem; description: string; quantity: string }[]; events: EventoTrabajo[];
+  rating?: Valoracion | null;
 };
 export type WorkOrderProject = { id: number; name: string };
 
@@ -75,6 +83,8 @@ export const getQuotes = () => request<Cotizacion[]>("/quotes");
 export const getClientQuotes = (clientId: number) =>
   request<Cotizacion[]>(`/quotes${buildQuery({ client_id: clientId })}`);
 export const getQuote = (id: number) => request<CotizacionDetalle>(`/quotes/${id}`);
+/** D-40: el PDF lo arma el servidor con los mismos importes que la pantalla. */
+export const downloadQuotePdf = (id: number, nombre: string) => downloadFile(`/quotes/${id}/pdf`, `${nombre}.pdf`);
 export const updateQuote = (id: number, p: CotizacionInput, revision: number) =>
   enviar<CotizacionDetalle>(`/quotes/${id}${buildQuery({ revision })}`, p, "PUT");
 export const sendQuote = (id: number, revision: number) =>
@@ -89,6 +99,9 @@ export const getWorkOrders = () => request<Orden[]>("/work-orders");
 export const getProjectWorkOrders = (projectId: number, signal?: AbortSignal) =>
   request<Orden[]>(`/work-orders${buildQuery({ project_id: projectId })}`, { signal });
 export const getWorkOrder = (id: number) => request<OrdenDetalle>(`/work-orders/${id}`);
+export const rateWorkOrder = (id: number, p: { score: number; comment?: string | null }) =>
+  enviar<Valoracion>(`/work-orders/${id}/rating`, p);
+export const getWorkOrderRatingSummary = () => request<ResumenValoraciones>("/work-orders/ratings/summary");
 export const getWorkOrderProjects = (id: number, signal?: AbortSignal) =>
   request<WorkOrderProject[]>(`/work-orders/${id}/projects`, { signal });
 export const changeWorkOrderProjects = (id: number, changes: { add: number[]; remove: number[] }) =>

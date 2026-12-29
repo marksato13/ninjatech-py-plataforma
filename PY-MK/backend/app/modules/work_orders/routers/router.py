@@ -22,6 +22,7 @@ work_orders_router = APIRouter(prefix="/work-orders", tags=["work-orders"])
 
 _admin = require_roles(RoleCode.SUPER_ADMIN.value, RoleCode.ADMIN.value)
 _comercial = require_roles(RoleCode.SUPER_ADMIN.value, RoleCode.ADMIN.value, RoleCode.CLIENT.value)
+_cliente = require_roles(RoleCode.CLIENT.value)
 
 
 def _srv(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)) -> WorkOrderService:
@@ -77,6 +78,14 @@ def update_quote_policy(payload: sc.QuotePolicy, srv: WorkOrderService = Depends
 @quotes_router.post("/{quote_id}/review", response_model=sc.QuoteDetailOut, dependencies=[Depends(_admin)])
 def review_quote(quote_id: int, payload: sc.QuoteReviewIn, srv: WorkOrderService = Depends(_srv)):
     return srv.review_quote(quote_id, payload)
+
+
+@quotes_router.get("/{quote_id}/pdf", dependencies=[Depends(_comercial)])
+def download_quote_pdf(quote_id: int, srv: WorkOrderService = Depends(_srv)) -> Response:
+    """D-40: la cotización en PDF. Ajena, o borrador para el cliente: 404."""
+    pdf, nombre = srv.quote_pdf(quote_id)
+    return Response(pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{nombre}"'})
 
 
 @quotes_router.get("/{quote_id}", response_model=sc.QuoteDetailOut, dependencies=[Depends(_comercial)])
@@ -138,6 +147,19 @@ def preview_orders(file: UploadFile, srv: WorkOrderService = Depends(_srv)):
 def confirm_orders(file: UploadFile, digest: str = Form(pattern=r"^[0-9a-f]{64}$"),
                    srv: WorkOrderService = Depends(_srv)):
     return order_import.reconcile(srv, _order_file(file), digest)
+
+
+@work_orders_router.get("/ratings/summary", response_model=sc.WorkOrderRatingSummary, dependencies=[Depends(_admin)])
+def work_order_rating_summary(srv: WorkOrderService = Depends(_srv)):
+    """D-44 · Gestión: promedio y comentarios de los clientes. Sin valoraciones, sin promedio."""
+    return srv.rating_summary()
+
+
+@work_orders_router.post("/{order_id}/rating", response_model=sc.WorkOrderRatingOut,
+                         status_code=status.HTTP_201_CREATED, dependencies=[Depends(_cliente)])
+def rate_work_order(order_id: int, payload: sc.WorkOrderRatingIn, srv: WorkOrderService = Depends(_srv)):
+    """D-44: el cliente de la orden la valora una vez, tras su conformidad. Ajena: 404."""
+    return srv.rate_order(order_id, payload)
 
 
 @work_orders_router.get("/{order_id}", response_model=sc.WorkOrderTeamDetailOut | sc.WorkOrderDetailOut)

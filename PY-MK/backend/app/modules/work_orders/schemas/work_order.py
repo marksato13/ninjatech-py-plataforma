@@ -6,7 +6,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from app.common.texto_sin_claves import sin_secretos
 
@@ -218,14 +218,43 @@ class WorkOrderTeamOut(WorkOrderOut):
     contact_phone: str | None
 
 
+class WorkOrderRatingIn(BaseModel):
+    """D-44: nota de 1 a 5 y, si quiere, un comentario."""
+
+    score: int = Field(ge=1, le=5)
+    comment: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
+
+
+class WorkOrderRatingOut(BaseModel):
+    score: int
+    comment: str | None
+    created_at: datetime
+
+
+class WorkOrderRatingSummaryItem(WorkOrderRatingOut):
+    work_order_id: int
+    work_order_number: str
+    client_name: str
+
+
+class WorkOrderRatingSummary(BaseModel):
+    """Sin valoraciones, `average` es null: no se inventa un promedio."""
+
+    count: int
+    average: float | None
+    recent: list[WorkOrderRatingSummaryItem]
+
+
 class WorkOrderDetailOut(WorkOrderOut):
     items: list[WorkOrderItemOut]
     events: list[WorkEventOut]
+    rating: WorkOrderRatingOut | None = None
 
 
 class WorkOrderTeamDetailOut(WorkOrderTeamOut):
     items: list[WorkOrderItemOut]
     events: list[WorkEventOut]
+    rating: WorkOrderRatingOut | None = None
 
 
 class OrderImportRow(BaseModel):

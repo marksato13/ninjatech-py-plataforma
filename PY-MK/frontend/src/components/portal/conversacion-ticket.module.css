@@ -1,0 +1,56 @@
+.conversacion {
+  display: grid;
+  gap: 10px;
+}
+
+.hilo {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mensaje {
+  display: grid;
+  gap: 4px;
+  max-width: 85%;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+
+.cliente { justify-self: end; }
+.equipo { justify-self: start; }
+
+.autor {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.texto {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.hito {
+  justify-self: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.contador {
+  justify-self: end;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.cerrado { margin: 0; color: var(--muted); }
+
+@media (max-width: 700px) {
+  .mensaje { max-width: 100%; }
+}

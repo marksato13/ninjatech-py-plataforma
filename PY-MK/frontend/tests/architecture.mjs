@@ -28,9 +28,19 @@ const emptyState = load("components/ui/empty-state.tsx", {
 class ApiError extends Error {
   constructor(status) { super(); this.status = status; }
 }
+const css = { default: {} };
+const datos = load(base + "datos.ts");
+const mapa = load(base + "mapa.tsx", { "./datos": datos, "./architecture.module.css": css });
+const formulario = load(base + "formulario.tsx", {
+  "@/components/ui/modal": { Modal: ({ title, children }) => React.createElement("div", { role: "dialog", "aria-label": title }, children) },
+});
+const editor = load(base + "editor.tsx", {
+  "@/lib/api": {}, "@/lib/alerts": {}, "./datos": datos, "./formulario": formulario, "./architecture.module.css": css,
+});
 const modelBrowser = load(base + "model-browser.tsx", {
   "@/components/ui/button": button, "@/lib/alerts": {}, "@/lib/session-expired": { ApiError },
-  "@/components/ui/empty-state": emptyState, "./architecture.module.css": { default: {} },
+  "@/components/ui/empty-state": emptyState, "./architecture.module.css": css,
+  "./datos": datos, "./editor": editor, "./mapa": mapa,
 });
 const path = "/dashboard/architecture";
 const directory = "/dashboard/clients";
@@ -50,6 +60,7 @@ function render({
   const calls = [];
   const Page = load(base + "page.tsx", {
     "./model-browser": modelBrowser,
+    "./editor": editor,
     "@/components/ui/button": button,
     "@/components/ui/empty-state": emptyState,
     "@/lib/api": {},
@@ -209,4 +220,54 @@ test("un rechazo al sincronizar no se confunde con éxito ni se arrastra a otros
     assert.doesNotMatch(html, /Resultado de la sincronización/);
     assert.doesNotMatch(render({ ...editable, sync: { ...sync, variables: 2 } }).html, message);
   }
+});
+
+// D-25: crear, editar y borrar desde la pantalla, con un mapa y una lista equivalente.
+const ventas = { id: 31, model_id: 1, name: "Ventas", element_type: "Proceso de negocio", layer: "business" };
+const erp = { id: 32, model_id: 1, name: "ERP", element_type: "Componente de aplicación", layer: "application" };
+const enlace = { id: 41, model_id: 1, source_element_id: 32, target_element_id: 31, relationship_type: "serving", label: null };
+const borrador = { ...model, status: "draft", elements: [ventas, erp], relationships: [enlace] };
+
+test("D-25: gestión con escritura edita el modelo, sus elementos y sus relaciones", () => {
+  const { html } = render({ role: "admin", level: "write", models: { isSuccess: true, data: [borrador] } });
+  for (const texto of ["Nuevo modelo", "Editar modelo", "Borrar modelo", "Nuevo elemento", "Nueva relación"]) {
+    assert.ok(html.includes(texto), texto);
+  }
+  assert.match(html, /aria-label="Editar Ventas"/);
+  assert.match(html, /aria-label="Borrar Ventas"/);
+  // La lista de relaciones dice lo mismo que el mapa.
+  assert.match(html, /Relaciones \(1\)/);
+  assert.match(html, /<td>ERP<\/td><td data-label="Relación">Sirve a<\/td><td data-label="Destino">Ventas<\/td>/);
+  assert.match(html, /aria-label="Borrar relación: ERP sirve a Ventas"/);
+  assert.match(html, /role="img" aria-label="Mapa de Distribución\. 2 elementos y 1 relaciones/);
+  assert.match(html, /<text[^>]*>Negocio<\/text>[\s\S]*<text[^>]*>Aplicación<\/text>/);
+});
+
+test("D-25: sin escritura, en un modelo aprobado o en lo sincronizado no hay botones de cambio", () => {
+  const sinBotones = /Editar modelo|Borrar modelo|Nuevo elemento|Nueva relación|Nuevo modelo|aria-label="(Editar|Borrar) /;
+  for (const props of [{ role: "collaborator" }, { role: "admin", level: "read" }]) {
+    const { html } = render({ ...props, models: { isSuccess: true, data: [borrador] } });
+    assert.doesNotMatch(html, sinBotones);
+    assert.match(html, /Mapa de Distribución/);
+    assert.match(html, /Relaciones \(1\)/);
+  }
+  const aprobado = render({ role: "admin", level: "write", models: { isSuccess: true, data: [{ ...borrador, status: "approved" }] } }).html;
+  assert.doesNotMatch(aprobado, /Editar modelo|Nuevo elemento|aria-label="Borrar Ventas"/);
+  assert.match(aprobado, /Un modelo aprobado ya no se cambia/);
+  const sincronizado = { ...ventas, properties_json: { inventory_sync: true } };
+  const inventario = render({ role: "admin", level: "write",
+    models: { isSuccess: true, data: [{ ...borrador, elements: [sincronizado, erp] }] } }).html;
+  assert.match(inventario, /Del inventario/);
+  assert.doesNotMatch(inventario, /aria-label="Borrar Ventas"/);
+});
+
+test("D-25: borrar explica qué se pierde", () => {
+  assert.equal(datos.perdidaDeModelo(borrador), "Se borran sus 2 elementos y 1 relación. No se puede deshacer.");
+  assert.equal(datos.perdidaDeElemento(borrador, 31),
+    "También se borra la relación que lo une con otro elemento. No se puede deshacer.");
+  assert.match(datos.perdidaDeElemento({ ...borrador, relationships: [enlace, { ...enlace, id: 42 }] }, 31),
+    /se borran las 2 relaciones/);
+  assert.match(datos.perdidaDeElemento({ ...borrador, relationships: [] }, 31), /No tiene relaciones/);
+  const capas = datos.disposicion(borrador).filas.map((f) => f.capa);
+  assert.deepEqual(capas, ["business", "application"]);
 });
