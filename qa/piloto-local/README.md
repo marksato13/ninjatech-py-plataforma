@@ -106,5 +106,9 @@ Un tiempo de cero es válido. Si las tareas no son comparables, deja el ahorro e
 La salida separa los cálculos comprobados de las entradas sin cálculo con motivo.
 Si hay un error, el comando devuelve 1 e indica la posición de la herramienta y
 del registro cuando es posible. No imprime los datos de la tarea ni cambia el archivo.
+El comando rechaza las claves repetidas dentro de un mismo objeto JSON. Si una
+herramienta tiene dos listas `registros`, reúne las entradas en una sola lista para
+que ninguna medición quede oculta. Cada tarea puede tener sus propios campos de tiempo.
+
 La plantilla vacía informa que no hay registros. Revisa por separado la comparabilidad,
 las evidencias y la decisión de cada piloto.
