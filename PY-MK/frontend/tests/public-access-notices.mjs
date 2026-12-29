@@ -61,3 +61,20 @@ test("El inicio de sesión enlaza ambos avisos junto al formulario", () => {
   assert.match(html, /<form\b/);
   checkLinks(html);
 });
+
+test("El formulario servido sin JavaScript nunca envía correo ni clave por la URL", () => {
+  const { LoginForm } = load("components/dashboard/login-form.tsx", {
+    "next/navigation": { useRouter: () => ({}), useSearchParams: () => new URLSearchParams() },
+    "next/link": { default: () => null, __esModule: true },
+    "@/lib/api": {}, "@/lib/auth": {}, "@/lib/validation": {},
+    "@hookform/resolvers/zod": { zodResolver: () => () => ({}) },
+    "./google-sign-in-button": { GoogleSignInButton: () => null },
+  });
+  const html = renderToStaticMarkup(createElement(LoginForm));
+  assert.match(html, /<form[^>]*method="post"/i);
+  for (const type of ["email", "password", "submit"]) {
+    const tag = html.match(new RegExp('<(?:button|input)[^>]*type="' + type + '"[^>]*>'))?.[0];
+    assert.ok(tag?.includes("disabled"), type);
+  }
+  assert.match(html, /Activa JavaScript/);
+});
