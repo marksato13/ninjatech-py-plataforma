@@ -149,3 +149,13 @@ La portada y el ingreso enlazan [Privacidad](/PY-MK/frontend/src/app/(public)/pr
 | Pruebas anteriores de frontend | Pasó. `tests 431`, `pass 431`, `fail 0`. |
 | `node --test tests/public-access-notices.mjs` | Pasó. `tests 4`, `pass 4`, `fail 0`. Páginas, metadatos y enlaces en pie y formulario. |
 | ESLint de la prueba nueva | Pasó sin avisos. |
+
+### Acceso · Carga inicial de la página
+
+El HTML inicial deshabilita las credenciales y el envío hasta que React conecta el formulario. El método nativo de respaldo es POST y se muestra una indicación si JavaScript está desactivado.
+
+| Verificación | Estado | Evidencia |
+| --- | --- | --- |
+| Render inicial y avisos de acceso | Pasó | `tests/public-access-notices.mjs` con 5 pruebas aprobadas. ESLint y TypeScript con salida 0 |
+| Chrome local | Pasó | Sin JavaScript los tres controles permanecen deshabilitados. Con JavaScript el colaborador accede a Mi trabajo |
+| Producción | No se ejecutó | Cambio separado en borrador |
