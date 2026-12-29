@@ -2,7 +2,7 @@ import { Package, Wrench } from "lucide-react";
 import type { PackagePart } from "./ofertas";
 import styles from "./package-diagram.module.css";
 
-type DiagramPart = PackagePart & { unavailable?: boolean };
+type DiagramPart = PackagePart & { unavailable?: boolean; readiness?: string | null };
 
 function Tools({ tools }: { tools?: string[] }) {
   const labels = tools?.map((text) => text.trim()).filter(Boolean);
@@ -38,7 +38,10 @@ export function PackageDiagram({ title, tools, parts, example = false }: {
           <li key={index} className={styles.branch}>
             <div className={styles.child}>
               <strong>{part.title}</strong>
-              {part.unavailable && <span className={styles.warning}>No disponible. Cambia o retira este servicio.</span>}
+              {part.unavailable && <span className={styles.warning}>
+                {part.readiness === "pilot" ? "En piloto" : part.readiness === "training" ? "En formación" :
+                  part.readiness === "paused" ? "En pausa" : "No disponible"}
+              </span>}
               {part.quantity !== undefined && (
                 <span className={styles.measure}>
                   {part.quantity > 0 && part.unit?.trim() ? [part.quantity, part.unit.trim()].join(" ") : "Completa cantidad y unidad"}

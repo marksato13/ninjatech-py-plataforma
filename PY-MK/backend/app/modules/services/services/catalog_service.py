@@ -26,6 +26,7 @@ from app.db.repositories.base import Repository
 from app.modules.audit.services.audit_service import AuditService
 from app.modules.auth.schemas import CurrentUser
 from app.modules.services import offers, revisiones
+from app.modules.services.schemas.offer import OfferComponent, OfferRecord
 from app.modules.services.schemas import (
     ServiceArea,
     ServiceCreate,
@@ -100,9 +101,47 @@ def list_services(db: Session, current_user: CurrentUser | None) -> list[Service
     return visible
 
 
+def _compose_package(db: Session, user: CurrentUser, package: Service, payload: ServiceCreate) -> str:
+    """Crea solo las fichas elegidas. El alta y la auditoría se confirman juntas."""
+    if (payload.offer_type != "package" or payload.active or payload.is_public
+            or payload.readiness not in ("training", "pilot")):
+        raise HTTPException(422, "Prepara el paquete como piloto interno o en formación")
+    parts = payload.package_parts or []
+    linked = [part.service_id for part in parts if part.service_id is not None]
+    if len(linked) != len(set(linked)):
+        raise HTTPException(422, "Un servicio solo puede aparecer una vez en el paquete")
+    offers.lock_catalog(db, user.organization_id)
+    # Resolver los identificadores antes de insertar. Nunca se infieren vínculos por nombre.
+    if linked:
+        check = OfferRecord(kind="package", components=[
+            OfferComponent(service_id=sid, quantity=1, unit="servicio") for sid in linked
+        ])
+        offers.validate_components(db, user, package, check, active=False)
+    created = {}
+    for index, part in enumerate(parts):
+        if new := part.new_service:
+            child = Service(
+                organization_id=user.organization_id, line_id=package.line_id, area_id=package.area_id,
+                title=new.title, slug=new.slug, active=False, is_public=False,
+                offer_details=dict(kind="service", tools=new.tools, training_goal=new.training_goal,
+                                   readiness="training" if new.training_goal else "pilot"),
+            )
+            db.add(child)
+            created[index] = child
+    db.flush()
+    components = [
+        OfferComponent(service_id=part.service_id or created[i].id, quantity=part.quantity,
+                       unit=part.unit, duration_months=part.duration_months)
+        for i, part in enumerate(parts)
+    ]
+    details = OfferRecord(**package.offer_details, components=components)
+    package.offer_details = offers.validate_components(db, user, package, details, active=False)
+    return json.dumps({"created_components": [row.id for row in created.values()], "linked_components": linked})
+
+
 def create_service(db: Session, current_user: CurrentUser, payload: ServiceCreate) -> ServiceRead:
     # La organizacion sale de la sesion; lo que envie el cuerpo se ignora.
-    service = Service(**payload.model_dump(exclude={"offer_type", "tools", "training_goal", "readiness"}), organization_id=current_user.organization_id)
+    service = Service(**payload.model_dump(exclude={"package_parts", "offer_type", "tools", "training_goal", "readiness"}), organization_id=current_user.organization_id)
     if payload.offer_type:
         service.offer_details = {"kind": payload.offer_type}
     if payload.readiness or payload.tools or payload.training_goal:
@@ -124,12 +163,18 @@ def create_service(db: Session, current_user: CurrentUser, payload: ServiceCreat
     por_aprobar = revisiones.contenido(service) if service.is_public and current_user.role != RoleCode.SUPER_ADMIN.value else None
     if por_aprobar:
         service.is_public = False
-    db.add(service)
     # flush y no commit: record() confirma el alta y su auditoria juntas.
     try:
+        metadata = _compose_package(db, current_user, service, payload) if payload.package_parts else None
+        db.add(service)
         db.flush()
+    except HTTPException:
+        db.rollback()
+        raise
     except IntegrityError:
         db.rollback()
+        if payload.package_parts:
+            raise HTTPException(409, "Ya existe el paquete o una de sus fichas. Revisa el nombre y los vínculos.") from None
         raise HTTPException(409, "Ya existe un servicio con ese nombre. Usa otro.") from None
     if por_aprobar:
         revisiones.nueva(db, service, current_user.id, "submitted", por_aprobar)
@@ -139,6 +184,7 @@ def create_service(db: Session, current_user: CurrentUser, payload: ServiceCreat
         "services",
         str(service.id),
         current_user.id,
+        metadata_json=metadata,
     )
     db.refresh(service)
     item = ServiceRead.model_validate(service)

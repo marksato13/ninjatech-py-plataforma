@@ -2,14 +2,14 @@
 
 > [Plan de operación y clientes](../PLANIFICACION/35-NINJA-DEV-OPERACION-Y-CLIENTES.md) · Creado el 2026-11-25 · Revisado en `5ec0a0f` el 2026-12-14 (33-P-12).
 
-Siete de las ocho entregas están integradas en `develop`. El mantenimiento está en revisión, sin contratos precargados.
+Las ocho entregas están integradas en `develop`. Mantenimiento y SLA se publicaron en #641, sin contratos precargados.
 
 ## Trabajo pendiente
 
 | ID | Estado | Criterio de cierre |
 |---|---|---|
 | ~~35-P-04~~ | Integrado en [#636](https://github.com/marksato13/ninjatech-py-plataforma/pull/636) · Estimador de costos | Tarifas visibles solo para administradores, versión aprobada inmutable y propuesta editable de hitos de pago C3. La cotización desde plantilla de 35-P-06 cubre el documento. |
-| 35-P-07 | En revisión · Mantenimiento y SLA | Acuerdos mensuales opcionales por sistema. Se deben pactar los valores para cada cliente. |
+| ~~35-P-07~~ | Integrado en #639 · Mantenimiento y SLA | Acuerdos mensuales opcionales por sistema. Se deben pactar los valores para cada cliente. |
 
 ### 35-P-04 · Estimación y propuesta de cobro
 

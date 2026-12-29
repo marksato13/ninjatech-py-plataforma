@@ -4,14 +4,14 @@
 
 <!-- avance:inicio -->
 
-**Falta el 15,1 %** · 43 de 285 compromisos abiertos. Hay 242 cerrados (84,9 %).
+**Falta el 14,7 %** · 42 de 286 compromisos abiertos. Hay 244 cerrados (85,3 %).
 
 | Bloque | Total | Cerrados | Abiertos | Falta |
 | --- | ---: | ---: | ---: | ---: |
-| 01–22 · Operación y portal | 195 | 189 | 6 | 3,1 % |
+| 01–22 · Operación y portal | 196 | 190 | 6 | 3,1 % |
 | 23–32 · Módulos por fases | 46 | 19 | 27 | 58,7 % |
 | 33 · Entrega y automatización | 11 | 5 | 6 | 54,5 % |
-| 34–37 · Líneas de negocio, órdenes y permisos | 33 | 29 | 4 | 12,1 % |
+| 34–37 · Líneas de negocio, órdenes y permisos | 33 | 30 | 3 | 9,1 % |
 
 ## Por módulo
 
@@ -29,7 +29,7 @@ El nombre abre el checklist y la última columna abre los requisitos. La columna
 | [08 · Leads / CRM Pipeline](08-MODULO-LEADS.md) | 8/8 | 0,0 % | — | [Plan 08](../PLANIFICACION/08-MODULO-LEADS.md) |
 | [09 · Reportes](09-MODULO-REPORTES.md) | 5/5 | 0,0 % | — | [Plan 09](../PLANIFICACION/09-MODULO-REPORTES.md) |
 | [10 · Colaboradores](10-MODULO-COLABORADORES.md) | 11/12 | 8,3 % | 09 | [Plan 10](../PLANIFICACION/10-MODULO-COLABORADORES.md) |
-| [11 · Servicios](11-MODULO-SERVICIOS.md) | 11/12 | 8,3 % | 12 | [Plan 11](../PLANIFICACION/11-MODULO-SERVICIOS.md) |
+| [11 · Servicios](11-MODULO-SERVICIOS.md) | 12/13 | 7,7 % | 13 | [Plan 11](../PLANIFICACION/11-MODULO-SERVICIOS.md) |
 | [12 · Proyectos](12-MODULO-PROYECTOS.md) | 23/23 | 0,0 % | — | [Plan 12](../PLANIFICACION/12-MODULO-PROYECTOS.md) |
 | [13 · Usuarios](13-MODULO-USUARIOS.md) | 9/9 | 0,0 % | — | [Plan 13](../PLANIFICACION/13-MODULO-USUARIOS.md) |
 | [14 · Portal Cliente](14-PORTAL-CLIENTE.md) | 6/6 | 0,0 % | — | [Plan 14](../PLANIFICACION/14-PORTAL-CLIENTE.md) |
@@ -53,7 +53,7 @@ El nombre abre el checklist y la última columna abre los requisitos. La columna
 | [32 · Inventario de Vulnerabilidades](32-MODULO-INVENTARIO-VULNERABILIDADES.md) | 1/2 | 50,0 % | P2 | [Plan 32](../PLANIFICACION/32-MODULO-INVENTARIO-VULNERABILIDADES.md) |
 | [33 · Entrega segura y automatización](33-PLATAFORMA-ENTREGA-Y-AUTOMATIZACION.md) | 5/11 | 54,5 % | 05, 06, 07, 09, 10, 11 | [Plan 33](../PLANIFICACION/33-PLATAFORMA-ENTREGA-Y-AUTOMATIZACION.md) |
 | [34 · Modos Ninja Sec y Ninja Dev](34-MODOS-NINJA-SEC-Y-NINJA-DEV.md) | 4/6 | 33,3 % | 03, 04 | [Plan 34](../PLANIFICACION/34-MODOS-NINJA-SEC-Y-NINJA-DEV.md) |
-| [35 · Ninja Dev: operación y gestión de clientes](35-NINJA-DEV-OPERACION-Y-CLIENTES.md) | 7/8 | 12,5 % | 07 | [Plan 35](../PLANIFICACION/35-NINJA-DEV-OPERACION-Y-CLIENTES.md) |
+| [35 · Ninja Dev: operación y gestión de clientes](35-NINJA-DEV-OPERACION-Y-CLIENTES.md) | 8/8 | 0,0 % | — | [Plan 35](../PLANIFICACION/35-NINJA-DEV-OPERACION-Y-CLIENTES.md) |
 | [36 · Módulo de órdenes de trabajo](36-MODULO-ORDENES-DE-TRABAJO.md) | 9/10 | 10,0 % | 07 | [Plan 36](../PLANIFICACION/36-MODULO-ORDENES-DE-TRABAJO.md) |
 | [37 · Accesos por persona y por línea](37-ACCESOS-GRANULARES.md) | 9/9 | 0,0 % | — | [Plan 37](../PLANIFICACION/37-ACCESOS-GRANULARES.md) |
 

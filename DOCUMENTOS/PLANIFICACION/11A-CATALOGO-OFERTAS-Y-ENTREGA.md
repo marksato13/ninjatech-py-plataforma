@@ -83,17 +83,17 @@ Dev construye y documenta. Arquitectura e Infra diseñan dependencias y comunica
 
 ## Recorrido del bloque 01
 
-Abrir **Servicios → Biblioteca de ofertas**, filtrar por área y tipo, abrir una oferta y elegir **Preparar ficha interna**. Editar el título, elegir el área oficial y guardar. El registro usa el catálogo y la revisión existentes. Las notas de preventa quedan en la biblioteca y los componentes del paquete se copian como alcance editable. Los vínculos estructurados de composición, skills y expedientes tienen sus criterios en los bloques 02 a 05.
+Abrir **Servicios → Biblioteca de ofertas**, filtrar por área y tipo, abrir una oferta y elegir **Preparar ficha interna**. Editar el título, elegir el área oficial y guardar. El registro usa el catálogo y la revisión existentes. Las notas de preventa quedan en la biblioteca. Revisa por separado el alcance escrito y la composición del paquete antes de cotizar. Los vínculos estructurados de composición, skills y expedientes tienen sus criterios en los bloques 02 a 05.
 
 
 [Descargar plantilla editable de pase a operación](11B-PLANTILLA-PASE-A-OPERACION.md).
 
 ## Bloque 02 · Composición y vigencias
 
-1. En Servicios, crear primero los servicios individuales. Para el Paquete Fundador, registrar por separado web, dominio, hosting, correo, SEO, WhatsApp y cambios. Usar una misma línea para el paquete y sus componentes.
-2. Crear una ficha de tipo Paquete o editar una existente. Al dar de alta un paquete se conserva como interno. Vincular cada servicio una vez. Ejemplo: 5 buzones por 12 meses, 1 dominio por 12 meses, 1 ronda de cambios sin duración. Se pueden retirar los vínculos del borrador sin borrar el servicio individual.
+1. Desde la biblioteca, elegir **Paquete Fundador → Preparar ficha interna**. Elegir el área primero. En cada fila, revisar si corresponde crear una ficha o vincular otra de esa área. Un nombre coincidente exige selección explícita. **Crear paquete interno** guarda el conjunto y abre el editor. Los componentes nuevos quedan en piloto o en formación. Los existentes conservan su estado. También se puede crear cada servicio por separado en la misma línea.
+2. Crear una ficha de tipo Paquete o editar una existente. Al dar de alta un paquete se conserva como interno. Vincular cada servicio una vez. El paquete de ejemplo propone 5 buzones, 1 dominio y 1 plan de alojamiento por 12 meses cada uno de estos dos últimos, y 1 ronda de cambios. Se pueden retirar los vínculos del borrador sin borrar el servicio individual.
 3. Las fechas de inicio y fin de la oferta son opcionales e inclusivas, con día comercial de Lima. La duración de una partida describe el servicio contratado y no amplía el plazo comercial de la oferta. El panel mantiene visibles las fichas vencidas. La portada, el catálogo público y las nuevas solicitudes respetan la vigencia.
-4. Guardar el borrador y enviarlo a aprobación. Superadmin revisa y publica. La composición se guarda junto con el contenido y su historial. Si se retira o cambia el tipo de un componente utilizado, hay que desvincularlo de los paquetes y borradores primero.
+4. Buscar las fichas nuevas en **Disponibilidad → En piloto** o **En formación**. Revisar alcance, capacidad, herramientas y plazos. Para ofrecer el paquete, primero deben estar disponibles sus componentes. Guardar el borrador y enviarlo a aprobación. Superadmin revisa y publica. La composición se guarda junto con el contenido y su historial. Si se retira o cambia el tipo de un componente utilizado, hay que desvincularlo de los paquetes y borradores primero.
 5. El superadmin registra referencias GitHub con nombre y URL del repositorio. Un admin puede editar la composición sin leer ni reemplazar enlaces privados. Solo superadmin puede agregarlos o quitarlos. Estas referencias no conceden membresía GitHub. Los demás perfiles no consultan el historial interno.
 6. Verificación en PostgreSQL local con migración 20261229_01 y Chrome de escritorio y móvil. La migración agrega dos columnas JSON opcionales. Si se revierte, se pierde ese detalle en fichas y revisiones; respaldar antes de revertir. El bloque comercial posterior debe copiar cantidades y plazos en la cotización emitida.
 
