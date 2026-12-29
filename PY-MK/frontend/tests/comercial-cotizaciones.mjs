@@ -189,3 +189,15 @@ test("El acceso por vencimiento muestra las cotizaciones próximas y mantiene el
   assert.doesNotMatch(render({ filter: "queue=due&request=13" }).html, /COT-12-2/);
   assert.match(render({ filter: "queue=no-existe" }).html, /Nueva sede/);
 });
+
+test("El detalle conserva la ficha emitida y distingue partidas opcionales", () => {
+  const sample = { ...quote, status: "sent", catalog_snapshot: {
+    title: "Fundador web", revision: 3, components: [{ title: "Correo", quantity: 5, unit: "cuentas", duration_months: 12 }],
+  }, items: ["setup", "renewal", "optional"].map(billing => ({
+    kind: "labor", description: "Instalación", billing, unit_price: "60", line_total: "60", quantity: "1",
+  })) };
+  const { html } = render({ detail: sample });
+  for (const text of ["Fundador web", "Revisión 3", "5 cuentas", "12 meses", "Puesta en marcha", "Renovación", "Opcional (fuera del total)"]) {
+    assert.ok(html.includes(text), text);
+  }
+});

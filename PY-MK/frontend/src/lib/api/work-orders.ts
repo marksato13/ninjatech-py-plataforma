@@ -14,16 +14,24 @@ export type TipoItem = "labor" | "material" | "travel";
 
 export type EventoTrabajo = { from_status: string | null; to_status: string; note: string | null; created_at: string };
 
-export type Solicitud = {
+type EnlaceCatalogo = { service_id?: number | null; service_request_id?: number | null };
+export type Solicitud = EnlaceCatalogo & {
   id: number; client_id: number; site_id: number | null; title: string; description: string | null;
   priority: Prioridad; status: EstadoSolicitud; line_id: number | null; created_at: string;
 };
 export type SolicitudDetalle = Solicitud & { events: EventoTrabajo[] };
-export type SolicitudInput = {
+export type SolicitudInput = EnlaceCatalogo & {
   client_id?: number; site_id?: number | null; title: string; description?: string | null; priority: Prioridad;
 };
 
-export type ItemCotizacion = { kind: TipoItem; description: string; quantity: string; unit_price: string; line_total: string };
+export type CobroPartida = "standard" | "setup" | "renewal" | "optional";
+export type FichaCotizada = {
+  title: string; kind: string; revision: number | null; summary: string | null;
+  valid_from: string | null; valid_until: string | null;
+  components: { title: string; quantity: number; unit: string; duration_months: number | null }[];
+};
+
+export type ItemCotizacion = { billing?: CobroPartida; kind: TipoItem; description: string; quantity: string; unit_price: string; line_total: string };
 export type Cotizacion = {
   id: number; request_id: number; number: string; version: number; status: EstadoCotizacion; currency: "PEN" | "USD";
   subtotal: string; tax: string; total: string; valid_until: string; sent_at: string | null; decided_at: string | null;
@@ -38,11 +46,13 @@ export type QuoteReview = {
   note: string | null;
 };
 export type CotizacionDetalle = Cotizacion & {
+  catalog_snapshot?: FichaCotizada | null;
   items: ItemCotizacion[]; events: EventoTrabajo[];
   review?: QuoteReview | null;
 };
 export type CotizacionInput = {
-  items: { kind: TipoItem; description: string; quantity: string; unit_price: string }[];
+  refresh_catalog?: boolean;
+  items: { billing?: CobroPartida; kind: TipoItem; description: string; quantity: string; unit_price: string }[];
   valid_until: string; currency: "PEN" | "USD"; with_igv: boolean;
 };
 

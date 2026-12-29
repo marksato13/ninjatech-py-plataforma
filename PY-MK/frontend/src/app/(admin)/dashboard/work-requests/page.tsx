@@ -198,6 +198,9 @@ function RequestInbox() {
           <article className={styles.item} key={r.id}>
             <div className={s.cabeza}>
               <h3>#{r.id} {r.title}</h3>
+              {r.service_id && canRead("services") ? (
+                <span className="badge">Oferta #{r.service_id}{r.service_request_id ? " · Solicitud de servicio #" + r.service_request_id : ""}</span>
+              ) : null}
               <Insignia estado={r.status} de={SOLICITUD} />
             </div>
             <div className={s.fila}>
@@ -232,7 +235,7 @@ function RequestInbox() {
           </article>
         ))}
       </div>
-      {nueva && edit && readClients ? <FormSolicitud comoCliente={false} onClose={() => setNueva(false)} /> : null}
+      {nueva && edit && readClients ? <FormSolicitud comoCliente={false} readCatalog={canRead("services")} onClose={() => setNueva(false)} /> : null}
     </section>
   );
 }

@@ -20,6 +20,8 @@ class _Limpio(BaseModel):
 
 class WorkRequestIn(_Limpio):
     # Lo decide el servidor cuando quien pide es el cliente.
+    service_id: int | None = Field(default=None, gt=0)
+    service_request_id: int | None = Field(default=None, gt=0)
     client_id: int | None = None
     site_id: int | None = None
     title: str = Field(max_length=200)
@@ -39,7 +41,28 @@ class WorkRequestStatusIn(_Limpio):
     note: str | None = Field(default=None, max_length=1000)
 
 
+Billing = Literal["standard", "setup", "renewal", "optional"]
+
+
+class CatalogPart(BaseModel):
+    title: str
+    quantity: int
+    unit: str
+    duration_months: int | None
+
+
+class CatalogSnapshot(BaseModel):
+    title: str
+    kind: str
+    revision: int | None
+    summary: str | None
+    valid_from: date | None
+    valid_until: date | None
+    components: list[CatalogPart]
+
+
 class QuoteItemIn(_Limpio):
+    billing: Billing = "standard"
     kind: Literal["labor", "material", "travel"]
     description: str = Field(max_length=300)
     quantity: Decimal = Field(gt=0, le=100_000, max_digits=10, decimal_places=2)
@@ -56,6 +79,7 @@ class QuoteItemIn(_Limpio):
 class QuoteIn(BaseModel):
     """Borrador completo: los montos los calcula el servidor."""
 
+    refresh_catalog: bool = False
     items: list[QuoteItemIn] = Field(max_length=100)
     valid_until: date
     currency: Literal["PEN", "USD"] = "PEN"
@@ -137,6 +161,8 @@ class WorkEventOut(BaseModel):
 
 
 class WorkRequestOut(BaseModel):
+    service_id: int | None = None
+    service_request_id: int | None = None
     id: int
     client_id: int
     site_id: int | None
@@ -153,6 +179,7 @@ class WorkRequestDetailOut(WorkRequestOut):
 
 
 class QuoteItemOut(BaseModel):
+    billing: Billing = "standard"
     kind: str
     description: str
     quantity: Decimal
@@ -179,6 +206,7 @@ class QuoteOut(BaseModel):
 
 
 class QuoteDetailOut(QuoteOut):
+    catalog_snapshot: CatalogSnapshot | None = None
     review: QuoteReviewOut | None = None
     items: list[QuoteItemOut]
     events: list[WorkEventOut]
