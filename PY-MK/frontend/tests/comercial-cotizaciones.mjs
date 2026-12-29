@@ -76,6 +76,7 @@ function render({ role = "admin", modules = full, detail, rows, quotes = [quote]
     "./review-policy": { ReviewSettings: () => "Topes de revisión" },
     "./queue.module.css": {}, "./queue": helpers, "../../work-requests/queue": helpers,
   };
+  fixtures["@/components/ordenes/descargar-cotizacion"] = { DescargarCotizacion: () => "Descargar PDF" };
   fixtures["@/components/ordenes/piezas"] = load("components/ordenes/piezas.tsx", {
     "./etiquetas": labels, "./ordenes.module.css": {}, "@/components/ninja-dev/etiquetas": formats,
   });

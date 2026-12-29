@@ -143,3 +143,36 @@
   color: var(--primary);
   text-decoration: underline;
 }
+
+/* D-32 · Mi día */
+.grupo h4 {
+  margin: 14px 0 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.vencido h4 { color: var(--danger); }
+
+.queue a .dia {
+  font-style: normal;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.vencido .dia { color: var(--danger); }
+
+.queue .resto {
+  margin: 12px 0 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.queue .resto a {
+  display: inline;
+  padding: 0;
+  border: 0;
+  color: var(--primary);
+}

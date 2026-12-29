@@ -1,19 +1,24 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
-
 import { Goal } from "@/components/dashboard/inicio/goal";
-import { getAlerts, getMe, getMiAcceso, getMisMenus, getProjectTasks, getSupportTickets, getWorkOrders } from "@/lib/api";
+import { diaDeLima } from "@/components/ordenes/etiquetas";
+import { getAlerts, getMe, getMiAcceso, getMisMenus, getProjectTasks, getSecurityReviews, getSupportTickets, getWorkOrders } from "@/lib/api";
 import { isOpenTicket } from "@/lib/dashboard-filters";
 import { QK } from "@/lib/query-keys";
 import { trainingDestination, workNotice } from "./gestion";
+import { diaDeLimaDe, MiDia, type Asunto } from "./mi-dia";
 import { Breakdown, PersonalChart, QueryNotice } from "./personal-chart";
-import s from "./personal.module.css";
 
 const TASKS = "/dashboard/mis-tareas";
 const ORDERS = "/dashboard/mis-ordenes";
 const TICKETS = "/dashboard/support-tickets";
+const REVIEWS = "/dashboard/security-reviews";
+
+const M_TAREAS = { href: TASKS, nombre: "Mis tareas" };
+const M_ORDENES = { href: ORDERS, nombre: "Mis órdenes" };
+const M_TICKETS = { href: TICKETS, nombre: "Tickets" };
+const M_REVISIONES = { href: REVIEWS, nombre: "Revisiones" };
 
 export function PersonalDashboard() {
   const profile = useQuery({ queryKey: QK.me(), queryFn: getMe, staleTime: 60_000 });
@@ -39,6 +44,7 @@ function WorkSummary({ viewerId, visible, training }: { viewerId: number; visibl
   const showTasks = visible.includes(TASKS);
   const showOrders = visible.includes(ORDERS);
   const showTickets = visible.includes(TICKETS);
+  const showReviews = visible.includes(REVIEWS);
   // Observar la lista de la campana sin iniciar una segunda lectura.
   const feed = useQuery({ queryKey: QK.alerts(), queryFn: () => getAlerts(), enabled: false });
   const tasks = useQuery({
@@ -57,6 +63,12 @@ function WorkSummary({ viewerId, visible, training }: { viewerId: number; visibl
     enabled: showTickets, gcTime: 0, retry: false,
   });
 
+  const reviews = useQuery({
+    queryKey: [...QK.reviews(), "collaborator", viewerId],
+    queryFn: () => getSecurityReviews(),
+    enabled: showReviews, gcTime: 0, retry: false,
+  });
+
   // Las respuestas pueden incluir otras asignaciones visibles en el módulo.
   const mine = showTasks && tasks.isSuccess
     ? tasks.data.filter(task => task.assigned_user_id === viewerId) : undefined;
@@ -68,6 +80,10 @@ function WorkSummary({ viewerId, visible, training }: { viewerId: number; visibl
   const activeTickets = showTickets && tickets.isSuccess
     ? tickets.data.filter(ticket => ticket.assigned_to === viewerId && isOpenTicket(ticket)) : undefined;
 
+  const myReviews = showReviews && reviews.isSuccess
+    ? reviews.data.filter(review => review.reviewer_user_id === viewerId &&
+      ["scheduled", "in_progress"].includes(review.status)) : undefined;
+
   const expiring = training && feed.isSuccess ? feed.data.flatMap(alert => {
     const notice = workNotice(alert, training);
     return notice?.kind === "certification" ? [{
@@ -75,24 +91,37 @@ function WorkSummary({ viewerId, visible, training }: { viewerId: number; visibl
     }] : [];
   }) : [];
 
-  const queue = [
-    ...expiring,
+  // D-32 · Mi día: todo lo propio, por vencimiento (día de Lima). Tareas y tickets no tienen fecha.
+  const asuntos: Asunto[] = [
+    ...expiring.map(item => ({ ...item, dia: null, prioridad: item.priority, modulo: { href: item.href, nombre: "Formación" } })),
+    ...(activeOrders ?? []).map(order => ({
+      key: `order-${order.id}`, href: `${ORDERS}#orden-${order.id}`, title: `${order.number}: ${order.title}`,
+      label: order.status === "on_hold" ? "Orden en pausa" : order.status === "in_progress" ? "Orden en curso" : "Orden por iniciar",
+      dia: diaDeLimaDe(order.scheduled_for), prioridad: 1, modulo: M_ORDENES,
+    })),
+    ...(myReviews ?? []).map(review => ({
+      key: `review-${review.id}`, href: `${REVIEWS}/${review.id}`, title: `Revisión #${review.id}`,
+      label: review.status === "in_progress" ? "Revisión en curso" : "Revisión programada",
+      dia: diaDeLimaDe(review.scheduled_at), prioridad: 2, modulo: M_REVISIONES,
+    })),
     ...(activeTickets ?? []).map(ticket => ({
       key: `ticket-${ticket.id}`, href: `${TICKETS}?ticket=${ticket.id}`, title: ticket.title, label: `Ticket #${ticket.id}`,
-      priority: ticket.priority === "critical" ? 0 : ticket.priority === "high" ? 1 : 4,
+      dia: null, prioridad: ticket.priority === "critical" ? 0 : ticket.priority === "high" ? 1 : 4, modulo: M_TICKETS,
     })),
     ...(underway ?? []).map(task => ({
-      key: `task-${task.id}`, href: `${TASKS}?tarea=${task.id}`, title: task.title, label: "Tarea en curso", priority: 2,
+      key: `task-${task.id}`, href: `${TASKS}?tarea=${task.id}`, title: task.title, label: "Tarea en curso",
+      dia: null, prioridad: 2, modulo: M_TAREAS,
     })),
     ...(pending ?? []).map(task => ({
-      key: `task-${task.id}`, href: `${TASKS}?tarea=${task.id}`, title: task.title, label: "Tarea pendiente", priority: 3,
+      key: `task-${task.id}`, href: `${TASKS}?tarea=${task.id}`, title: task.title, label: "Tarea pendiente",
+      dia: null, prioridad: 3, modulo: M_TAREAS,
     })),
-  ].sort((left, right) => left.priority - right.priority).slice(0, 6);
+  ];
 
   return (
     <section className="page-stack">
       <header className="section-heading"><h2>Mi trabajo</h2></header>
-      {showTasks || showOrders || showTickets ? (
+      {showTasks || showOrders || showTickets || showReviews ? (
         <PersonalChart title="Mis asignaciones">
           {showTasks && (mine && pending && underway ? (
             <Breakdown label="Tareas internas" href={TASKS} empty="No tienes tareas asignadas." groups={[
@@ -115,22 +144,13 @@ function WorkSummary({ viewerId, visible, training }: { viewerId: number; visibl
               { label: "En espera", count: activeTickets.filter(ticket => ticket.status === "pending").length, tone: "warning" },
             ]} />
           ) : <QueryNotice name="el listado de tickets" query={tickets} />)}
+          {showReviews && !myReviews && <QueryNotice name="el listado de revisiones" query={reviews} />}
         </PersonalChart>
       ) : !expiring.length && <p className="state-panel">No tienes módulos de trabajo visibles.</p>}
       {showTasks && <Goal metric="work" label="Tareas internas pendientes o en curso" direction="max"
         value={pending && underway ? pending.length + underway.length : undefined} />}
       {training && !feed.isSuccess && <QueryNotice name="los avisos de certificaciones" query={feed} />}
-      {queue.length > 0 && (
-        <section className={s.queue} aria-labelledby="retomar">
-          <h3 id="retomar">Por atender</h3>
-          {queue.map(item => (
-            <Link href={item.href} key={item.key} prefetch={false}>
-              <span>{item.label}</span>
-              <strong>{item.title}</strong>
-            </Link>
-          ))}
-        </section>
-      )}
+      <MiDia asuntos={asuntos} hoy={diaDeLima()} />
     </section>
   );
 }
