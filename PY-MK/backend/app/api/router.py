@@ -66,6 +66,7 @@ from app.modules.client_systems.router import router as client_systems_router
 from app.modules.deployments.router import router as deployments_router
 from app.modules.acceptance.router import router as acceptance_router
 from app.modules.time_entries.router import router as time_entries_router
+from app.modules.search.router import router as search_router
 from app.modules.requirements.router import router as requirements_router
 from app.modules.work_orders.routers.router import quotes_router, work_orders_router, work_requests_router
 from app.modules.certifications.routers.router import equipo_router as team_certifications_router
@@ -125,6 +126,7 @@ _registrar(work_requests_router)
 _registrar(quotes_router)
 _registrar(work_orders_router)
 _registrar(time_entries_router)
+_registrar(search_router)
 _registrar(clients_router)
 _registrar(client_sites_router)
 _registrar(client_contacts_router)

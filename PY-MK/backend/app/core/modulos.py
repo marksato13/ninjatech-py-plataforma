@@ -70,6 +70,8 @@ MODULOS: tuple[Modulo, ...] = (
 LIBRES = frozenset({
     "auth", "navigation", "module-access", "business-lines", "organizations", "areas", "project-types", "products",
     "dashboard-goals", "doc-types", "alerts", "audit-logs", "capsulas", "",
+    # D-41: el buscador no es un módulo; comprueba el de cada tipo antes de juntar resultados.
+    "search",
 })
 
 # Con el módulo apagado, su listado sigue sirviendo para elegir por el nombre.
