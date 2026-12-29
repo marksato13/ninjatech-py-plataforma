@@ -155,7 +155,7 @@ function ServiceWorkspace() {
       )}
 
       {assigning && !assigning.area_id && <AsignarArea key={assigning.id} service={assigning} onClose={() => setAssigningId(null)} />}
-      {editing && <ServiceEditor key={editing.id} service={editing} canPublish={isSuperAdmin} onClose={() => setEditingId(null)} />}
+      {editing && <ServiceEditor key={editing.id} service={editing} services={services} canPublish={isSuperAdmin} onClose={() => setEditingId(null)} />}
       {canConvert && conversion && <ConvertirSolicitud key={conversion.request.id} request={conversion.request} isOpen={conversion.open}
         serviceName={serviceName(conversion.request.service_id)} onClose={() => setConversion({ ...conversion, open: false })} />}
       {canManage && offer && <NuevoServicio isOpen oferta={offer} canPublish={isSuperAdmin} onClose={() => setOffer(null)}

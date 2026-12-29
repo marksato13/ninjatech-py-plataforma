@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { OfferFields, offerFieldsValid } from "@/components/servicios/offer-fields";
 import { Button } from "@/components/ui/button";
 import { DateLabel } from "@/components/ui/date-label";
 import { Modal } from "@/components/ui/modal";
@@ -10,23 +11,25 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { askReason, confirmAction, confirmApprove, confirmDelete, notifySuccess } from "@/lib/alerts";
 import {
   discardServiceDraft, getServiceRevisions, publishServiceDraft, restoreServiceRevision, returnServiceDraft,
-  saveServiceDraft, submitServiceDraft, type ServiceContent, type ServiceItem, type ServiceRevisions,
+  saveServiceDraft, submitServiceDraft, type OfferDetails, type ServiceContent, type ServiceItem, type ServiceRevisions,
 } from "@/lib/api";
 import { QK } from "@/lib/query-keys";
 import { ApiError } from "@/lib/session-expired";
 
-type Form = { title: string; category: string; summary: string; description: string; price_label: string; is_public: boolean; active: boolean };
+type Form = { offer_details: OfferDetails; title: string; category: string; summary: string; description: string; price_label: string; is_public: boolean; active: boolean };
 
 const toForm = (c: ServiceContent): Form => ({
+  offer_details: c.offer_details ?? { kind: "service", components: [], valid_from: null, valid_until: null },
   title: c.title, category: c.category ?? "", summary: c.summary ?? "", description: c.description ?? "",
   price_label: c.price_label ?? "", is_public: c.is_public, active: c.active,
 });
 const same = (a: Form, b: Form) => (Object.keys(a) as (keyof Form)[]).every((key) =>
-  typeof a[key] === "string" ? String(a[key]).trim() === String(b[key]).trim() : a[key] === b[key]);
+  key === "offer_details" ? JSON.stringify(a[key]) === JSON.stringify(b[key])
+    : typeof a[key] === "string" ? String(a[key]).trim() === String(b[key]).trim() : a[key] === b[key]);
 
-type Props = { service: ServiceItem; canPublish: boolean; onClose: () => void };
+type Props = { service: ServiceItem; services: ServiceItem[]; canPublish: boolean; onClose: () => void };
 
-export function ServiceEditor({ service, canPublish, onClose }: Props) {
+export function ServiceEditor({ service, services, canPublish, onClose }: Props) {
   const [dirty, setDirty] = useState(false);
   // Solo se vuelve a pedir a mano: un refresco automático pisaría lo que se está escribiendo.
   const revisions = useQuery({
@@ -48,7 +51,7 @@ export function ServiceEditor({ service, canPublish, onClose }: Props) {
       {revisions.isError ? (
         <div role="alert">No se pudo cargar el servicio. <Button variant="link" onClick={() => void revisions.refetch()}>Reintentar</Button></div>
       ) : !revisions.data ? <Skeleton label="Cargando versiones" /> : (
-        <EditorForm key={draft ? `${draft.id}-${draft.edit_version}` : "live"} service={service} data={revisions.data}
+        <EditorForm key={draft ? `${draft.id}-${draft.edit_version}` : "live"} service={service} services={services} data={revisions.data}
           canPublish={canPublish} dirty={dirty} setDirty={setDirty} reload={() => void revisions.refetch()} />
       )}
     </Modal>
@@ -56,11 +59,11 @@ export function ServiceEditor({ service, canPublish, onClose }: Props) {
 }
 
 type FormProps = {
-  service: ServiceItem; data: ServiceRevisions; canPublish: boolean;
+  service: ServiceItem; services: ServiceItem[]; data: ServiceRevisions; canPublish: boolean;
   dirty: boolean; setDirty: (dirty: boolean) => void; reload: () => void;
 };
 
-function EditorForm({ service, data, canPublish, dirty, setDirty, reload }: FormProps) {
+function EditorForm({ service, services, data, canPublish, dirty, setDirty, reload }: FormProps) {
   const queryClient = useQueryClient();
   const draft = data.draft ?? null;
   const base = toForm(draft ?? data.live);
@@ -69,7 +72,7 @@ function EditorForm({ service, data, canPublish, dirty, setDirty, reload }: Form
   const [failure, setFailure] = useState<{ message: string; stale: boolean } | null>(null);
   const version = draft?.edit_version ?? 0;
   const submitted = draft?.status === "submitted";
-  const valid = form.title.trim().length >= 2;
+  const valid = form.title.trim().length >= 2 && offerFieldsValid(form.offer_details);
   const nothingNew = same(form, toForm(data.live));
 
   function change(patch: Partial<Form>) {
@@ -177,6 +180,8 @@ function EditorForm({ service, data, canPublish, dirty, setDirty, reload }: Form
         </section>
       </div>
 
+      <OfferFields value={form.offer_details} services={services} serviceId={service.id} disabled={!!busy}
+        canManagePrivate={canPublish} onChange={(offer_details) => change({ offer_details })} />
       {failure && <div role="alert">
         <p>{failure.message}</p>
         {failure.stale && <Button variant="link" onClick={() => { setDirty(false); setFailure(null); setForm(base); reload(); }}>

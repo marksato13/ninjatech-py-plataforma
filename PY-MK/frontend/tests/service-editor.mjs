@@ -80,6 +80,14 @@ function editor(data, { canPublish = false, answer = true, fail } = {}) {
     return make(type, props, key);
   };
   fixtures["react/jsx-runtime"] = { ...runtime, jsx: wrap(runtime.jsx), jsxs: wrap(runtime.jsxs) };
+  const fields = {};
+  const fieldPath = "components/servicios/offer-fields.tsx";
+  const compiled = ts.transpileModule(readFileSync(new URL("../src/" + fieldPath, import.meta.url), "utf8"), {
+    fileName: fieldPath,
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
+  });
+  compileFunction(compiled.outputText, ["require", "exports"])((name) => fixtures[name] ?? require(name), fields);
+  fixtures["@/components/servicios/offer-fields"] = fields;
   const file = "components/dashboard/service-editor.tsx";
   const { outputText } = ts.transpileModule(readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8"), {
     fileName: file,
@@ -92,7 +100,7 @@ function editor(data, { canPublish = false, answer = true, fail } = {}) {
     slot = "outer";
     index = 0;
     return renderToStaticMarkup(h(exports.ServiceEditor, {
-      service: { id: 1, slug: "portal", ...live }, canPublish, onClose: () => { closed = true; },
+      service: { id: 1, slug: "portal", ...live }, services: [], canPublish, onClose: () => { closed = true; },
     }));
   };
   const press = async (name) => {

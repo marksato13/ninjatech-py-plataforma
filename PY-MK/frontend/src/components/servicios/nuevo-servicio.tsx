@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { createService, type ServiceItem } from "@/lib/api";
+import { createService, type OfferType, type ServiceItem } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/alerts";
 import { QK } from "@/lib/query-keys";
 import { SelectorArea, useAreasDisponibles } from "./areas";
@@ -17,6 +17,7 @@ export function NuevoServicio({ isOpen, canPublish, onClose, onCreated, oferta }
 }) {
   const queryClient = useQueryClient();
   const areas = useAreasDisponibles(isOpen);
+  const kinds: Record<Oferta["type"], OfferType> = { Servicio: "service", Solución: "solution", Producto: "product", Paquete: "package" };
   const [form, setForm] = useState<NuevoServicioForm>(() => oferta ? {
     ...SERVICIO_VACIO,
     title: oferta.title,
@@ -37,6 +38,7 @@ export function NuevoServicio({ isOpen, canPublish, onClose, onCreated, oferta }
     try {
       const created = await createService({
         title: form.title.trim(), slug,
+        ...(oferta ? { offer_type: kinds[oferta.type] } : {}),
         area_id: form.areaId ? Number(form.areaId) : null,
         category: form.category.trim() || null,
         summary: form.summary.trim() || null,

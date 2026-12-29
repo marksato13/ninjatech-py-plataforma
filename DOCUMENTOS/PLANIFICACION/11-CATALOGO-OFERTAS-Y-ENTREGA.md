@@ -87,3 +87,12 @@ Abrir **Servicios → Biblioteca de ofertas**, filtrar por área y tipo, abrir u
 
 
 [Descargar plantilla editable de pase a operación](11-PLANTILLA-PASE-A-OPERACION.md).
+
+## Bloque 02 · Composición y vigencias
+
+1. En Servicios, crear primero los servicios individuales. Para el Paquete Fundador, registrar por separado web, dominio, hosting, correo, SEO, WhatsApp y cambios. Usar una misma línea para el paquete y sus componentes.
+2. Crear una ficha de tipo Paquete o editar una existente. Al dar de alta un paquete se conserva como interno. Vincular cada servicio una vez. Ejemplo: 5 buzones por 12 meses, 1 dominio por 12 meses, 1 ronda de cambios sin duración. Se pueden retirar los vínculos del borrador sin borrar el servicio individual.
+3. Las fechas de inicio y fin de la oferta son opcionales e inclusivas, con día comercial de Lima. La duración de una partida describe el servicio contratado y no amplía el plazo comercial de la oferta. El panel mantiene visibles las fichas vencidas. La portada, el catálogo público y las nuevas solicitudes respetan la vigencia.
+4. Guardar el borrador y enviarlo a aprobación. Superadmin revisa y publica. La composición se guarda junto con el contenido y su historial. Si se retira o cambia el tipo de un componente utilizado, hay que desvincularlo de los paquetes y borradores primero.
+5. El superadmin registra referencias GitHub con nombre y URL del repositorio. Un admin puede editar la composición sin leer ni reemplazar enlaces privados. Solo superadmin puede agregarlos o quitarlos. Estas referencias no conceden membresía GitHub. Los demás perfiles no consultan el historial interno.
+6. Verificación en PostgreSQL local con migración 20261229_01 y Chrome de escritorio y móvil. La migración agrega dos columnas JSON opcionales. Si se revierte, se pierde ese detalle en fichas y revisiones; respaldar antes de revertir. El bloque comercial posterior debe copiar cantidades y plazos en la cotización emitida.
