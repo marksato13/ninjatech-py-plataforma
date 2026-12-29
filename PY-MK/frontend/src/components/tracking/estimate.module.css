@@ -1,0 +1,20 @@
+.panel { min-width: 0; overflow-wrap: anywhere; }
+.toggle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; text-align: left; background: none; border: 0; padding: 0; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.toggle svg:first-child { color: var(--primary); }
+.toggle svg:last-child { margin-left: auto; }
+.toggle[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+.block, .item { display: grid; gap: 14px; min-width: 0; grid-template-columns: minmax(0, 1fr); padding: 0; border: 0; margin: 12px 0 0; }
+.block h4, .block p { margin: 0; }
+.block p, .detail { font-size: .9rem; line-height: 1.5; }
+.item { background: var(--bg-soft); border: 1px solid var(--line); padding: 16px; border-radius: 14px; }
+.actions, .detail { display: flex; gap: 10px 18px; align-items: center; flex-wrap: wrap; }
+.detail { justify-content: space-between; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); align-items: end; gap: 12px; }
+.row strong { align-self: center; }
+.block label { display: grid; gap: 6px; font-size: .875rem; font-weight: 600; min-width: 0; }
+.block label.check { display: flex; align-items: center; }
+.block input:not([type="checkbox"]), .block select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--field-border); border-radius: 9px; padding: 8px; background: var(--bg); color: var(--text); font: inherit; }
+.block input[type="checkbox"] { width: 18px; height: 18px; }
+.panel summary { cursor: pointer; }
+.panel button { white-space: normal; overflow-wrap: anywhere; }
+.panel [role="alert"] { color: var(--text); border-left: 3px solid var(--danger, #df5043); padding-left: 10px; }

@@ -74,6 +74,7 @@ def test_toda_tabla_esta_clasificada():
     assert m.SE_CONSERVAN | m.SE_VACIAN == set(Base.metadata.tables)
     assert not m.SE_CONSERVAN & m.SE_VACIAN
     assert {"password_links", "account_recovery", "service_providers"} <= m.SE_VACIAN
+    assert {"estimates", "estimate_items", "estimate_hours", "estimate_batches", "rate_cards"} <= m.SE_VACIAN
     assert "service_required_skills" in m.SE_CONSERVAN
 
 
