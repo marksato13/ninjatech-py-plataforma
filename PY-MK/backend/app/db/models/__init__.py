@@ -81,6 +81,7 @@ from app.db.models.workflow_template import WorkflowTemplateStep, WorkflowTempla
 from app.db.models.solution import Solution, SolutionLead, SolutionProject
 from app.db.models.nav_visibility import NavVisibility
 from app.db.models.service import Service
+from app.db.models.service_capability import ServiceProvider, ServiceRequiredSkill
 from app.db.models.service_request import ServiceRequest
 from app.db.models.security_event import SecurityEvent
 from app.db.models.service_revision import ServiceRevision

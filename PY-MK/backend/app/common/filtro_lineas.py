@@ -145,6 +145,8 @@ LIBRES = frozenset({
     "vulnerabilities", "netdoctor_issues", "catalog_devices", "catalog_device_links", "catalog_device_summaries",
     "cve_inventory_cache", "ip_reputation_cache", "solutions",
     "workflow_template_versions", "workflow_template_steps", "project_teams", "alliance_partners",
+    # El editor comprueba el alcance del servicio y de las personas antes de consultar estos vínculos.
+    "service_required_skills", "service_providers",
 })
 
 _T = Base.metadata.tables
