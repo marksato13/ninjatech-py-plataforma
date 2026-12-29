@@ -26,7 +26,7 @@
   color: var(--muted);
 }
 
-.warning { color: var(--danger); font-weight: 600; }
+.warning { color: var(--muted); font-weight: 600; }
 
 .branches {
   padding: 0;

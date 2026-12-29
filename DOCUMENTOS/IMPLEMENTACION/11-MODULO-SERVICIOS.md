@@ -376,7 +376,8 @@ En **Elegir proyectos**, quien puede editar la orden y sus proyectos, y consulta
 
 | Código | Compromiso | Estado |
 | --- | --- | --- |
-| 11-P-12 | Distinguir oportunidades de aprendizaje, pilotos y servicios disponibles. Mostrar qué integra cada paquete. | En revisión |
+| ~~11-P-12~~ | Distinguir oportunidades de aprendizaje, pilotos y servicios disponibles. Mostrar qué integra cada paquete. | Integrado en #639 |
+| 11-P-13 | Preparar el paquete de la biblioteca con fichas nuevas o existentes, cantidades y plazos reales. | En revisión |
 
 La biblioteca es una fuente de fichas editables. Contiene 47 propuestas en seis áreas, ocho paquetes y nueve metas de formación. Es una selección de trabajo, no una acreditación ni una lista de servicios vendidos. Filtra por área, preparación, tipo, herramienta o texto. Antes de ofertar, revisa alcance, preguntas, forma de cotizar y evidencia de entrega.
 
@@ -399,3 +400,14 @@ La biblioteca es una fuente de fichas editables. Contiene 47 propuestas en seis 
 
 - El primer CI falló con `response-optional-property-added` en la composición cerrada del catálogo. Se conservaron los campos y el nombre de `OfferDetails`. Las versiones devuelven los datos de preparación al lado de la composición. Un editor que omita esos datos conserva los valores previos. Verificación local frente a develop con oasdiff de CI · `No breaking changes to report, but the specs are different.`
 - La primera suite completa encontró `UNIQUE constraint failed: organizations.name`. El caso de aislamiento de mantenimiento crea una empresa ficticia con nombre y slug únicos. Ejecución local conjunta de estimación, mantenimiento y regresiones · `57 passed, 3 warnings in 29.98s`. Interfaz · `pass 36`, `fail 0`, `tsc=0`, `eslint=0`.
+
+## 11-P-13 · Crear o vincular desde la biblioteca
+
+El alta admite una lista opcional de componentes. Se validan los identificadores en la organización y línea antes de insertar, se conserva el orden y se registran los identificadores creados y vinculados en la auditoría del paquete. El cambio reutiliza la composición versionada y no requiere migración.
+
+| Comprobación local | Resultado | Evidencia |
+|---|---|---|
+| Alta parcial, duplicados, roles, formación y catálogo público | Falló antes del cambio y pasó después | Ambas pruebas de `test_alta_paquete.py` detectaron el fallo. Pasaron 59 pruebas con la selección de servicios, mantenimiento, estimación y sistemas. |
+| Interfaz | Pasó | 37 pruebas de catálogo, composición, edición y mantenimiento. TypeScript y ESLint de los archivos tocados sin errores. |
+| Chrome con datos sintéticos | Pasó | 1440 y 390 px sin desborde. Se conserva el formulario tras un 503 simulado. En el editor aparecen 5 buzones, los plazos de 12 meses y las herramientas. Tras recargar se recuperó el paquete desde En piloto y se pudieron vincular sus siete componentes en otra preparación. |
+| Activación comercial de la oferta | No se ejecutó | Requiere evaluar la capacidad y el alcance. El despliegue no publica fichas nuevas por sí mismo. |

@@ -19,7 +19,11 @@ export async function getServices(): Promise<ServiceItem[]> {
   return request<ServiceItem[]>("/services/");
 }
 
-export async function createService(payload: Preparation & { title: string; slug: string; offer_type?: OfferType; area_id?: number | null; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public?: boolean; active?: boolean }): Promise<ServiceItem> {
+type PackagePartInput = {
+  quantity: number; unit: string; duration_months: number | null;
+} & ({ service_id: number } | { new_service: { title: string; slug: string; tools: string[]; training_goal?: string } });
+
+export async function createService(payload: Preparation & { package_parts?: PackagePartInput[]; title: string; slug: string; offer_type?: OfferType; area_id?: number | null; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public?: boolean; active?: boolean }): Promise<ServiceItem> {
   return request<ServiceItem>("/services/", { method: "POST", body: JSON.stringify(payload) });
 }
 

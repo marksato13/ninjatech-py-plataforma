@@ -158,8 +158,8 @@ function ServiceWorkspace() {
       {editing && <ServiceEditor key={editing.id} service={editing} services={services} canPublish={isSuperAdmin} onClose={() => setEditingId(null)} />}
       {canConvert && conversion && <ConvertirSolicitud key={conversion.request.id} request={conversion.request} isOpen={conversion.open}
         serviceName={serviceName(conversion.request.service_id)} onClose={() => setConversion({ ...conversion, open: false })} />}
-      {canManage && offer && <NuevoServicio isOpen oferta={offer} canPublish={isSuperAdmin} onClose={() => setOffer(null)}
-        onCreated={() => { setOffer(null); setLibrary(false); setFiltros({ query: "", publication: "all" }); }} />}
+      {canManage && offer && <NuevoServicio isOpen oferta={offer} services={services} canPublish={isSuperAdmin} onClose={() => setOffer(null)}
+        onCreated={(created) => { if (offer.parts) setEditingId(created.id); setOffer(null); setLibrary(false); setFiltros({ query: "", publication: "all" }); }} />}
       {canManage && <NuevoServicio isOpen={createOpen} canPublish={isSuperAdmin} onClose={() => setCreateOpen(false)} onCreated={(created) => {
         setCreateOpen(false);
         setFiltros({ query: "", publication: created.active ? "active" : "inactive" });

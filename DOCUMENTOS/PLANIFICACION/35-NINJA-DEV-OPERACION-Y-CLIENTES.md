@@ -1,7 +1,7 @@
 # 35 - Ninja Dev: operación y gestión de clientes
 
 > Plan del 2026-11-25 · [Estado y evidencia](../IMPLEMENTACION/35-NINJA-DEV-OPERACION-Y-CLIENTES.md) revisados el 2026-12-14.
-> Siete entregas integradas. El acuerdo mensual (35-P-07) queda en revisión.
+> Ocho entregas integradas. El acuerdo mensual (35-P-07) se configura por sistema.
 > Depende de: `34` (modos Sec/Dev, `areas.business_line`), C1 (decisión del
 > cliente sobre documentos, PR #49) y C3 (hitos de pago, PR #50).
 > Base: la propuesta de `DOCUMENTOS/NINJA-DEV/09-MODULOS-PROPUESTOS.md`.
