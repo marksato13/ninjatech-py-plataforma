@@ -1,5 +1,5 @@
 from datetime import datetime
-from pydantic import EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 from app.common.schemas.base import ORMModel
 from app.modules.services.schemas.offer import OfferType, Readiness, Tool
@@ -28,7 +28,33 @@ class ServiceArea(ORMModel):
     area_id: int = Field(gt=0)
 
 
+class NewPackageService(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    title: str = Field(min_length=2, max_length=120)
+    slug: str = Field(min_length=2, max_length=120, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
+    tools: list[Tool] = Field(default_factory=list, max_length=20)
+    training_goal: str | None = Field(default=None, min_length=1, max_length=500)
+
+
+class PackagePart(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    service_id: int | None = Field(default=None, gt=0)
+    new_service: NewPackageService | None = None
+    quantity: int = Field(gt=0, le=100000)
+    unit: str = Field(min_length=1, max_length=32)
+    duration_months: int | None = Field(default=None, gt=0, le=120)
+
+    @model_validator(mode="after")
+    def single_source(self):
+        if (self.service_id is None) == (self.new_service is None):
+            raise ValueError("Elige un servicio existente o crea uno nuevo")
+        return self
+
+
 class ServiceCreate(ORMModel):
+    package_parts: list[PackagePart] | None = Field(default=None, min_length=1, max_length=20)
     readiness: Readiness | None = None
     training_goal: str | None = Field(default=None, max_length=500)
     tools: list[Tool] = Field(default_factory=list, max_length=20)

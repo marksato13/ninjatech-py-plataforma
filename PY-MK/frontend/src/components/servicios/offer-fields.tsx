@@ -29,14 +29,15 @@ export function OfferFields({ value, services, serviceId, title, disabled, canMa
     (item.offer_type ?? "service") === "service" && (item.line_id ?? null) === (owner?.line_id ?? null));
 
   const linked = value.components.filter((item) => item.service_id > 0).map((item) => {
-    const service = candidates.find((row) => row.id === item.service_id);
+    const service = services.find((row) => row.id === item.service_id);
     return {
       title: service?.title ?? item.service_title ?? "Servicio sin nombre",
       tools: service?.tools ?? [],
       quantity: item.quantity,
       unit: item.unit,
       duration_months: item.duration_months,
-      unavailable: !service,
+      readiness: service?.readiness,
+      unavailable: !candidates.some((row) => row.id === item.service_id),
     };
   });
 
@@ -62,9 +63,11 @@ export function OfferFields({ value, services, serviceId, title, disabled, canMa
         </label>
       </div>
       {value.kind === "package" && (
-        <fieldset className="grid min-w-0 gap-3">
+        <fieldset className="m-0 grid min-w-0 gap-3 border-0 p-0">
           <legend>Servicios del paquete</legend>
           <p className="muted-small">Vincula servicios individuales de la misma línea. La vigencia de un componente se expresa en meses.</p>
+          {linked.some((part) => part.unavailable) &&
+            <p className="muted-small">Antes de ofrecer el paquete, activa las fichas pendientes desde el catálogo o reemplázalas.</p>}
           <PackageDiagram title={title ?? owner?.title ?? ""} tools={value.tools ?? []} parts={linked} />
           {value.components.map((component, index) => {
             const update = (patch: Partial<typeof component>) =>
@@ -105,7 +108,7 @@ export function OfferFields({ value, services, serviceId, title, disabled, canMa
               </div>
             );
           })}
-          <Button variant="secondary" disabled={disabled || value.components.length >= 50 || candidates.length <= value.components.length}
+          <Button variant="secondary" disabled={disabled || value.components.length >= 50 || !candidates.some((row) => !value.components.some((item) => item.service_id === row.id))}
             onClick={() => onChange({ ...value, components: [...value.components, blankComponent] })}>
             <Plus size={16} aria-hidden="true" />Vincular servicio
           </Button>

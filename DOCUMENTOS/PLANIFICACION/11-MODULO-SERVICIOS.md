@@ -113,3 +113,10 @@ meta de aprendizaje exige un resultado verificable antes de ofertar la capacidad
 Las propuestas se preparan individualmente con revisión del alcance y publicación.
 Cada paquete debe mostrar una composición legible en móvil, con herramientas,
 servicios, cantidades y vigencias. Distinguir siempre ejemplos y vínculos reales.
+
+## Alta de un paquete con sus servicios · 11-P-13
+
+- Con permiso de escritura, desde cualquier plantilla de paquete se puede elegir entre crear cada componente o vincular una ficha del área. Cambiar de área invalida la selección. Un mismo servicio se vincula una sola vez.
+- Guardar cantidades, unidades y duraciones. El editor abre la composición real con las herramientas y el estado de cada componente. Reutilizar una ficha conserva sus datos y su estado. En caso de error no debe quedar ninguna alta parcial.
+- Paquete y fichas nuevas nacen inactivos, internos y auditados. Una meta de aprendizaje se conserva en la ficha que la exige. Mantener el circuito de revisión y las restricciones por organización y línea.
+- Sin altas masivas, compras, envíos ni activación automática de servicios, mantenimientos o acuerdos de clientes.

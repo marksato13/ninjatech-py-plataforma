@@ -85,7 +85,7 @@ fixtures["@/components/commercial/access"] = { useCommercialAccess: () => scope 
 const dialogs = load("components/soluciones/dialogos.tsx");
 fixtures["@/components/soluciones/dialogos"] = dialogs;
 fixtures["./package-diagram.module.css"] = {};
-const PIEZAS = ["ofertas.ts", "package-diagram.tsx", "biblioteca-ofertas.tsx", "datos.ts", "areas.tsx", "nuevo-servicio.tsx", "convertir.tsx", "solicitudes.tsx", "capacidades.tsx", "catalogo.tsx"];
+const PIEZAS = ["ofertas.ts", "package-diagram.tsx", "biblioteca-ofertas.tsx", "datos.ts", "areas.tsx", "armar-paquete.tsx", "nuevo-servicio.tsx", "convertir.tsx", "solicitudes.tsx", "capacidades.tsx", "catalogo.tsx"];
 /** Carga la pantalla con sus piezas reales; `propio` da a cada archivo sus sustitutos. */
 function serviceScreen(propio = () => ({})) {
   const piezas = {};
@@ -96,6 +96,33 @@ function serviceScreen(propio = () => ({})) {
   }
   return load("app/(admin)/dashboard/services/page.tsx", { ...piezas, ...propio("page") }).default;
 }
+test("Fundador prepara altas y vínculos explícitos con sus cantidades y vigencias", () => {
+  const { OFERTAS } = load("components/servicios/ofertas.ts");
+  const { prepararPartes } = load("components/servicios/armar-paquete.tsx", {
+    "./ofertas": { OFERTAS }, "./datos": load("components/servicios/datos.ts"),
+  });
+  const parts = OFERTAS.find((o) => o.title === "Paquete Fundador").parts;
+  const services = [{ id: 17, area_id: 3, line_id: 3, slug: "dominio-com", title: "Dominio .com" },
+    { id: 18, area_id: 3, line_id: 3, slug: "otro", offer_type: "package" }];
+  const empty = prepararPartes(parts, [], {}, "");
+  assert.equal(empty.length, 7);
+  assert.equal(empty[1].payload.duration_months, 12);
+  assert.equal(empty[2].payload.duration_months, 12);
+  assert.equal(empty[3].payload.quantity, 5);
+  assert.ok(empty[3].payload.new_service.tools.includes("DKIM"));
+  assert.ok(prepararPartes(parts, services, {}, "3")[1].error);
+  const linked = prepararPartes(parts, services, { 1: 17 }, "3");
+  assert.equal(linked[1].payload.service_id, 17);
+  assert.equal(linked[1].payload.new_service, undefined);
+  assert.equal(linked[2].options.length, 0);
+  assert.ok(prepararPartes(parts, services, { 1: 17 }, "4")[1].error);
+  for (const offer of OFERTAS.filter((o) => o.parts)) {
+    const rows = prepararPartes(offer.parts, [], {}, "");
+    assert.equal(new Set(rows.map((r) => r.payload.new_service.slug)).size, offer.parts.length);
+    if (offer.trainingGoal) assert.ok(rows.some((r) => r.payload.new_service.training_goal));
+  }
+});
+
 const pages = {
   services: serviceScreen(),
   solutions: load("app/(admin)/dashboard/soluciones/page.tsx").default,
