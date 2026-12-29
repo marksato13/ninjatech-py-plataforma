@@ -21,7 +21,7 @@ En **Proyectos → Centro** el colaborador asignado con escritura propone sus ho
 4. **Revisar y publicar hitos** solicita confirmación. Solo al aceptar se crean los hitos pendientes que ve el cliente. Si ya existe un plan se administra en Hitos de pago. La publicación por estimación se registra una sola vez por proyecto, incluso si después se eliminan hitos manualmente.
 5. En **Documentos → Cotización del proyecto**, la plantilla 35-P-06 toma los hitos comerciales y prepara un borrador interno. Administración revisa impuestos, alcance y condiciones antes de publicarlo. Este flujo no procesa pagos bancarios ni envía correos.
 
-**Revisión especial.** La migración `20261229_05` crea cinco tablas sin importar tarifas. La reversión elimina las tablas de estimaciones, tarifas, horas y constancias de publicación. Los hitos de pago ya creados permanecen. En una instalación con datos se debe preservar ese historial antes de una reversión.
+**Revisión especial.** La migración `20261229_05` crea cinco tablas sin importar tarifas. La `20261229_06` asigna a las partidas la organización de su estimación. La reversión elimina las tablas de estimaciones, tarifas, horas y constancias de publicación. Los hitos de pago ya creados permanecen. En una instalación con datos se debe preservar ese historial antes de una reversión.
 
 [Reglas y transiciones](../../PY-MK/backend/app/modules/payments/estimator.py) · [Permisos y cotización](../../PY-MK/backend/tests/test_estimates.py) · [Cálculo de los hitos](../../PY-MK/frontend/tests/estimates.mjs)
 
@@ -35,6 +35,10 @@ En **Proyectos → Centro** el colaborador asignado con escritura propone sus ho
 | Pasó | PostgreSQL 16 desechable con Alembic | `Running upgrade 20261229_04 -> 20261229_05` · `Running downgrade 20261229_05 -> 20261229_04` · `Running upgrade 20261229_04 -> 20261229_05` |
 | Pasó | Chrome local con datos de ejemplo, pantalla de 1440 px y 390 px | `PASS Chrome edición, aprobación, cancelar, confirmar, móvil` · `documento 201` · `PASS documento sin costos` |
 | Pasó | Teclado y roles en Chrome | `PASS sin consultas de cobros` · `collab PASS Proponer horas al proyecto` · `admin PASS Estimación de costos` |
+| Falló | Primera ejecución del PR, antes de clasificar las tablas | `FAILED tests/test_empezar_de_cero.py::test_toda_tabla_esta_clasificada` · `1 failed, 2268 passed` |
+| Pasó | Clasificación corregida, dependencias y tres pruebas de estimaciones | `5 passed, 2 warnings in 45.38s` |
+| Pasó | Partidas de una estimación ya guardada, migración 20261229_06, reversión a 05 y reaplicación | `No new upgrade operations detected.` · 2 de 2 partidas mantuvieron su organización. |
+| Pasó | Prueba de mutación en SQLite temporal. Al retirar el control de escritura de Cotizaciones la prueba falló como se esperaba | `AssertionError: assert 201 == 403` · `Mutación en SQLite temporal detectada.` |
 | No se ejecutó | Suite completa local, envío externo ni producción | Se probaron módulos afectados y el flujo con datos sintéticos. El servidor de correo estaba desconectado. El alcance se limita a una rama para revisión. |
 
 El caso del navegador usa S/ 34,95 de costo único y S/ 7,68 mensual. La cotización de ejemplo usa S/ 100,01. Al cancelar no se crean hitos. Al confirmar el reparto 45/30/25 quedan S/ 45,00, S/ 30,00 y S/ 25,01. Cliente y aliado se probaron por API. La prueba de Chrome cubrió administración, superadministración y colaborador.

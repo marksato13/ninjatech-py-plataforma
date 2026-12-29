@@ -6,7 +6,7 @@ from sqlalchemy import select
 
 from app.db.models.audit_log import AuditLog
 from app.db.models.enums import RoleCode
-from app.db.models.estimate import Estimate
+from app.db.models.estimate import Estimate, EstimateItem
 from app.db.models.organization import Organization
 from app.db.models.project import Project
 from app.db.models.project_member import ProjectMember
@@ -56,6 +56,9 @@ def test_versions_costs_and_visibility(case):
     r = c.post(c.path, c.admin, draft)
     assert r.status_code == 201, r.text
     v = r.json()["versions"][0]
+    versions = select(Estimate.id).where(Estimate.project_id == c.pid)
+    tenants = c.db.scalars(select(EstimateItem.organization_id).where(EstimateItem.estimate_id.in_(versions))).all()
+    assert tenants == [c.org] * len(draft["items"])
     assert Decimal(v["one_time"]) == Decimal("35.35")
     assert Decimal(v["monthly"]) == Decimal("7.68")
     assert c.post(c.path, c.admin, draft).status_code == 409

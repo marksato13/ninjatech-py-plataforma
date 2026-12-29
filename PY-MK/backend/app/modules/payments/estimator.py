@@ -76,6 +76,7 @@ class Estimator:
         items = defaultdict(list)
         if estimates:
             for item in self.db.scalars(select(EstimateItem).where(
+                    EstimateItem.organization_id == self.user.organization_id,
                     EstimateItem.estimate_id.in_([e.id for e in estimates])).order_by(EstimateItem.id)):
                 items[item.estimate_id].append(sc.Line.model_validate(item))
         versions = []
@@ -107,7 +108,7 @@ class Estimator:
             raise HTTPException(409, _CONFLICT) from None
         rates = {r.role: r for r in self.db.scalars(self._list(RateCard).where(RateCard.currency == data.currency))}
         for item in data.items:
-            self.db.add(EstimateItem(estimate_id=row.id, **item.model_dump()))
+            self.db.add(EstimateItem(estimate_id=row.id, organization_id=row.organization_id, **item.model_dump()))
             if item.kind == "labor":
                 if item.role not in rates:
                     rates[item.role] = RateCard(**self.scope, role=item.role, currency=data.currency)

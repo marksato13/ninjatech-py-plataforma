@@ -33,6 +33,7 @@ class EstimateItem(Base):
     __tablename__ = "estimate_items"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    organization_id: Mapped[int] = mapped_column(ForeignKey("organizations.id"))
     estimate_id: Mapped[int] = mapped_column(ForeignKey("estimates.id"), index=True)
     kind: Mapped[str] = mapped_column(String(12))
     role: Mapped[str] = mapped_column(String(100))

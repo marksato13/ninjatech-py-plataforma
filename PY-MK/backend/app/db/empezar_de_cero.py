@@ -49,6 +49,7 @@ SE_VACIAN = frozenset({
     # mentir sobre el modelo. Al vaciarla nadie desaparece de la planta: quien
     # no tiene fila se dibuja con los valores por defecto.
     "office_presences", "service_providers",
+    "estimates", "estimate_items", "rate_cards", "estimate_hours", "estimate_batches",
     "leads", "level_changes", "password_links", "account_recovery", "payment_milestones", "project_devices", "project_docs", "project_doc_versions", "project_evidence", "project_ideas", "project_links", "project_members", "project_team_confirmations", "project_teams",
     "alliance_partners", "alliance_assignments", "alliance_deliveries", "alliance_settlements", "alliance_profit_agreements",
     "project_messages", "project_phases", "project_plan_steps", "project_plans", "project_recommendations", "project_repositories", "repository_access_requests", "project_requirements", "project_tasks", "project_updates", "projects", "quote_items",
