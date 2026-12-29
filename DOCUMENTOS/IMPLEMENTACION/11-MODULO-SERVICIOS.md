@@ -286,3 +286,14 @@ El colaborador consulta sus vínculos en Mi trabajo y el aliado en Mis proyectos
 | Reinicio, capacidades y módulos por persona | Pasó | `78 passed, 4 warnings in 322.17s` en contenedor aislado |
 | Catálogo e inicio personal | Pasó | `33 passed` en Node, ESLint y TypeScript con código de salida 0 |
 | Despliegue | No se ejecutó | El alcance termina en develop |
+
+### Bloque 03 · Aliado sin asignaciones de proyecto
+
+Si la navegación del portal está habilitada y faltan contratos, el aliado consulta únicamente sus servicios. Se conservan vacíos los permisos de navegación de proyectos y las líneas. La ficha deja de mostrar la oferta si se desvincula el perfil.
+
+| Verificación | Estado | Evidencia |
+| --- | --- | --- |
+| Capacidades, portal de aliados y menú | Pasó | `24 passed, 2 warnings in 32.53s` |
+| Inicio personal | Pasó | 20 pruebas Node, ESLint y TypeScript con salida 0 |
+| Chrome en entorno local aislado | Pasó | Cuenta de aliado de prueba sin proyecto en 390 px y cuenta de colaborador en 1280 px. Ambas ven su paquete vinculado, sin desbordamiento horizontal |
+| Producción | No se ejecutó | Corrección independiente en borrador |

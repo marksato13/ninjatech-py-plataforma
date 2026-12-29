@@ -124,3 +124,16 @@ def test_servicios_propios_solo_activos_y_sin_datos_comerciales(http_client, db,
     db.commit()
     assert http_client.delete(profile, headers=org.h[SA]).status_code == 204
     assert http_client.get(mine, headers=org.h[role]).json() == []
+
+def test_aliado_sin_contrato_ve_servicios_sin_habilitar_proyectos(http_client, setup):
+    org, _, base = setup
+    headers = org.h[PARTNER]
+    profile = f"{base}/profiles/{org.u[PARTNER]}"
+    assert http_client.put(profile, headers=org.h[SA]).status_code == 204
+    menu = http_client.get(f"{API}/navigation/me", headers=headers).json()
+    assert menu["portal"] == [] and menu["lines"] == {}
+    assert menu["personal_services_only"] is True
+    assert http_client.get(f"{API}/services/my-capabilities", headers=headers).json()[0]["id"] == org.s
+    assert http_client.get(f"{API}/alliances/projects", headers=headers).json() == []
+    assert http_client.delete(profile, headers=org.h[SA]).status_code == 204
+    assert http_client.get(f"{API}/services/my-capabilities", headers=headers).json() == []

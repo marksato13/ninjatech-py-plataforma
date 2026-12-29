@@ -404,3 +404,16 @@ test("Los servicios vinculados solo aparecen con acceso vigente y datos propios"
   assert.doesNotMatch(render("client", { data, path: "projects" }).html, /Acompañamiento cloud/);
   assert.doesNotMatch(render("collaborator", { data, blocked: ["/dashboard/services"] }).html, /Acompañamiento cloud/);
 });
+
+test("El aliado con ficha personal y sin contrato no consulta proyectos ni metas", () => {
+  const getMisMenus = { role: "partner", blocked: [], portal: [], personal_services_only: true };
+  const data = { getMisMenus, getMyServices: [{ id: 17, title: "Correo QA", requirements: [] }] };
+  const result = render("partner", { data });
+  assert.match(result.html, /Correo QA/);
+  assert.deepEqual(result.enabled, ["getMisMenus", "getMyServices"]);
+  for (const blocked of [["/portal"], ["/portal/projects"], ["/dashboard/services"]]) {
+    const hidden = render("partner", { data: { ...data, getMisMenus: { ...getMisMenus, blocked } } });
+    assert.deepEqual(hidden.enabled, ["getMisMenus"]);
+    assert.doesNotMatch(hidden.html, /Correo QA/);
+  }
+});

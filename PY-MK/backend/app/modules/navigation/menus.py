@@ -71,6 +71,10 @@ def menus_de(db: Session, current_user: CurrentUser) -> dict:
             .exists()
         )
     ):
+        # Un vínculo de servicio no es un contrato. El aliado puede consultar su ficha
+        # personal aunque todavía no tenga una asignación de proyecto.
+        if "/portal/projects" in salida["portal"] and "/dashboard/services" not in sin_acceso:
+            salida["personal_services_only"] = True
         salida["portal"] = []
     if salida["staff"] is not None:
         salida["staff"] = [x for x in salida["staff"] if x not in sin_acceso]
