@@ -20,6 +20,7 @@ export function NuevoServicio({ isOpen, canPublish, onClose, onCreated, oferta }
   const kinds: Record<Oferta["type"], OfferType> = { Servicio: "service", Solución: "solution", Producto: "product", Paquete: "package" };
   const [form, setForm] = useState<NuevoServicioForm>(() => oferta ? {
     ...SERVICIO_VACIO,
+    active: !oferta.trainingGoal,
     title: oferta.title,
     category: [oferta.type, oferta.area].join(" · "),
     summary: oferta.summary,
@@ -38,7 +39,8 @@ export function NuevoServicio({ isOpen, canPublish, onClose, onCreated, oferta }
     try {
       const created = await createService({
         title: form.title.trim(), slug,
-        ...(oferta ? { offer_type: kinds[oferta.type] } : {}),
+        ...(oferta ? { offer_type: kinds[oferta.type], tools: oferta.tools ?? [],
+          ...(oferta.trainingGoal ? { readiness: "training", training_goal: oferta.trainingGoal } : {}) } : {}),
         area_id: form.areaId ? Number(form.areaId) : null,
         category: form.category.trim() || null,
         summary: form.summary.trim() || null,
@@ -81,14 +83,15 @@ export function NuevoServicio({ isOpen, canPublish, onClose, onCreated, oferta }
         <label className="form-field">Precio referencial (opcional)
           <input maxLength={80} value={form.price_label} onChange={(e) => cambia({ price_label: e.target.value })} />
         </label>
+        {oferta?.trainingGoal && <p><strong>En formación · Solo interno.</strong> {oferta.trainingGoal}</p>}
         <div className="flex flex-wrap gap-4 py-1">
           <label className="toggle-switch">
-            <input type="checkbox" checked={form.active} onChange={(e) => cambia({ active: e.target.checked })} />
+            <input type="checkbox" disabled={!!oferta?.trainingGoal} checked={form.active} onChange={(e) => cambia({ active: e.target.checked })} />
             <span className="toggle-track"><span className="toggle-thumb" /></span>
             <span className="text-sm">{form.active ? "Activo" : "Inactivo"}</span>
           </label>
           <label className="toggle-switch">
-            <input type="checkbox" checked={form.is_public} onChange={(e) => cambia({ is_public: e.target.checked })} />
+            <input type="checkbox" disabled={!!oferta?.trainingGoal} checked={form.is_public} onChange={(e) => cambia({ is_public: e.target.checked })} />
             <span className="toggle-track"><span className="toggle-thumb" /></span>
             <span className="text-sm">{!form.is_public ? "Solo interno" : canPublish ? "Público en /servicios" : "Público cuando se apruebe"}</span>
           </label>

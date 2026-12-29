@@ -1,0 +1,43 @@
+.panel, .form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  overflow-wrap: anywhere;
+}
+.panel :where(h3, h4, p, dd, dl, ul) { margin: 0; }
+.panel :where(button, select, input:not([type="checkbox"])) { min-height: 44px; }
+.panel :where(input, select, button, label) { min-width: 0; max-width: 100%; }
+.panel button { white-space: normal; }
+.bar, .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+}
+.bar { justify-content: space-between; }
+.form { padding-block: 1rem; border-block: 1px solid var(--line); }
+.grid, .metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: .8rem;
+}
+.field { display: grid; gap: .3rem; font-size: .88rem; }
+.check { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+.check input[type="checkbox"] { width: 1.15rem; height: 1.15rem; }
+.metrics { padding-block: .75rem; border-block: 1px solid var(--line); }
+.metrics dt { color: var(--muted); font-size: .85rem; }
+.metrics dd { font-size: 1.3rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.tickets { list-style: none; padding: 0; }
+.tickets li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, .65fr);
+  gap: 1rem;
+  padding: .8rem 0;
+  border-bottom: 1px solid var(--line);
+  font-size: .9rem;
+}
+.tickets li div { display: grid; align-content: start; gap: .25rem; }
+.tickets li span { justify-self: start; }
+@media (max-width: 950px) {
+  .tickets li { grid-template-columns: minmax(0, 1fr); gap: .45rem; }
+}

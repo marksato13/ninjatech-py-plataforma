@@ -6,7 +6,9 @@ import json
 from datetime import date, timedelta
 
 from fastapi import HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
+from app.db.models.maintenance import MaintenanceAgreement
 from sqlalchemy.orm import Session
 
 from app.core.time_utils import utcnow
@@ -223,6 +225,9 @@ def editar_sistema(db: Session, user: CurrentUser, system_id: int, payload: Sist
 
 def quitar_sistema(db: Session, user: CurrentUser, system_id: int) -> dict:
     s = _sistema_gestionable(db, user, system_id)
+    if db.scalar(select(MaintenanceAgreement.id).where(MaintenanceAgreement.organization_id == user.organization_id,
+                                                        MaintenanceAgreement.system_id == system_id).limit(1)):
+        raise HTTPException(409, "El sistema conserva acuerdos de mantenimiento. Márcalo como retirado.")
     if s.status != "en_construccion":
         raise HTTPException(status.HTTP_409_CONFLICT,
                             "Un sistema que llegó a producción no se quita: márcalo como retirado.")

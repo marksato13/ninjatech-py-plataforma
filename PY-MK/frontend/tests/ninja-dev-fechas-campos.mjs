@@ -69,7 +69,7 @@ const fixtures = {
   "@/lib/auth": { getStoredUser: () => ({ id: 1, role: "admin" }) },
   "@/lib/alerts": { notifyError() {}, notifySuccess() {}, confirmAction: async () => true },
 };
-const reales = ["components/ninja-dev", "lib/hora-lima"];
+const reales = ["components/ninja-dev", "lib/hora-lima", "components/ordenes/etiquetas"];
 const entorno = { id: 3, kind: "prod", url: "https://demo.example.com", hosting: null, visible_to_client: true, domain_expires_at: "2027-01-10", certificate_expires_at: null, secrets_location: null, expiring_soon: false };
 const sistema = {
   id: 9, client_id: 5, name: "Portal Demo", description: "", status: "en_produccion", support_plan: "basico", stack: "", methodology: null, branch_flow: null,

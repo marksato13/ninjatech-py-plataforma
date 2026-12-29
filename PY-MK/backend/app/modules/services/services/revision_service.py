@@ -15,7 +15,7 @@ from app.db.models.user import User
 from app.modules.audit.services.audit_service import AuditService
 from app.modules.auth.schemas import CurrentUser
 from app.modules.services import offers, revisiones
-from app.modules.services.schemas.offer import OfferDetails
+from app.modules.services.schemas.offer import OfferDetails, OfferRecord
 from app.modules.services.schemas.revision import (
     ServiceContent,
     ServiceDraftAction,
@@ -32,15 +32,27 @@ def _respuesta(db: Session, service: Service, user: CurrentUser) -> ServiceRevis
     ids = {x for f in filas for x in (f.edited_by, f.approved_by) if x is not None}
     nombres = dict(db.execute(select(User.id, User.full_name).where(User.id.in_(ids))).all()) if ids else {}
 
+    def contenido_visible(fila: Service | ServiceRevision) -> dict:
+        # Los clientes anteriores rechazan campos extra dentro de offer_details.
+        details = offers.visible_details(fila, user)
+        return {
+            **revisiones.contenido(fila),
+            "offer_details": details.model_dump(include=set(OfferDetails.model_fields)),
+            "readiness": details.readiness, "training_goal": details.training_goal, "tools": details.tools,
+        }
+
     def leer(fila: ServiceRevision) -> ServiceRevisionRead:
-        vista = ServiceRevisionRead.model_validate(fila)
-        vista.offer_details = offers.visible_details(fila, user)
+        vista = ServiceRevisionRead.model_validate({
+            **contenido_visible(fila), "id": fila.id, "service_id": fila.service_id,
+            "revision": fila.revision, "status": fila.status, "edit_version": fila.edit_version,
+            "review_note": fila.review_note, "approved_at": fila.approved_at, "updated_at": fila.updated_at,
+        })
         vista.edited_by_name = nombres.get(fila.edited_by)
         vista.approved_by_name = nombres.get(fila.approved_by)
         return vista
 
     return ServiceRevisions(
-        live=ServiceContent.model_validate({**revisiones.contenido(service), "offer_details": offers.visible_details(service, user)}),
+        live=ServiceContent.model_validate(contenido_visible(service)),
         draft=next((leer(f) for f in filas if f.status in revisiones.ABIERTAS), None),
         history=[leer(f) for f in filas if f.status not in revisiones.ABIERTAS],
     )
@@ -70,16 +82,23 @@ def save_draft(db: Session, user: CurrentUser, service_id: int, payload: Service
     offers.lock_catalog(db, user.organization_id)
     service = revisiones.servicio(db, user, service_id, bloquear=True)
     draft = revisiones.abierta(db, service)
-    datos = payload.model_dump(exclude={"edit_version", "offer_details"})
+    fields = {"training_goal", "tools", "readiness"}
+    datos = payload.model_dump(exclude=fields | {"edit_version", "offer_details"})
+    # Las aplicaciones anteriores solo enviaban la composición. Mantener sus campos ausentes.
+    previous = (draft or service).offer_details or {}
+    prep = {key: previous[key] for key in fields if key in previous}
+    prep.update(payload.model_dump(include=fields, exclude_unset=True))
     if payload.offer_details is None:
-        datos["offer_details"] = (draft or service).offer_details
+        datos["offer_details"] = {**previous, **prep} or None
     else:
-        datos["offer_details"] = offers.draft_details(db, user, service, draft, payload.offer_details, active=payload.active)
+        details = OfferRecord.model_validate({**payload.offer_details.model_dump(), **prep})
+        datos["offer_details"] = offers.draft_details(db, user, service, draft, details, active=payload.active)
         if (draft or service).offer_details is None and datos["offer_details"] == {
             "kind": offers.kind_of(draft or service), "valid_from": None, "valid_until": None,
-            "components": [], "private_repositories": None,
+            "components": [], "private_repositories": None, "readiness": None, "training_goal": None, "tools": [],
         }:
             datos["offer_details"] = None
+    offers.check_readiness(datos["offer_details"], payload.active, payload.is_public)
     fila = revisiones.guardar(db, user, service, payload.edit_version, datos)
     return _cerrar(db, user, service, "draft_saved", fila.revision)
 
@@ -103,10 +122,11 @@ def publish_draft(db: Session, user: CurrentUser, service_id: int, payload: Serv
     fila = revisiones.exigir_abierta(db, service, payload.edit_version)
     if fila.status != "submitted":
         raise HTTPException(409, "Solo se publica un borrador enviado a aprobar")
+    offers.check_readiness(fila.offer_details, fila.active, fila.is_public)
     if service.active and not fila.active and offers.dependents(db, service):
         raise HTTPException(409, "Desvincula el servicio de sus paquetes antes de desactivarlo")
     if fila.offer_details or offers.kind_of(fila) == "package":
-        details = OfferDetails.model_validate(fila.offer_details or {"kind": offers.kind_of(fila)})
+        details = OfferRecord.model_validate(fila.offer_details or {"kind": offers.kind_of(fila)})
         offers.validate_components(db, user, service, details, active=fila.active, publishing=True)
     revisiones.publicar(db, user, service, fila)
     return _cerrar(db, user, service, "published", fila.revision)
@@ -142,7 +162,7 @@ def restore_revision(db: Session, user: CurrentUser, service_id: int, revision_i
     if revisiones.abierta(db, service) is not None:
         raise HTTPException(409, "Ya hay un borrador abierto. Publícalo o descártalo antes de recuperar otra versión.")
     datos = revisiones.contenido(anterior)
-    visible = OfferDetails.model_validate(datos["offer_details"] or {"kind": offers.kind_of(anterior)})
+    visible = OfferRecord.model_validate(datos["offer_details"] or {"kind": offers.kind_of(anterior)})
     if user.role != "super_admin":
         repositories = (service.offer_details or {}).get("private_repositories")
         visible = visible.model_copy(update={"private_repositories": repositories})

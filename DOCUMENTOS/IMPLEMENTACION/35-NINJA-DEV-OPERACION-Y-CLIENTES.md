@@ -2,14 +2,14 @@
 
 > [Plan de operación y clientes](../PLANIFICACION/35-NINJA-DEV-OPERACION-Y-CLIENTES.md) · Creado el 2026-11-25 · Revisado en `5ec0a0f` el 2026-12-14 (33-P-12).
 
-Seis de las ocho entregas están integradas en `develop`. El estimador está en revisión y el mantenimiento depende de una decisión comercial.
+Siete de las ocho entregas están integradas en `develop`. El mantenimiento está en revisión, sin contratos precargados.
 
 ## Trabajo pendiente
 
 | ID | Estado | Criterio de cierre |
 |---|---|---|
-| 35-P-04 | En revisión · Estimador de costos | Tarifas visibles solo para administradores, versión aprobada inmutable y propuesta editable de hitos de pago C3. La cotización desde plantilla de 35-P-06 cubre el documento. |
-| 35-P-07 | Bloqueado · Mantenimiento y SLA | Mark debe definir horas incluidas por plan, diferencia entre incidencia y cambio, tiempos de respuesta y tratamiento del exceso. Hasta entonces, el plan de soporte de cada sistema es informativo. |
+| ~~35-P-04~~ | Integrado en [#636](https://github.com/marksato13/ninjatech-py-plataforma/pull/636) · Estimador de costos | Tarifas visibles solo para administradores, versión aprobada inmutable y propuesta editable de hitos de pago C3. La cotización desde plantilla de 35-P-06 cubre el documento. |
+| 35-P-07 | En revisión · Mantenimiento y SLA | Acuerdos mensuales opcionales por sistema. Se deben pactar los valores para cada cliente. |
 
 ### 35-P-04 · Estimación y propuesta de cobro
 
@@ -102,3 +102,24 @@ aprueba uno y observa otro; el «listo para acta» sale en panel y portal. A
 - Las pantallas reutilizan el cliente API, las query keys y las alertas
   existentes; nunca `alert()` ni `window.confirm`.
 - Nada de precios, tarifas ni datos de clientes reales en el repo: es público.
+
+## 35-P-07 · Mantenimiento y primera respuesta
+
+En **Sistemas → ficha del sistema → Mantenimiento y SLA**, elige el mes de atención. Cada sistema empieza sin acuerdos mensuales, aunque tenga un plan de construcción o una garantía. Cambiar de mes no duplica un contrato.
+
+1. Confirma con el cliente el plan, horas incluidas, plazos, días sin atención y qué consume la bolsa. Esencial y Operativo tienen ejemplos editables solo bajo petición. Dedicado se completa desde cero.
+2. Elige si las incidencias en garantía y los cambios descuentan horas. La garantía se contrasta con el día de apertura en Lima. La definición de cobertura se usa también al evaluar la primera respuesta.
+3. En caso de exceso elige solicitar aprobación o reprogramar. Confirma el acuerdo con el mes a la vista. Cada modificación genera una versión y una entrada de auditoría. Una versión atrasada devuelve 409.
+4. Vincula el ticket al sistema y una tarea al ticket. Anota el trabajo en esa tarea. El informe suma los minutos de la fecha trabajada en Lima, incluso para tickets anteriores. Se excluyen estimaciones, esperas sin registrar y órdenes sin una tarea vinculada.
+5. Registra una respuesta del equipo al cliente. Cambiar el estado o dejar una nota privada no detiene el reloj. Se usa la primera respuesta, en horario de lunes a viernes de 9 a 17 h de Lima, descontando los días configurados. Si el plazo cruza de mes, incluye también las exclusiones del mes siguiente.
+6. Revisa el detalle y descarga el CSV. Se evalúa el plazo en el mes de apertura y se consume saldo en el mes trabajado. Los cambios de acuerdo recalculan ese mes. La consulta es dinámica, no es una factura ni un cierre contable.
+
+Solo administradores con acceso efectivo a Sistemas, Proyectos, Tareas y Tickets. Editar requiere escritura en Sistemas y un sistema no retirado. El portal no recibe las horas internas. El saldo mensual no se arrastra. No se envían notificaciones, no se aprueban gastos ni se modifican acuerdos de clientes al desplegar.
+
+| Verificación | Resultado | Evidencia |
+|---|---|---|
+| Migraciones en PostgreSQL 16 temporal | Pasó | `Running upgrade 20261229_06 -> 20261229_07`, `Running downgrade 20261229_07 -> 20261229_06`, nueva subida y `No new upgrade operations detected.` |
+| Calendario, acceso y regresiones del catálogo | Pasó | `54 passed, 3 warnings in 35.44s`. Comprobación de calendario adicional con zonas America/Lima, UTC y Europe/Madrid, 18 casos por proceso. |
+| Chrome local con datos sintéticos | Pasó | `sla 1440 exceso 0`, `sla 390 exceso 0`, `CSV mantenimiento-1-2026-12.csv`, `OK mantenimiento` |
+| Python global de Windows | Falló | `AssertionError: Status code 204 must not have a response body` en el FastAPI global. Se utilizó la imagen local con las dependencias del proyecto. |
+| Carga de condiciones reales y facturación | No se ejecutó | Requieren acuerdos con cada cliente. |
