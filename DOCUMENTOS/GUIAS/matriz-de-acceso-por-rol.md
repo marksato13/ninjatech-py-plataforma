@@ -2,7 +2,7 @@
 
 <!-- Generado por PY-MK/backend/scripts/matriz_de_acceso.py. No editar a mano. -->
 
-**506 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
+**509 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
 
 ## Cómo leerla
 
@@ -611,6 +611,9 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | POST | `/api/v1/work-orders/{order_id}/assign` | ✅ | ✅ | — | — | — |
 | GET | `/api/v1/work-orders/{order_id}/projects` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | PATCH | `/api/v1/work-orders/{order_id}/projects` | ✅ | ✅ | — | — | — |
+| GET | `/api/v1/work-orders/{order_id}/projects/{project_id}/delivery` | ✅ | ✅ | — | — | — |
+| POST | `/api/v1/work-orders/{order_id}/projects/{project_id}/delivery` | ✅ | ✅ | — | — | — |
+| POST | `/api/v1/work-orders/{order_id}/projects/{project_id}/delivery/approve` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/work-orders/{order_id}/rating` | — | — | — | ✅ | — |
 | POST | `/api/v1/work-orders/{order_id}/status` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 

@@ -56,7 +56,7 @@ SE_VACIAN = frozenset({
     "review_checklist_items", "review_findings", "review_recommendations", "risk_assets", "risk_controls", "risk_threats",
     "risk_vulnerabilities", "risks", "security_events", "security_reviews", "service_requests", "service_revisions", "solution_leads", "solution_projects",
     "solutions", "study_enrollments", "study_progress", "study_repo_access_requests", "support_ticket_events", "support_tickets", "task_reviews",
-    "ticket_links", "user_certifications", "user_lines", "user_module_blocks", "user_capabilities", "user_skills", "work_events", "work_order_projects", "work_orders", "work_requests",
+    "ticket_links", "user_certifications", "user_lines", "user_module_blocks", "user_capabilities", "user_skills", "work_events", "order_deliveries", "work_order_projects", "work_orders", "work_requests",
     "work_windows", "time_entries", "work_order_ratings",
 })
 

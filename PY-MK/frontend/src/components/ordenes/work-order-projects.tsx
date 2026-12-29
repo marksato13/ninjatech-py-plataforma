@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FolderOpen, Pencil } from "lucide-react";
 
+import { DeliveryPanel } from "./delivery-panel";
 import { Modal } from "@/components/ui/modal";
 import { notifySuccess } from "@/lib/alerts";
 import { getProjects } from "@/lib/api/projects";
@@ -14,8 +15,8 @@ import { ApiError } from "@/lib/session-expired";
 import { isWorkOrdersForbidden, LoadError, retryWorkOrders } from "./work-order-query-state";
 import s from "./ordenes.module.css";
 
-export function WorkOrderProjects({ orderId, clientId, portal = false, canEdit = false }: {
-  orderId: number; clientId: number; portal?: boolean; canEdit?: boolean;
+export function WorkOrderProjects({ orderId, clientId, portal = false, canEdit = false, delivery = false }: {
+  orderId: number; clientId: number; portal?: boolean; canEdit?: boolean; delivery?: boolean;
 }) {
   const [editorOpen, setEditorOpen] = useState(false);
   const projects = useQuery({
@@ -47,6 +48,7 @@ export function WorkOrderProjects({ orderId, clientId, portal = false, canEdit =
                 <Link className={s.relatedLink} href={`${portal ? "/portal" : "/dashboard"}/projects/${id}`}>
                   <FolderOpen size={16} aria-hidden="true" /> <span>{name}</span>
                 </Link>
+                {delivery && !portal && <DeliveryPanel order={orderId} project={id} editable={editable} />}
               </li>
             ))}
           </ul>
