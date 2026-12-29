@@ -97,6 +97,9 @@ def _salida(db: Session, filas: list[TimeEntry]) -> list[HorasOut]:
 def _validar_dia(db: Session, user: CurrentUser, dia: date, minutos: int, sin: int | None = None) -> None:
     if dia > hoy_lima():
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "No se pueden anotar horas de un día que aún no llega.")
+    # Una anotación a la vez por persona: dos simultáneas sumarían cada una sin ver la otra.
+    # `key_share`: no frena a quien solo guarda filas que apuntan a esta persona.
+    db.execute(select(User.id).where(User.id == user.id).with_for_update(key_share=True))
     stmt = select(func.coalesce(func.sum(TimeEntry.minutes), 0)).where(
         TimeEntry.organization_id == user.organization_id, TimeEntry.user_id == user.id, TimeEntry.work_date == dia)
     if sin is not None:
