@@ -192,6 +192,7 @@ Expected substring: not "/solucion"
 
 - [x] Variante B integrada en `develop` mediante #372 (`424c748`). El CI de `c4244d1` aprobó los ocho controles. La versión llegó a `main` en el PR #409. La revisión documental no comprobó el despliegue.
 
+- [x] ~~Añadir cobertura del logo oscuro y el póster en móvil con red limitada~~. En `qa/e2e/publico/portada.spec.ts`, los dos casos de «portada móvil oscura con red limitada» emulan Chromium a 320 y 390 px, con movimiento reducido, 400 ms de latencia y 50 kB/s. Comprueban la decodificación del logo de 409 × 80, que se vea entero sin invadir los controles y que se pida una sola imagen de portada del tema correcto. Adjuntan una captura y medidas de la cabecera y la respuesta de red. Desde `qa`, con la instancia de pruebas activa, ejecutar `npx playwright test --project=publico -g "portada móvil oscura con red limitada"`.
 - [x] **QA independiente de Hibiki (Codex) sobre el candidato #372**, commit `dbc12c2`, que adelanta el póster sin romper la garantía de esta ficha. Compilación de ese commit servida en `http://127.0.0.1:8914/`, Chromium, **8 de 8 escenarios en verde**: anchos 390 y 1440 por cada uno de claro de sistema, claro guardado sobre sistema oscuro, oscuro, y oscuro guardado con movimiento reducido.
 
   En todos: **un solo `.webp`, el del tema correcto**, y ninguna imagen del otro tema **desde el primer fotograma con el póster decodificado**. Sin errores de hidratación ni de CSP, y sin vídeo con movimiento reducido.
