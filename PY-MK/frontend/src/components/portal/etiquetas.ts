@@ -36,6 +36,9 @@ const EVENTO: Record<string, string> = {
   assignment: "Asignación",
   created: "Creación",
   manual_note: "Seguimiento",
+  // D-29: la conversación del portal.
+  client_message: "Mensaje del cliente",
+  team_reply: "Respuesta al cliente",
   // Solicitudes de cambio (35-P-03): el backend los escribe en inglés.
   change_estimated: "Cambio estimado",
   change_approved: "Cambio aprobado",

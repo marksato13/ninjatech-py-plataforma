@@ -14,6 +14,7 @@ import { AvisoModo } from "@/components/dashboard/chip-linea";
 import { QK } from "@/lib/query-keys";
 import { ORDEN } from "@/components/ordenes/etiquetas";
 import { Insignia } from "@/components/ordenes/piezas";
+import { OpinionClientes } from "@/components/ordenes/valoracion";
 import { fechaCorta, mensajeError } from "@/components/ninja-dev/etiquetas";
 import s from "@/components/ordenes/ordenes.module.css";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -29,16 +30,16 @@ export default function OrdenesPage() {
     return access.assignedOnly ? <Link href="/dashboard/mis-ordenes">Ver mis órdenes</Link>
       : <p role="alert">Órdenes de trabajo no está disponible para tu perfil.</p>;
   }
-  const canImport = (access.viewer.role === "admin" || access.viewer.role === "super_admin") &&
-    access.canWrite("work-orders") && access.canRead("quotes") && access.canRead("clients");
+  const esAdmin = access.viewer.role === "admin" || access.viewer.role === "super_admin";
+  const canImport = esAdmin && access.canWrite("work-orders") && access.canRead("quotes") && access.canRead("clients");
   return (
     <Suspense fallback={<LoadingState>Cargando órdenes…</LoadingState>}>
-      <OrderList key={access.viewer.id} canImport={canImport} />
+      <OrderList key={access.viewer.id} canImport={canImport} esAdmin={esAdmin} />
     </Suspense>
   );
 }
 
-function OrderList({ canImport }: { canImport: boolean }) {
+function OrderList({ canImport, esAdmin }: { canImport: boolean; esAdmin: boolean }) {
   const [importing, setImporting] = useState(false);
   const params = useSearchParams();
   const router = useRouter();
@@ -141,6 +142,7 @@ function OrderList({ canImport }: { canImport: boolean }) {
             </div>
           )}
       </article>
+      {esAdmin && <OpinionClientes />}
     </section>
   );
 }

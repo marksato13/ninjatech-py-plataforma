@@ -2,7 +2,7 @@
 
 <!-- Generado por PY-MK/backend/scripts/matriz_de_acceso.py. No editar a mano. -->
 
-**494 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
+**500 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
 
 ## Cómo leerla
 
@@ -142,6 +142,7 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | GET | `/api/v1/devices/` | ✅ | ✅ | ✅ | ✅ | — |
 | POST | `/api/v1/devices/` | ✅ | ✅ | ✅ | — | — |
 | GET | `/api/v1/devices/export-xlsx` | ✅ | ✅ | ✅ | — | — |
+| GET | `/api/v1/devices/mine/export-xlsx` | — | — | — | ✅ | — |
 | GET | `/api/v1/devices/topology` | ✅ | ✅ | ✅ | ✅ | — |
 | GET | `/api/v1/devices/topology/export/pdf` | ✅ | ✅ | ✅ | — | — |
 | DELETE | `/api/v1/devices/{device_id}` | ✅ | ✅ | — | — | — |
@@ -333,6 +334,7 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | GET | `/api/v1/quotes/{quote_id}` | ✅ | ✅ | — | ✅ | — |
 | PUT | `/api/v1/quotes/{quote_id}` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/quotes/{quote_id}/decision` | ✅ | ✅ | — | ✅ | — |
+| GET | `/api/v1/quotes/{quote_id}/pdf` | ✅ | ✅ | — | ✅ | — |
 | POST | `/api/v1/quotes/{quote_id}/review` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/quotes/{quote_id}/send` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/quotes/{quote_id}/versions` | ✅ | ✅ | — | — | — |
@@ -529,6 +531,7 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | POST | `/api/v1/support-tickets/{ticket_id}/convert` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/support-tickets/{ticket_id}/estimate` | ✅ | ✅ | ✅ | — | — |
 | POST | `/api/v1/support-tickets/{ticket_id}/events` | ✅ | ✅ | ✅ | — | — |
+| POST | `/api/v1/support-tickets/{ticket_id}/messages` | — | — | — | ✅ | — |
 
 ### training
 
@@ -597,10 +600,12 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | POST | `/api/v1/work-orders/import/confirm` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/work-orders/import/preview` | ✅ | ✅ | — | — | — |
 | GET | `/api/v1/work-orders/import/template` | ✅ | ✅ | — | — | — |
+| GET | `/api/v1/work-orders/ratings/summary` | ✅ | ✅ | — | — | — |
 | GET | `/api/v1/work-orders/{order_id}` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | POST | `/api/v1/work-orders/{order_id}/assign` | ✅ | ✅ | — | — | — |
 | GET | `/api/v1/work-orders/{order_id}/projects` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | PATCH | `/api/v1/work-orders/{order_id}/projects` | ✅ | ✅ | — | — | — |
+| POST | `/api/v1/work-orders/{order_id}/rating` | — | — | — | ✅ | — |
 | POST | `/api/v1/work-orders/{order_id}/status` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 
 ### work-windows
@@ -687,6 +692,7 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | PUT | `/api/v1/project-types/{type_id}` | ✅ | ✅ | — | — | — |
 | GET | `/api/v1/project-types/{type_id}/usage` | ✅ | ✅ | — | — | — |
 | GET | `/api/v1/projects/` | ✅ | ✅ | ✅ | ✅ | — |
+| GET | `/api/v1/search` | ✅ | ✅ | ✅ | ✅ | — |
 | GET | `/api/v1/services/` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | GET | `/api/v1/users/` | ✅ | ✅ | — | — | — |
 | GET | `/health` | 🌐 | 🌐 | 🌐 | 🌐 | 🌐 |

@@ -46,3 +46,4 @@ export * from "./time-entries";
 export * from "./workflow-templates";
 export * from "./accesos";
 export * from "./oficina";
+export * from "./search";

@@ -1,0 +1,59 @@
+.abrir {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.atajo {
+  font: inherit;
+  font-size: 0.72rem;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--muted);
+}
+
+@media (max-width: 700px) {
+  .rotulo, .atajo { display: none; }
+}
+
+.panel {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.campo { width: 100%; }
+
+.estado p { margin: 0; }
+
+.lista {
+  display: grid;
+  gap: 2px;
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
+}
+
+.grupo {
+  margin: 10px 0 2px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.opcion {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.activa {
+  background: var(--row-hover);
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}

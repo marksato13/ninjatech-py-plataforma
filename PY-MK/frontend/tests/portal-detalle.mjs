@@ -49,12 +49,14 @@ function render(page, { id, query }) {
     "@/lib/query-keys": { QK: new Proxy({}, { get: (_, key) => (arg) => [key, arg] }) },
     "@/components/ninja-dev/etiquetas": { fechaCorta: (day) => day, mensajeError: (e) => e?.message },
     "@/components/ordenes/etiquetas": { COTIZACION: {}, ORDEN: {}, dinero: (total) => total },
+    "@/components/ordenes/descargar-cotizacion": { DescargarCotizacion: () => "Descargar PDF" },
     "@/components/ordenes/piezas": {
       Insignia: () => null, Historial: () => null,
       ItemsDeCotizacion: () => "Partidas de la cotización",
       DatosDeOrden: ({ o }) => `Datos de ${o.title}`,
     },
     "@/components/ordenes/work-order-projects": { WorkOrderProjects: () => null },
+    "@/components/ordenes/valoracion": { ValorarOrden: () => null, OpinionClientes: () => "Opinión de los clientes" },
     "@/components/ordenes/ordenes.module.css": {},
     "@/components/ui/query-state": {
       LoadingState: ({ children }) => h("p", { role: "status" }, children),
