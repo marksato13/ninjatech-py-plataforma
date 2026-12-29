@@ -26,6 +26,7 @@ from app.db.session import SessionLocal
 
 # Catálogos y configuración. Todo lo demás se vacía.
 SE_CONSERVAN = frozenset({
+    "service_required_skills",  # El nivel requerido pertenece al catálogo.
     "organizations", "roles", "users", "business_lines", "areas", "project_types", "products", "services", "skills",
     "doc_types", "nav_visibility", "organization_alert_thresholds", "study_plans", "study_modules",
     "compliance_frameworks", "compliance_controls", "hardening_rules", "threats", "vulnerabilities", "netdoctor_issues",
@@ -47,7 +48,7 @@ SE_VACIAN = frozenset({
     # persona no existe, y conservarla exigiría hacerlo anulable, que sería
     # mentir sobre el modelo. Al vaciarla nadie desaparece de la planta: quien
     # no tiene fila se dibuja con los valores por defecto.
-    "office_presences",
+    "office_presences", "service_providers",
     "leads", "level_changes", "password_links", "account_recovery", "payment_milestones", "project_devices", "project_docs", "project_doc_versions", "project_evidence", "project_ideas", "project_links", "project_members", "project_team_confirmations", "project_teams",
     "alliance_partners", "alliance_assignments", "alliance_deliveries", "alliance_settlements", "alliance_profit_agreements",
     "project_messages", "project_phases", "project_plan_steps", "project_plans", "project_recommendations", "project_repositories", "repository_access_requests", "project_requirements", "project_tasks", "project_updates", "projects", "quote_items",

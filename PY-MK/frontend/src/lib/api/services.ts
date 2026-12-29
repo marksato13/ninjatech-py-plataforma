@@ -113,3 +113,13 @@ export function setServiceCapability(serviceId: number, item:
     method: enabled ? "PUT" : "DELETE", body,
   });
 }
+
+export type PersonalService = {
+  id: number;
+  title: string;
+  requirements: { name: string; minimum_level: number; approved_level: number | null }[] | null;
+};
+
+export function getMyServices(signal?: AbortSignal) {
+  return request<PersonalService[]>("/services/my-capabilities", { signal });
+}

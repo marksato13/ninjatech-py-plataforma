@@ -9,17 +9,20 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.common.filtro_lineas import limite
-from app.common.modulos_persona import exigir_destino, permite_destino
+from app.common.modulos_persona import apagados, exigir_destino, permite_destino
 from app.common.skill_levels import display_level
 from app.db.models.enums import RoleCode, SkillStatus, UserStatus
+from app.db.models.service import Service
 from app.db.models.service_capability import ServiceProvider, ServiceRequiredSkill
 from app.db.models.skill import Skill
 from app.db.models.user import User
 from app.db.models.user_skill import UserSkill
 from app.modules.audit.services.audit_service import AuditService
 from app.modules.auth.schemas import CurrentUser
-from app.modules.services import revisiones
-from app.modules.services.schemas.capability import ServiceCapabilities, ServiceProviderOption, ServiceSkillOption
+from app.modules.services import offers, revisiones
+from app.modules.services.schemas.capability import (
+    PersonalRequirement, PersonalService, ServiceCapabilities, ServiceProviderOption, ServiceSkillOption,
+)
 
 PROVIDER_ROLES = (RoleCode.SUPER_ADMIN, RoleCode.ADMIN, RoleCode.COLLABORATOR, RoleCode.PARTNER)
 
@@ -48,6 +51,35 @@ def _evidence(db: Session, user_ids: set[int], skill_ids: set[int]) -> dict[int,
             skills = result.setdefault(uid, {})
             skills[sid] = max(skills.get(sid, 0), int(level))
     return result
+
+
+def personal_services(db: Session, actor: CurrentUser) -> list[PersonalService]:
+    """Solo vínculos propios. El enlace habilita esta ficha mínima, incluso en ofertas internas."""
+    services = db.scalars(
+        select(Service).join(ServiceProvider, ServiceProvider.service_id == Service.id)
+        .where(ServiceProvider.user_id == actor.id, ServiceProvider.organization_id == actor.organization_id,
+               Service.organization_id == actor.organization_id, Service.active.is_(True))
+        .order_by(Service.title, Service.id)
+    )
+    training = "training" not in apagados(db, actor)
+    items = {s.id: PersonalService(id=s.id, title=s.title, requirements=[] if training else None)
+             for s in services if offers.in_window(s)}
+    if not items or not training:
+        return list(items.values())
+
+    requirements = db.execute(
+        select(ServiceRequiredSkill.service_id, Skill.id, Skill.name, ServiceRequiredSkill.minimum_level)
+        .join(Skill, Skill.id == ServiceRequiredSkill.skill_id)
+        .where(ServiceRequiredSkill.organization_id == actor.organization_id,
+               ServiceRequiredSkill.service_id.in_(items), Skill.is_active.is_(True))
+        .order_by(Skill.name, Skill.id)
+    ).all()
+    levels = _evidence(db, {actor.id}, {row[1] for row in requirements}).get(actor.id, {})
+    for service_id, skill_id, name, minimum in requirements:
+        items[service_id].requirements.append(PersonalRequirement(
+            name=name, minimum_level=minimum, approved_level=levels.get(skill_id)
+        ))
+    return list(items.values())
 
 
 def read(db: Session, actor: CurrentUser, service_id: int) -> ServiceCapabilities:

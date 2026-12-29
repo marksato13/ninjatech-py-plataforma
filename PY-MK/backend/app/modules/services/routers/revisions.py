@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.common.deps.auth import CurrentUser, require_roles
 from app.common.deps.database import get_db
 from app.db.models.enums import RoleCode
-from app.modules.services.schemas.capability import MinimumSkillLevel, ServiceCapabilities
+from app.modules.services.schemas.capability import MinimumSkillLevel, PersonalService, ServiceCapabilities
 from app.modules.services.schemas.revision import (
     OpenRevision,
     ServiceDraftAction,
@@ -71,6 +71,14 @@ def restore_revision(service_id: int, revision_id: int, user: CurrentUser = Depe
                      db: Session = Depends(get_db)):
     """Copia una versión anterior a un borrador nuevo. Vuelve a la web por la misma aprobación."""
     return service.restore_revision(db, user, service_id, revision_id)
+
+
+@router.get("/my-capabilities", response_model=list[PersonalService])
+def my_capabilities(
+    user: CurrentUser = Depends(require_roles(RoleCode.COLLABORATOR.value, RoleCode.PARTNER.value)),
+    db: Session = Depends(get_db),
+):
+    return capabilities.personal_services(db, user)
 
 
 @router.get("/{service_id}/capabilities", response_model=ServiceCapabilities)

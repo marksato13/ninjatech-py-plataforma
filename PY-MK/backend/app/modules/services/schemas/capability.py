@@ -28,3 +28,15 @@ class ServiceProviderOption(BaseModel):
 class ServiceCapabilities(BaseModel):
     skills: list[ServiceSkillOption]
     profiles: list[ServiceProviderOption] | None = None
+
+
+class PersonalRequirement(BaseModel):
+    name: str
+    minimum_level: int
+    approved_level: int | None
+
+
+class PersonalService(BaseModel):
+    id: int
+    title: str
+    requirements: list[PersonalRequirement] | None

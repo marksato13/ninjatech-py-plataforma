@@ -91,3 +91,36 @@ def test_capacidades_permisos_y_organizacion(http_client, db, setup):
     assert http_client.put(f"{base}/profiles/{org.u[CO]}", headers=org.h[AD]).status_code == 403
     assert _apagar(http_client, org, AD, "services").status_code == 200
     assert http_client.get(base, headers=org.h[AD]).status_code == 403
+
+
+@pytest.mark.parametrize("role", [CO, PARTNER])
+def test_servicios_propios_solo_activos_y_sin_datos_comerciales(http_client, db, setup, role):
+    from app.db.models.service import Service
+
+    org, skill_id, base = setup
+    mine = f"{API}/services/my-capabilities"
+    profile = f"{base}/profiles/{org.u[role]}"
+    assert http_client.get(mine, headers=org.h[role]).json() == []
+    assert http_client.put(profile, headers=org.h[SA]).status_code == 204
+    assert http_client.put(f"{base}/skills/{skill_id}", json={"minimum_level": 4}, headers=org.h[SA]).status_code == 204
+    service = db.get(Service, org.s)
+    service.is_public = False
+    db.commit()
+    assert http_client.get(mine, headers=org.h[role]).json() == [{
+        "id": org.s, "title": service.title, "requirements": [{
+            "name": db.get(Skill, skill_id).name, "minimum_level": 4,
+            "approved_level": 3 if role == CO else None,
+        }],
+    }]
+    stranger = PARTNER if role == CO else CO
+    assert http_client.get(mine, headers=org.h[stranger]).json() == []
+    assert http_client.get(mine, headers=_escenario(db).h[role]).json() == []
+    for denied in (CL, AD, SA):
+        assert http_client.get(mine, headers=org.h[denied]).status_code == 403
+    service.active = False
+    db.commit()
+    assert http_client.get(mine, headers=org.h[role]).json() == []
+    service.active = True
+    db.commit()
+    assert http_client.delete(profile, headers=org.h[SA]).status_code == 204
+    assert http_client.get(mine, headers=org.h[role]).json() == []
