@@ -81,15 +81,41 @@ class SavingsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.check()
 
+    def run_cli(self):
+        return subprocess.run(
+            [sys.executable, "-I", "-B", "-X", "utf8", str(ROOT / "comprobar_ahorro.py"), str(self.path)],
+            capture_output=True, encoding="utf-8", timeout=15,
+        )
+
+    def test_duplicate_keys_cannot_hide_measurements(self):
+        documents = (
+            '{"herramientas": null, "herramientas": []}',
+            r'{"herramientas": [{"registros": [null], "reg\u0069stros": []}]}',
+            '{"herramientas": [{"registros": [{"tiempoManualSegundos": 7, '
+            '"duracionSegundos": 12, "ahorroSegundos": 5, "ahorroSegundos": -5}]}]}',
+        )
+        for document in documents:
+            with self.subTest(document=document):
+                self.path.write_text(document, encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "clave repetida"):
+                    check_savings(self.path)
+
+    def test_cli_rejects_duplicate_keys_without_disclosing_them(self):
+        self.path.write_text(
+            '{"herramientas": [], "dato privado": "valor interno", "dato privado": "valor interno"}', encoding="utf-8"
+        )
+        result = self.run_cli()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("clave repetida", result.stderr)
+        self.assertNotIn("dato privado", result.stdout + result.stderr)
+        self.assertNotIn("valor interno", result.stdout + result.stderr)
+
     def test_cli_rejects_bad_record_without_disclosing_it(self):
         self.add(1, 1, 0)
         self.add(3, 4, 1, "nota privada", tool=1)
         original = json.dumps(self.data).encode()
         self.path.write_bytes(original)
-        result = subprocess.run(
-            [sys.executable, "-I", "-B", "-X", "utf8", str(ROOT / "comprobar_ahorro.py"), str(self.path)],
-            capture_output=True, encoding="utf-8", timeout=15,
-        )
+        result = self.run_cli()
         self.assertEqual(result.returncode, 1)
         self.assertIn("Herramienta 2, registro 1", result.stderr)
         self.assertNotIn("nota privada", result.stdout + result.stderr)

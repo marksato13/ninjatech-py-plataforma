@@ -36,9 +36,20 @@ def check_entry(entry: dict) -> bool:
     return True
 
 
+def unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    """Rechaza claves repetidas antes de que un valor oculte otra medición."""
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("El registro contiene una clave repetida en un mismo objeto JSON.")
+    return fields
+
+
 def check_savings(path: Path) -> tuple[int, int]:
     with path.open(encoding="utf-8-sig") as source:
-        data = json.load(source, parse_int=Decimal, parse_float=Decimal, parse_constant=Decimal)
+        data = json.load(
+            source, object_pairs_hook=unique_object,
+            parse_int=Decimal, parse_float=Decimal, parse_constant=Decimal,
+        )
 
     tools = data.get("herramientas") if isinstance(data, dict) else None
     if not isinstance(tools, list):
