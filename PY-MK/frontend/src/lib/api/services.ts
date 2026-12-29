@@ -1,14 +1,23 @@
 import { request } from "./client";
 
+export type OfferType = "service" | "solution" | "product" | "package";
+export type OfferDetails = {
+  kind: OfferType;
+  valid_from: string | null;
+  valid_until: string | null;
+  components: { service_id: number; service_title?: string | null; quantity: number; unit: string; duration_months: number | null }[];
+  private_repositories?: { label: string; url: string }[] | null;
+};
+
 /** El área puede completarse después del alta, antes de convertir una solicitud. */
-export type ServiceItem = { id: number; title: string; slug: string; area_id?: number | null; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public?: boolean; active: boolean };
+export type ServiceItem = { id: number; title: string; slug: string; area_id?: number | null; line_id?: number | null; offer_type?: OfferType | null; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public?: boolean; active: boolean };
 export type ServiceRequestItem = { id: number; service_id: number; requester_name: string; requester_email: string; status: string; request_type?: string | null; message?: string | null; created_at?: string | null; client_id?: number | null; project_id?: number | null; line_id?: number | null };
 
 export async function getServices(): Promise<ServiceItem[]> {
   return request<ServiceItem[]>("/services/");
 }
 
-export async function createService(payload: { title: string; slug: string; area_id?: number | null; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public?: boolean; active?: boolean }): Promise<ServiceItem> {
+export async function createService(payload: { title: string; slug: string; offer_type?: OfferType; area_id?: number | null; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public?: boolean; active?: boolean }): Promise<ServiceItem> {
   return request<ServiceItem>("/services/", { method: "POST", body: JSON.stringify(payload) });
 }
 
@@ -41,7 +50,7 @@ export async function convertServiceRequest(requestId: number, payload: { projec
 }
 
 // Borrador, aprobación e historial (20-P-12). La web solo cambia con `publishServiceDraft`.
-export type ServiceContent = { title: string; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public: boolean; active: boolean };
+export type ServiceContent = { offer_details?: OfferDetails | null; title: string; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public: boolean; active: boolean };
 export type ServiceRevision = ServiceContent & {
   id: number; service_id: number; revision: number; status: "draft" | "submitted" | "published" | "superseded"; edit_version: number;
   review_note?: string | null; edited_by_name?: string | null; approved_by_name?: string | null; approved_at?: string | null; updated_at: string;
@@ -80,4 +89,37 @@ export async function discardServiceDraft(serviceId: number, editVersion: number
 
 export async function restoreServiceRevision(serviceId: number, revisionId: number): Promise<ServiceRevisions> {
   return request<ServiceRevisions>(`/services/${serviceId}/revisions/${revisionId}/restore`, { method: "POST" });
+}
+
+export type ServiceCapabilities = {
+  skills: { id: number; name: string; active: boolean; minimum_level: number | null }[];
+  profiles: {
+    id: number; name: string; role: string; active: boolean; linked: boolean;
+    approved_levels: Record<number, number> | null;
+  }[] | null;
+};
+
+export function getServiceCapabilities(serviceId: number): Promise<ServiceCapabilities> {
+  return request<ServiceCapabilities>(`/services/${serviceId}/capabilities`);
+}
+
+export function setServiceCapability(serviceId: number, item:
+  | { kind: "skills"; id: number; level: number | null }
+  | { kind: "profiles"; id: number; linked: boolean }
+): Promise<void> {
+  const enabled = item.kind === "skills" ? item.level !== null : item.linked;
+  const body = item.kind === "skills" && enabled ? JSON.stringify({ minimum_level: item.level }) : undefined;
+  return request<void>(`/services/${serviceId}/capabilities/${item.kind}/${item.id}`, {
+    method: enabled ? "PUT" : "DELETE", body,
+  });
+}
+
+export type PersonalService = {
+  id: number;
+  title: string;
+  requirements: { name: string; minimum_level: number; approved_level: number | null }[] | null;
+};
+
+export function getMyServices(signal?: AbortSignal) {
+  return request<PersonalService[]>("/services/my-capabilities", { signal });
 }

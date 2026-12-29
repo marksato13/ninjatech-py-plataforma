@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { getStoredUser } from "@/lib/auth";
 import { useMiAcceso } from "@/lib/hooks/use-mi-acceso";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
@@ -8,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { ProjectIssues } from "@/components/tracking/project-issues";
 import { TeamProjectIssues } from "@/components/tracking/team-project-issues";
+import { ProjectEstimate } from "@/components/tracking/project-estimate";
 import { HitosDePago } from "@/components/tracking/hitos-de-pago";
 import { SeguimientoVista } from "@/components/tracking/seguimiento-vista";
 import { getRequisitos, type EstadoVersion } from "@/lib/api/requisitos";
@@ -70,6 +72,8 @@ export default function CentroDelProyectoPage() {
 function ProjectCenter() {
   const params = useParams();
   const { nivelDeRuta } = useMiAcceso();
+  const role = getStoredUser()?.role;
+  const canReadPayments = role === "admin" || role === "super_admin";
   const taskAccess = nivelDeRuta("/dashboard/mis-tareas");
   const canReadTasks = taskAccess === "read" || taskAccess === "write";
   const section = useSearchParams().get("seccion");
@@ -97,7 +101,8 @@ function ProjectCenter() {
             {canReadTasks && canManageTeam && <TeamProjectIssues projectId={id} hasRepository={hasRepository} />}
           </>
         )} />
-      <HitosDePago projectId={id} />
+      <ProjectEstimate key={`cost-${id}`} projectId={id} />
+      {canReadPayments && <HitosDePago projectId={id} />}
     </section>
   );
 }

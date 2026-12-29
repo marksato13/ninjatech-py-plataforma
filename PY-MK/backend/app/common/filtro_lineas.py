@@ -44,6 +44,11 @@ CON_LINEA = frozenset({"projects", "project_ideas", "leads", "work_requests", "s
 POR_PADRE: dict[str, tuple[str, str]] = {
     "acceptance_cases": ("project_id", "projects"),
     "acceptance_case_requirements": ("case_id", "acceptance_cases"),
+    "estimates": ("project_id", "projects"),
+    "estimate_items": ("estimate_id", "estimates"),
+    "rate_cards": ("project_id", "projects"),
+    "estimate_hours": ("project_id", "projects"),
+    "estimate_batches": ("project_id", "projects"),
     "payment_milestones": ("project_id", "projects"),
     "project_devices": ("project_id", "projects"),
     "project_docs": ("project_id", "projects"),
@@ -124,7 +129,7 @@ POR_PERSONA = frozenset({
 ESPECIALES = frozenset({
     "clients", "client_systems", "client_services", "service_requests", "service_revisions", "devices", "work_events", "audit_logs", "dashboard_goals",
     "study_progress", "risk_threats", "risk_vulnerabilities", "project_links",
-    "work_order_projects", "project_team_confirmations", "time_entries",
+    "work_order_projects", "order_deliveries", "project_team_confirmations", "time_entries",
 })
 
 # Sin línea: solo para quien lo ve todo.
@@ -145,6 +150,8 @@ LIBRES = frozenset({
     "vulnerabilities", "netdoctor_issues", "catalog_devices", "catalog_device_links", "catalog_device_summaries",
     "cve_inventory_cache", "ip_reputation_cache", "solutions",
     "workflow_template_versions", "workflow_template_steps", "project_teams", "alliance_partners",
+    # El editor comprueba el alcance del servicio y de las personas antes de consultar estos vínculos.
+    "service_required_skills", "service_providers",
 })
 
 _T = Base.metadata.tables
@@ -244,7 +251,7 @@ class Limite:
                 c("task_id").in_(self._ids("project_tasks")), c("work_order_id").in_(self._ids("work_orders")),
                 and_(c("task_id").is_(None), c("work_order_id").is_(None), c("project_id").in_(self._ids("projects"))),
             )
-        if tabla == "work_order_projects":
+        if tabla in {"work_order_projects", "order_deliveries"}:
             return and_(c("work_order_id").in_(self._ids("work_orders")), c("project_id").in_(self._ids("projects")))
         if tabla in {"audit_logs", "dashboard_goals"}:
             return c("user_id") == self.user_id

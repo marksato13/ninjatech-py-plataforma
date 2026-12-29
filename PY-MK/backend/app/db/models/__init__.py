@@ -45,6 +45,7 @@ from app.db.models.project_recommendation import ProjectRecommendation
 from app.db.models.project_requirement import ProjectRequirement
 from app.db.models.project_task import ProjectTask
 from app.db.models.project_tracking import ProjectDevice, ProjectUpdate
+from app.db.models.estimate import Estimate, EstimateItem, HourSuggestion, MilestoneBatch, RateCard
 from app.db.models.payment_milestone import PaymentMilestone
 from app.db.models.client_system import ClientSystem, ClientSystemEnvironment
 from app.db.models.client_system_deployment import ClientSystemDeployment
@@ -81,6 +82,7 @@ from app.db.models.workflow_template import WorkflowTemplateStep, WorkflowTempla
 from app.db.models.solution import Solution, SolutionLead, SolutionProject
 from app.db.models.nav_visibility import NavVisibility
 from app.db.models.service import Service
+from app.db.models.service_capability import ServiceProvider, ServiceRequiredSkill
 from app.db.models.service_request import ServiceRequest
 from app.db.models.security_event import SecurityEvent
 from app.db.models.service_revision import ServiceRevision
@@ -93,6 +95,7 @@ from app.db.models.study_plan import (
     StudyRepoAccessRequest,
 )
 from app.db.models.support_ticket import SupportTicket, SupportTicketEvent, TicketLink
+from app.db.models.order_delivery import OrderDelivery
 from app.db.models.work_order import Quote, QuoteItem, WorkEvent, WorkOrder, WorkRequest
 from app.db.models.work_order_project import WorkOrderProject
 from app.db.models.time_entry import TimeEntry
@@ -178,6 +181,7 @@ __all__ = [
     "NavVisibility",
     "ProjectDevice",
     "ProjectUpdate",
+    "Estimate", "EstimateItem", "HourSuggestion", "MilestoneBatch", "RateCard",
     "PaymentMilestone",
     "ClientSystem",
     "ClientSystemEnvironment",
@@ -207,6 +211,7 @@ __all__ = [
     "WorkRequest",
     "Quote",
     "QuoteItem",
+    "OrderDelivery",
     "WorkOrder",
     "WorkOrderProject",
     "TimeEntry",

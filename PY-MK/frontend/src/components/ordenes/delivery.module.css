@@ -1,0 +1,61 @@
+.panel {
+  margin: 4px 0 16px;
+  color: var(--text);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.editor, .fields, .choice, .list, .editor label {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.editor {
+  padding-top: 16px;
+  container-type: inline-size;
+}
+.panel :is(button, input, textarea, select, summary, a) {
+  min-height: 44px;
+  max-width: 100%;
+}
+.panel :is(button, input, textarea, select, summary, a):focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+.editor :is(input:not([type=checkbox]), textarea, select) {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  background: var(--panel-strong);
+  color: var(--text);
+  border: 1px solid var(--muted);
+  border-radius: var(--radius-control);
+  font: inherit;
+}
+.panel button { width: fit-content; white-space: normal; }
+.editor label { gap: 6px; }
+.editor .check, .bar, .bar a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.editor .check { flex-wrap: nowrap; cursor: pointer; }
+.check input { width: 20px; accent-color: var(--primary); flex: none; }
+.bar { justify-content: space-between; }
+.status { color: var(--brand-text); }
+.fields { margin: 0; border: 0; padding: 0; }
+.fields legend, .editor h4 { margin: 0; font-size: 1rem; font-weight: 700; }
+.fields legend { padding: 10px 0; }
+.grid, .evidence { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: start; }
+.evidence { padding: 14px 0; border-top: 1px solid var(--line); }
+.evidence p { color: var(--muted); font-size: .925rem; }
+.notice { padding: 10px 14px; border-left: 3px solid var(--warning); background: var(--bg-soft); }
+.record { border-top: 1px solid var(--line); }
+.record summary { cursor: pointer; padding: 12px 0; font-weight: 600; }
+.record p { padding: 6px 0; }
+.scope { white-space: pre-wrap; }
+.list progress { width: 100%; accent-color: var(--primary); height: 8px; }
+@container (min-width: 650px) {
+  .grid, .evidence { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 22px; }
+}

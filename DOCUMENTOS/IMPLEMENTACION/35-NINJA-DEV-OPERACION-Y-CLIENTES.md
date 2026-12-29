@@ -2,14 +2,46 @@
 
 > [Plan de operación y clientes](../PLANIFICACION/35-NINJA-DEV-OPERACION-Y-CLIENTES.md) · Creado el 2026-11-25 · Revisado en `5ec0a0f` el 2026-12-14 (33-P-12).
 
-Seis de las ocho entregas están integradas en `develop`. Falta el estimador y el mantenimiento depende de una decisión comercial.
+Seis de las ocho entregas están integradas en `develop`. El estimador está en revisión y el mantenimiento depende de una decisión comercial.
 
 ## Trabajo pendiente
 
 | ID | Estado | Criterio de cierre |
 |---|---|---|
-| 35-P-04 | Abierto · Estimador de costos | Tarifas visibles solo para administradores, versión aprobada inmutable y propuesta editable de hitos de pago C3. La cotización desde plantilla de 35-P-06 cubre el documento. |
+| 35-P-04 | En revisión · Estimador de costos | Tarifas visibles solo para administradores, versión aprobada inmutable y propuesta editable de hitos de pago C3. La cotización desde plantilla de 35-P-06 cubre el documento. |
 | 35-P-07 | Bloqueado · Mantenimiento y SLA | Mark debe definir horas incluidas por plan, diferencia entre incidencia y cambio, tiempos de respuesta y tratamiento del exceso. Hasta entonces, el plan de soporte de cada sistema es informativo. |
+
+### 35-P-04 · Estimación y propuesta de cobro
+
+En **Proyectos → Centro** el colaborador asignado con escritura propone sus horas para un rol. Si vuelve a indicar el mismo rol, se actualiza su propuesta. No recibe costos, tarifas ni totales. Administración necesita acceso a Proyectos y a Solicitudes y cotizaciones. El nivel más restrictivo de ambos gobierna la edición. Se mantiene el alcance de organización y línea.
+
+1. Con **Estimación de costos**, administración combina horas, infraestructura, licencias y soporte. Una tarifa anterior solo se ofrece para el mismo proyecto, rol y moneda. Cada partida aplica su riesgo y redondea al céntimo antes de sumar. Los conceptos mensuales tienen total propio.
+2. Guardar genera una versión. Enviar a revisión es interno. Una versión en revisión se aprueba o se devuelve. Las correcciones se guardan como otra versión sin sobrescribir las anteriores. Una edición desactualizada se rechaza con HTTP 409.
+3. En una versión aprobada, para un proyecto con cliente y sin plan previo, se ingresa el precio comercial y se ajustan los hitos sugeridos (50 %, 30 % y 20 %). Las fechas opcionales se guardan como días de calendario. No se cargan los importes internos en el formulario. Los porcentajes deben sumar 100 % y el último importe absorbe el redondeo.
+4. **Revisar y publicar hitos** solicita confirmación. Solo al aceptar se crean los hitos pendientes que ve el cliente. Si ya existe un plan se administra en Hitos de pago. La publicación por estimación se registra una sola vez por proyecto, incluso si después se eliminan hitos manualmente.
+5. En **Documentos → Cotización del proyecto**, la plantilla 35-P-06 toma los hitos comerciales y prepara un borrador interno. Administración revisa impuestos, alcance y condiciones antes de publicarlo. Este flujo no procesa pagos bancarios ni envía correos.
+
+**Revisión especial.** La migración `20261229_05` crea cinco tablas sin importar tarifas. La `20261229_06` asigna a las partidas la organización de su estimación. La reversión elimina las tablas de estimaciones, tarifas, horas y constancias de publicación. Los hitos de pago ya creados permanecen. En una instalación con datos se debe preservar ese historial antes de una reversión.
+
+[Reglas y transiciones](../../PY-MK/backend/app/modules/payments/estimator.py) · [Permisos y cotización](../../PY-MK/backend/tests/test_estimates.py) · [Cálculo de los hitos](../../PY-MK/frontend/tests/estimates.mjs)
+
+### Verificación local de 35-P-04 · 29 de diciembre de 2026
+
+| Estado | Prueba | Salida |
+|---|---|---|
+| Pasó | Estimaciones, pagos, alcance por línea y permisos individuales | `115 passed, 5 warnings in 964.48s (0:16:04)` |
+| Pasó | Estimador con la comprobación adicional de cotización y plantillas. Esta corrida repite las tres pruebas del estimador | `14 passed, 2 warnings in 134.34s (0:02:14)` |
+| Pasó | Interfaz, Centro, cobros y expediente | `ℹ tests 35` · `ℹ pass 35` · `ℹ fail 0` · `tests=0 eslint=0 tsc=0` |
+| Pasó | PostgreSQL 16 desechable con Alembic | `Running upgrade 20261229_04 -> 20261229_05` · `Running downgrade 20261229_05 -> 20261229_04` · `Running upgrade 20261229_04 -> 20261229_05` |
+| Pasó | Chrome local con datos de ejemplo, pantalla de 1440 px y 390 px | `PASS Chrome edición, aprobación, cancelar, confirmar, móvil` · `documento 201` · `PASS documento sin costos` |
+| Pasó | Teclado y roles en Chrome | `PASS sin consultas de cobros` · `collab PASS Proponer horas al proyecto` · `admin PASS Estimación de costos` |
+| Falló | Primera ejecución del PR, antes de clasificar las tablas | `FAILED tests/test_empezar_de_cero.py::test_toda_tabla_esta_clasificada` · `1 failed, 2268 passed` |
+| Pasó | Clasificación corregida, dependencias y tres pruebas de estimaciones | `5 passed, 2 warnings in 45.38s` |
+| Pasó | Partidas de una estimación ya guardada, migración 20261229_06, reversión a 05 y reaplicación | `No new upgrade operations detected.` · 2 de 2 partidas mantuvieron su organización. |
+| Pasó | Prueba de mutación en SQLite temporal. Al retirar el control de escritura de Cotizaciones la prueba falló como se esperaba | `AssertionError: assert 201 == 403` · `Mutación en SQLite temporal detectada.` |
+| No se ejecutó | Suite completa local, envío externo ni producción | Se probaron módulos afectados y el flujo con datos sintéticos. El servidor de correo estaba desconectado. El alcance se limita a una rama para revisión. |
+
+El caso del navegador usa S/ 34,95 de costo único y S/ 7,68 mensual. La cotización de ejemplo usa S/ 100,01. Al cancelar no se crean hitos. Al confirmar el reparto 45/30/25 quedan S/ 45,00, S/ 30,00 y S/ 25,01. Cliente y aliado se probaron por API. La prueba de Chrome cubrió administración, superadministración y colaborador.
 
 ## Entregas integradas
 

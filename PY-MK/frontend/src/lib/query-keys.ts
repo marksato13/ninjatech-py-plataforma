@@ -69,6 +69,7 @@ export const QK = {
   // Services
   highlights: () => ["homepage", "public"] as const,
   managedHighlights: () => ["services", "homepage", getStoredUser()?.id, getStoredUser()?.organization_id] as const,
+  myServices: (userId: number) => ["my-services", userId] as const,
   services:        ()                          => ["services"]                   as const,
   // Fuera de "services": refrescar el catálogo no debe pisar un formulario abierto.
   openRevisions:   ()                          => ["service-revisions", "open"]  as const,
@@ -133,6 +134,7 @@ export const QK = {
   trackingPhases:  (id: number)                => ["tracking-phases", id]        as const,
   projectEvidence: (id: number)                => ["project-evidence", id, getStoredUser()?.id ?? null] as const,
   projectPlan:     (id: number)                => ["project-plan", id]           as const,
+  projectEstimate: (id: number, userId: number) => ["project-estimate", id, userId] as const,
   paymentMilestones: (id: number)              => ["payment-milestones", id]     as const,
   cobros:          ()                          => ["payment-milestones", "all"]  as const,
   clientPayments:  (clientId?: number)         => ["payment-milestones", "client", ...(clientId ? [clientId] : [])] as const,
@@ -213,6 +215,7 @@ export const QK = {
   timeSummary:     (f?: object)                => ["time-entries", "summary", getStoredUser()?.id ?? null, f] as const,
   workOrder:       (id: number)                => ["work-orders", id]             as const,
   workOrderRatings: ()                         => ["work-orders", "ratings"]      as const,
+  orderDelivery: (id: number, project: number) => ["order-delivery", id, project, getStoredUser()?.id ?? null] as const,
   workOrderProjects: (id: number)              => ["work-order-projects", id, getStoredUser()?.id ?? null] as const,
   projectWorkOrders: (id: number)              => ["work-orders", "project", id, getStoredUser()?.id ?? null] as const,
 

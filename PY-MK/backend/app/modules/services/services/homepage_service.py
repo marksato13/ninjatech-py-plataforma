@@ -15,6 +15,7 @@ from app.db.models.organization import Organization
 from app.db.models.service import Service
 from app.modules.audit.services.audit_service import AuditService
 from app.modules.auth.schemas import CurrentUser
+from app.modules.services.offers import in_window
 from app.modules.services.schemas.homepage import ManagedHighlight, PublicHighlight, Selection
 
 video_types = {"video/webm": ".webm", "video/mp4": ".mp4"}
@@ -114,7 +115,7 @@ def homepage(db: Session) -> list[PublicHighlight]:
     stmt = _org_services(org_id).where(*_eligible()).order_by(Service.homepage_position, Service.id)
     return [
         PublicHighlight(slug=row.slug, title=row.title, summary=row.summary, media=_urls(row, private=False))
-        for row in db.scalars(stmt)
+        for row in db.scalars(stmt) if in_window(row)
     ]
 
 
@@ -154,7 +155,7 @@ def save_selection(db: Session, user: CurrentUser, payload: Selection):
 def public_media(db: Session, service_id: int, slot: str):
     org_id = settings.homepage_organization_id
     row = db.scalar(_org_services(org_id).where(Service.id == service_id, *_eligible())) if org_id else None
-    if row is None:
+    if row is None or not in_window(row):
         raise HTTPException(404, "Medio no encontrado", headers=headers)
     return _media_response(row, slot)
 

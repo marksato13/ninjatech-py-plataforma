@@ -83,7 +83,8 @@ def get_current_user(
     if user.role_code == RoleCode.PARTNER:
         path = request.scope["path"] if request is not None else ""
         method = request.method if request is not None else ""
-        if not ((method == "GET" and (path in {"/api/v1/auth/me", "/api/v1/navigation/me", "/api/v1/alliances/projects"}
+        if not ((method == "GET" and (path in {"/api/v1/auth/me", "/api/v1/navigation/me", "/api/v1/alliances/projects",
+                                                "/api/v1/services/my-capabilities"}
                                      or path.startswith("/api/v1/alliances/projects/")))
                 or (method in {"GET", "PUT"} and path == "/api/v1/dashboard-goals")
                 or (method == "POST" and path in _CON_CLAVE_TEMPORAL | {"/api/v1/auth/recovery/codes"})):

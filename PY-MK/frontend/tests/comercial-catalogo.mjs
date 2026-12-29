@@ -84,7 +84,7 @@ let scope;
 fixtures["@/components/commercial/access"] = { useCommercialAccess: () => scope };
 const dialogs = load("components/soluciones/dialogos.tsx");
 fixtures["@/components/soluciones/dialogos"] = dialogs;
-const PIEZAS = ["datos.ts", "areas.tsx", "nuevo-servicio.tsx", "convertir.tsx", "solicitudes.tsx", "catalogo.tsx"];
+const PIEZAS = ["ofertas.ts", "biblioteca-ofertas.tsx", "datos.ts", "areas.tsx", "nuevo-servicio.tsx", "convertir.tsx", "solicitudes.tsx", "capacidades.tsx", "catalogo.tsx"];
 /** Carga la pantalla con sus piezas reales; `propio` da a cada archivo sus sustitutos. */
 function serviceScreen(propio = () => ({})) {
   const piezas = {};
@@ -113,9 +113,10 @@ function render(page, modules, query = "", role = "admin", error = "") {
 test("Servicios reserva la creación a escritura y la portada y el borrado a superadministración", () => {
   const reader = render("services", { services: "read" });
   assert.match(reader, /Portal/);
-  assert.doesNotMatch(reader, /Nuevo servicio|Gestión de portada|Eliminar/);
+  assert.doesNotMatch(reader, /Biblioteca de ofertas|Nuevo servicio|Gestión de portada|Eliminar/);
   const editor = render("services", { services: "write" });
   assert.match(editor, /Nuevo servicio/);
+  assert.match(editor, /Biblioteca de ofertas/);
   assert.doesNotMatch(editor, /Gestión de portada|Eliminar/);
   const owner = render("services", {}, "", "super_admin");
   assert.match(owner, /Gestión de portada/);
@@ -214,7 +215,7 @@ function areaForm(query = "", conflict = "", { services: own = data.services } =
       const n = index.get(file) ?? 0;
       index.set(file, n + 1);
       const key = `${file}:${n}`;
-      if (!state.has(key)) state.set(key, initial);
+      if (!state.has(key)) state.set(key, typeof initial === "function" ? initial() : initial);
       return [state.get(key), (v) => { state.set(key, typeof v === "function" ? v(state.get(key)) : v); }];
     } },
     "react/jsx-runtime": { ...runtime, jsx: wrap(runtime.jsx), jsxs: wrap(runtime.jsxs) },

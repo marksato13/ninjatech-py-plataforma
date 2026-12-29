@@ -4,6 +4,13 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 
+def offer_kind(details: dict | None, category: str | None) -> str:
+    legacy = {"paquete": "package", "producto": "product", "solución": "solution"}
+    return (details or {}).get("kind") or legacy.get(
+        (category or "").partition(" · ")[0].strip().casefold(), "service"
+    )
+
+
 class Service(Base):
     __tablename__ = "services"
 
@@ -37,8 +44,14 @@ class Service(Base):
     is_public: Mapped[bool] = mapped_column(Boolean, default=True)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
 
+    offer_details: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+
     homepage_position: Mapped[int | None] = mapped_column(nullable=True)
     homepage_media: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+
+    @property
+    def offer_type(self) -> str:
+        return offer_kind(self.offer_details, self.category)
 
     organization = relationship("Organization", back_populates="services")
     area = relationship("Area", back_populates="services")

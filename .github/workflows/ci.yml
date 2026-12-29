@@ -61,6 +61,11 @@ jobs:
           test -s qa/piloto-local/test_evaluador.py
           python -I -B -m unittest discover -s qa/piloto-local -p test_evaluador.py -v
 
+      - name: Comprobar el cálculo del ahorro con mediciones ficticias
+        run: |
+          test -s qa/piloto-local/test_comprobar_ahorro.py
+          python -I -B -m unittest discover -s qa/piloto-local -p test_comprobar_ahorro.py -v
+
       - name: Comprobar el alcance de las entregas del piloto local
         run: |
           test -s qa/piloto-local/test_revisar_entrega.py

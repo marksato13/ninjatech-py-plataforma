@@ -25,7 +25,7 @@ from app.db.models.workflow_template import WorkflowTemplateVersion
 from app.db.repositories.base import Repository
 from app.modules.audit.services.audit_service import AuditService
 from app.modules.auth.schemas import CurrentUser
-from app.modules.services import revisiones
+from app.modules.services import offers, revisiones
 from app.modules.services.schemas import (
     ServiceArea,
     ServiceCreate,
@@ -83,14 +83,25 @@ def list_services(db: Session, current_user: CurrentUser | None) -> list[Service
         stmt = stmt.where(Service.active.is_(True), Service.is_public.is_(True))
         if current_user is not None:
             stmt = stmt.where(Service.organization_id == current_user.organization_id)
+    internal = current_user is not None and current_user.role in staff
+    rows = [row for row in db.scalars(stmt) if internal or offers.in_window(row)]
     if current_user is not None and "services" in apagados(db, current_user):
-        return [ServiceRead(id=s.id, title=s.title, slug="", is_public=s.is_public, active=s.active) for s in db.scalars(stmt)]
-    return [ServiceRead.model_validate(item) for item in db.scalars(stmt).all()]
+        return [ServiceRead(id=s.id, title=s.title, slug="", is_public=s.is_public, active=s.active) for s in rows]
+    visible = [ServiceRead.model_validate(item) for item in rows]
+    if current_user is None or current_user.role not in staff:
+        for item in visible:
+            item.line_id = None
+    return visible
 
 
 def create_service(db: Session, current_user: CurrentUser, payload: ServiceCreate) -> ServiceRead:
     # La organizacion sale de la sesion; lo que envie el cuerpo se ignora.
-    service = Service(**payload.model_dump(), organization_id=current_user.organization_id)
+    service = Service(**payload.model_dump(exclude={"offer_type"}), organization_id=current_user.organization_id)
+    if payload.offer_type:
+        service.offer_details = {"kind": payload.offer_type}
+    if offers.kind_of(service) == "package":
+        # Primero compone el paquete en el editor y luego envíalo a revisión.
+        service.is_public = False
     if payload.area_id is not None:
         _assign_area(db, current_user, service, payload.area_id)
     # Publicar es del super_admin: lo que un admin crea como publico nace interno y con esa version por aprobar.
@@ -123,13 +134,20 @@ def assign_service_area(
     service_id: int,
     payload: ServiceArea,
 ) -> ServiceRead:
+    offers.lock_catalog(db, current_user.organization_id)
     service = db.scalar(select(Service).where(
         Service.id == service_id, Service.organization_id == current_user.organization_id).with_for_update())
     if service is None:
         raise HTTPException(404, "Servicio no encontrado")
     if service.area_id is not None:
         raise HTTPException(409, "El servicio ya tiene un área. Actualiza el catálogo.")
+    before = service.line_id
     _assign_area(db, current_user, service, payload.area_id)
+    if before != service.line_id:
+        draft = revisiones.abierta(db, service)
+        linked = (service.offer_details or {}).get("components") or (draft and (draft.offer_details or {}).get("components"))
+        if linked or offers.dependents(db, service):
+            raise HTTPException(409, "Desvincula la composición antes de cambiar la línea del servicio")
     db.flush()
     AuditService(db).record(current_user.organization_id, "service.area_assigned", "services",
                             str(service.id), current_user.id, metadata_json=f'{{"area_id":{service.area_id}}}')
@@ -138,11 +156,14 @@ def assign_service_area(
 
 
 def delete_service(db: Session, current_user: CurrentUser, service_id: int) -> dict[str, str]:
+    offers.lock_catalog(db, current_user.organization_id)
     service = Repository(db).get_by_id(Service, service_id)
     if not service:
         raise HTTPException(status_code=404, detail="Servicio no encontrado")
     if service.organization_id != current_user.organization_id:
         raise HTTPException(status_code=404, detail="Servicio no encontrado")
+    if offers.dependents(db, service):
+        raise HTTPException(409, "Desvincula el servicio de sus paquetes antes de eliminarlo")
     en_uso = "Ese servicio está en uso: desactívalo en lugar de borrarlo"
     if db.scalar(select(WorkflowTemplateVersion.id).where(WorkflowTemplateVersion.service_id == service_id).limit(1)):
         raise HTTPException(status_code=409, detail=en_uso)
@@ -190,6 +211,9 @@ def create_service_request(
     # Solo se pide lo que esa persona ve en el catálogo.
     if payload.service_id not in {s.id for s in list_services(db, current_user) if s.active}:
         raise HTTPException(404, "Ese servicio no está disponible. Actualiza la página y elige otro.")
+    target = db.get(Service, payload.service_id)
+    if target is None or not offers.in_window(target):
+        raise HTTPException(404, "Ese servicio no está disponible en la fecha actual")
     data = payload.model_dump()
     # El client_id nunca lo decide quien envia el formulario: un cliente con
     # sesion queda enlazado a su empresa y a su correo; un anonimo, a ninguna.

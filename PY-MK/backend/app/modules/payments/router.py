@@ -26,9 +26,11 @@ from sqlalchemy.orm import Session
 from app.common.deps.auth import CurrentUser, get_current_user
 from app.common.deps.database import get_db
 from app.modules.payments import service
+from app.modules.payments.estimate_routes import router as estimate_router
 from app.modules.payments.schemas import CobrosOut, HitoIn, HitoUpdate, HitosOut, PagosClienteOut
 
 router = APIRouter(prefix="/payment-milestones", tags=["payment-milestones"])
+router.include_router(estimate_router)
 
 
 @router.get("", response_model=CobrosOut)

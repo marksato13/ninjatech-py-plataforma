@@ -54,7 +54,7 @@ function render(role, { path = role === "partner" ? "projects" : "home", visible
   const enabled = [];
   const client = new QueryClient();
   const values = {
-    getMe: viewer, getAlerts: [],
+    getMe: viewer, getMyServices: [], getAlerts: [],
     getMiAcceso: { role, menus: Object.fromEntries(routes.collaborator.map(route => [route, "read"])) },
     getMisMenus: { role: menuRole, portal: visible, staff: visible, blocked },
     getProjectDocs: [doc], getProjects: [], getDevices: [], getAllianceProjects: [],
@@ -96,6 +96,7 @@ function render(role, { path = role === "partner" ? "projects" : "home", visible
   fixtures["@/lib/query-keys"] = load("lib/query-keys.ts", fixtures);
   fixtures["@/components/dashboard/inicio/personal-chart"] = fixtures["./personal-chart"] =
     load(`${folder}/personal-chart.tsx`, fixtures);
+  fixtures["@/components/servicios/mis-servicios"] = load("components/servicios/mis-servicios.tsx", fixtures);
   fixtures["@/components/dashboard/inicio/personal-portal"] = load(`${folder}/personal-portal.tsx`, fixtures);
   fixtures["@/components/ordenes/etiquetas"] = load("components/ordenes/etiquetas.ts", fixtures);
   fixtures["@/components/dashboard/inicio/pendientes-cliente"] = load(`${folder}/pendientes-cliente.tsx`, fixtures);
@@ -148,7 +149,7 @@ test("Mi trabajo reutiliza la campana para avisar de certificaciones propias mie
 
 test("una ruta oculta o bloqueada tampoco aporta cifras de caché al colaborador", () => {
   const { html, enabled } = render("collaborator", { visible: [ordersRoute, tasksRoute], blocked: [tasksRoute] });
-  assert.deepEqual(enabled, ["getMe", "getMisMenus", "getMiAcceso", "getWorkOrders"]);
+  assert.deepEqual(enabled, ["getMe", "getMisMenus", "getMiAcceso", "getWorkOrders", "getMyServices"]);
   assert.match(html, /No tienes órdenes activas/);
   assert.doesNotMatch(html, /work\/max|Tickets|Tareas|Revisar|Urgente/);
 });
@@ -157,7 +158,7 @@ test("el nivel individual prevalece aunque el menú del colaborador siga visible
   const { html, enabled } = render("collaborator", { data: {
     getMiAcceso: { role: "collaborator", menus: { [tasksRoute]: "none", [ticketsRoute]: "write" } },
   } });
-  assert.deepEqual(enabled, ["getMe", "getMisMenus", "getMiAcceso", "getSupportTickets"]);
+  assert.deepEqual(enabled, ["getMe", "getMisMenus", "getMiAcceso", "getSupportTickets", "getMyServices"]);
   assert.match(html, /Urgente/);
   assert.doesNotMatch(html, /work\/max|Órdenes|Tareas internas|Preparar/);
 });
@@ -205,7 +206,7 @@ test("el aliado distingue lo propio y lo compartido sin consultar fichas ni dato
       shared_deliveries_count: 1, settlements: [{ concept: "Privado" }] },
     { id: 2, name: "Puente", assignments_count: 1, own_deliveries_count: 0, shared_deliveries_count: 4 },
   ] } });
-  assert.deepEqual(enabled, ["getMisMenus", "getAllianceProjects"]);
+  assert.deepEqual(enabled, ["getMisMenus", "getAllianceProjects", "getMyServices"]);
   assert.match(html, /partner\/min\/1/);
   assert.match(html, /2 asignaciones/);
   assert.match(html, /Propias <b>3<\/b>/);
@@ -389,4 +390,30 @@ test("el día de Lima decide vencido, hoy y próximo", () => {
   assert.equal(grupoDe("2026-12-28", "2026-12-28"), "hoy");
   assert.equal(grupoDe("2026-12-29", "2026-12-28"), "proximo");
   assert.equal(grupoDe(null, "2026-12-28"), "sin-fecha");
+});
+
+test("Los servicios vinculados solo aparecen con acceso vigente y datos propios", () => {
+  const data = { getMyServices: [{ id: 4, title: "Acompañamiento cloud",
+    requirements: [{ name: "Redes", minimum_level: 4, approved_level: 3 }] }] };
+  for (const role of ["collaborator", "partner"]) {
+    const { html } = render(role, { data });
+    assert.match(html, /Acompañamiento cloud/);
+    assert.match(html, /0 de 1 requisitos cumplidos/);
+    assert.doesNotMatch(render(role, { data, failed: ["getMyServices"] }).html, /Acompañamiento cloud/);
+  }
+  assert.doesNotMatch(render("client", { data, path: "projects" }).html, /Acompañamiento cloud/);
+  assert.doesNotMatch(render("collaborator", { data, blocked: ["/dashboard/services"] }).html, /Acompañamiento cloud/);
+});
+
+test("El aliado con ficha personal y sin contrato no consulta proyectos ni metas", () => {
+  const getMisMenus = { role: "partner", blocked: [], portal: [], personal_services_only: true };
+  const data = { getMisMenus, getMyServices: [{ id: 17, title: "Correo QA", requirements: [] }] };
+  const result = render("partner", { data });
+  assert.match(result.html, /Correo QA/);
+  assert.deepEqual(result.enabled, ["getMisMenus", "getMyServices"]);
+  for (const blocked of [["/portal"], ["/portal/projects"], ["/dashboard/services"]]) {
+    const hidden = render("partner", { data: { ...data, getMisMenus: { ...getMisMenus, blocked } } });
+    assert.deepEqual(hidden.enabled, ["getMisMenus"]);
+    assert.doesNotMatch(hidden.html, /Correo QA/);
+  }
 });

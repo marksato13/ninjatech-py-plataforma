@@ -45,6 +45,8 @@ const { default: Center } = load("app/(admin)/dashboard/projects/[projectId]/cen
   "@/components/tracking/seguimiento-vista": { SeguimientoVista },
   "@/components/tracking/project-issues": { ProjectIssues: () => null },
   "@/components/tracking/team-project-issues": { TeamProjectIssues: () => null },
+  "@/lib/auth": { getStoredUser: () => ({ role: "admin" }) },
+  "@/components/tracking/project-estimate": { ProjectEstimate: () => null },
   "@/components/tracking/hitos-de-pago": { HitosDePago: () => null },
 });
 const { Requisitos } = cargarRequisitos(load, {

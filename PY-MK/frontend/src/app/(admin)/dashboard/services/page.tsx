@@ -3,10 +3,12 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Inbox, Layers, Plus } from "lucide-react";
+import { BookOpen, Inbox, Layers, Plus } from "lucide-react";
 import { useCommercialAccess } from "@/components/commercial/access";
 import { ServiceEditor } from "@/components/dashboard/service-editor";
 import { AsignarArea } from "@/components/servicios/areas";
+import { BibliotecaOfertas } from "@/components/servicios/biblioteca-ofertas";
+import type { Oferta } from "@/components/servicios/ofertas";
 import { CatalogoServicios } from "@/components/servicios/catalogo";
 import { ConvertirSolicitud } from "@/components/servicios/convertir";
 import { ESTADOS, perdida } from "@/components/servicios/datos";
@@ -41,6 +43,9 @@ function ServiceWorkspace() {
   const [query, setQuery] = useState("");
   const [filtros, setFiltros] = useState({ query: "", publication: "active" });
   const [createOpen, setCreateOpen] = useState(false);
+  const [library, setLibrary] = useState(false);
+  const [offer, setOffer] = useState<Oferta | null>(null);
+  const showLibrary = library && !inbox && canManage;
   const [assigningId, setAssigningId] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [conversion, setConversion] = useState<{ request: ServiceRequestItem; open: boolean } | null>(null);
@@ -54,6 +59,7 @@ function ServiceWorkspace() {
     if (state) target.set("status", state);
     if (service) target.set("service", service);
     if (keepLine && mode !== preferred) target.set("line", mode);
+    setLibrary(false);
     if (inbox !== Boolean(state) || requestId) setQuery("");
     router.push(target.size ? `/dashboard/services?${target}` : "/dashboard/services", { scroll: false });
   }
@@ -90,22 +96,26 @@ function ServiceWorkspace() {
     <section className="page-stack">
       <div className="section-heading">
         <h2>Servicios</h2>
-        {canManage && !inbox && <Button onClick={() => setCreateOpen(true)}><Plus size={18} aria-hidden="true" />Nuevo servicio</Button>}
+        {canManage && !inbox && !showLibrary && <Button onClick={() => setCreateOpen(true)}><Plus size={18} aria-hidden="true" />Nuevo servicio</Button>}
       </div>
 
       <div className="tab-list items-center" role="group" aria-label="Vista de servicios">
-        <button type="button" className={`tab ${!inbox ? "tab-active" : ""}`} aria-pressed={!inbox} onClick={() => navigate("")}>
+        <button type="button" className={`tab ${!inbox && !showLibrary ? "tab-active" : ""}`} aria-pressed={!inbox && !showLibrary} onClick={() => navigate("")}>
           <Layers size={18} aria-hidden="true" />Catálogo
         </button>
         <button type="button" className={`tab ${inbox ? "tab-active" : ""}`} aria-pressed={inbox} onClick={() => navigate("all")}>
           <Inbox size={18} aria-hidden="true" />Solicitudes recibidas
           <span className="tabular-nums">{ready ? requests.length : queue.isError || lineError ? "—" : "…"}</span>
         </button>
+        {canManage && <button type="button" className={showLibrary ? "tab tab-active" : "tab"} aria-pressed={showLibrary}
+          onClick={() => { if (inbox) navigate(""); setLibrary(true); }}>
+          <BookOpen size={18} aria-hidden="true" />Biblioteca de ofertas
+        </button>}
         {mode !== preferred && <Button variant="link" onClick={() => navigate(inbox ? "all" : "", "", false)}>Ver todas las líneas</Button>}
         {scoped && <span className="muted-small">Vista {NOMBRE_MODO[mode]}</span>}
       </div>
 
-      {!inbox ? (
+      {showLibrary ? <BibliotecaOfertas onUse={setOffer} /> : !inbox ? (
         <CatalogoServicios catalog={catalog} mode={mode} filtros={filtros} onFiltros={setFiltros} counts={ready ? counts : undefined}
           asignar={asignar} onEdit={setEditingId} onRequests={(id) => navigate("all", String(id))} />
       ) : queueLost || lineError || perdida(catalog) ? (
@@ -145,9 +155,11 @@ function ServiceWorkspace() {
       )}
 
       {assigning && !assigning.area_id && <AsignarArea key={assigning.id} service={assigning} onClose={() => setAssigningId(null)} />}
-      {editing && <ServiceEditor key={editing.id} service={editing} canPublish={isSuperAdmin} onClose={() => setEditingId(null)} />}
+      {editing && <ServiceEditor key={editing.id} service={editing} services={services} canPublish={isSuperAdmin} onClose={() => setEditingId(null)} />}
       {canConvert && conversion && <ConvertirSolicitud key={conversion.request.id} request={conversion.request} isOpen={conversion.open}
         serviceName={serviceName(conversion.request.service_id)} onClose={() => setConversion({ ...conversion, open: false })} />}
+      {canManage && offer && <NuevoServicio isOpen oferta={offer} canPublish={isSuperAdmin} onClose={() => setOffer(null)}
+        onCreated={() => { setOffer(null); setLibrary(false); setFiltros({ query: "", publication: "all" }); }} />}
       {canManage && <NuevoServicio isOpen={createOpen} canPublish={isSuperAdmin} onClose={() => setCreateOpen(false)} onCreated={(created) => {
         setCreateOpen(false);
         setFiltros({ query: "", publication: created.active ? "active" : "inactive" });

@@ -34,7 +34,7 @@ export function ProjectDocuments({ projectId, canUploadDocs }: { projectId: numb
       ) : (
         <div className="doc-grid">
           {docs.map((doc) => (
-            <article className="panel doc-card" key={doc.id}>
+            <article className="panel doc-card" id={"documento-" + doc.id} key={doc.id}>
               <div className="doc-card__head">
                 <div>
                   <p className="eyebrow">Documento</p>

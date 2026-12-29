@@ -2,7 +2,7 @@
 
 <!-- Generado por PY-MK/backend/scripts/matriz_de_acceso.py. No editar a mano. -->
 
-**500 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
+**514 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
 
 ## Cómo leerla
 
@@ -239,6 +239,11 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | GET | `/api/v1/payment-milestones/clients/{client_id}` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | GET | `/api/v1/payment-milestones/projects/{project_id}` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | POST | `/api/v1/payment-milestones/projects/{project_id}` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
+| GET | `/api/v1/payment-milestones/projects/{project_id}/estimate` | ✅ | ✅ | — | — | — |
+| POST | `/api/v1/payment-milestones/projects/{project_id}/estimate` | ✅ | ✅ | — | — | — |
+| PUT | `/api/v1/payment-milestones/projects/{project_id}/estimate/hours` | — | — | ✅ | — | — |
+| POST | `/api/v1/payment-milestones/projects/{project_id}/estimate/milestones` | ✅ | ✅ | — | — | — |
+| POST | `/api/v1/payment-milestones/projects/{project_id}/estimate/review` | ✅ | ✅ | — | — | — |
 | DELETE | `/api/v1/payment-milestones/{milestone_id}` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | PUT | `/api/v1/payment-milestones/{milestone_id}` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | GET | `/api/v1/project-docs` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
@@ -413,6 +418,7 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | GET | `/api/v1/services/homepage/manage/{service_id}/media/{slot}` | ✅ | — | — | — | — |
 | POST | `/api/v1/services/homepage/manage/{service_id}/media/{slot}` | ✅ | — | — | — | — |
 | GET | `/api/v1/services/homepage/media/{service_id}/{slot}` | 🌐 | 🌐 | 🌐 | 🌐 | 🌐 |
+| GET | `/api/v1/services/my-capabilities` | — | — | ✅ | — | ✅ |
 | GET | `/api/v1/services/requests` | ✅ | ✅ | — | ✅ | — |
 | POST | `/api/v1/services/requests` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | PATCH | `/api/v1/services/requests/{request_id}` | ✅ | ✅ | — | — | — |
@@ -420,6 +426,11 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | GET | `/api/v1/services/revisions/open` | ✅ | ✅ | — | — | — |
 | DELETE | `/api/v1/services/{service_id}` | ✅ | — | — | — | — |
 | PATCH | `/api/v1/services/{service_id}/area` | ✅ | ✅ | — | — | — |
+| GET | `/api/v1/services/{service_id}/capabilities` | ✅ | ✅ | — | — | — |
+| DELETE | `/api/v1/services/{service_id}/capabilities/profiles/{user_id}` | ✅ | ✅ | — | — | — |
+| PUT | `/api/v1/services/{service_id}/capabilities/profiles/{user_id}` | ✅ | ✅ | — | — | — |
+| DELETE | `/api/v1/services/{service_id}/capabilities/skills/{skill_id}` | ✅ | ✅ | — | — | — |
+| PUT | `/api/v1/services/{service_id}/capabilities/skills/{skill_id}` | ✅ | ✅ | — | — | — |
 | DELETE | `/api/v1/services/{service_id}/draft` | ✅ | ✅ | — | — | — |
 | PUT | `/api/v1/services/{service_id}/draft` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/services/{service_id}/draft/publish` | ✅ | — | — | — | — |
@@ -605,6 +616,9 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | POST | `/api/v1/work-orders/{order_id}/assign` | ✅ | ✅ | — | — | — |
 | GET | `/api/v1/work-orders/{order_id}/projects` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | PATCH | `/api/v1/work-orders/{order_id}/projects` | ✅ | ✅ | — | — | — |
+| GET | `/api/v1/work-orders/{order_id}/projects/{project_id}/delivery` | ✅ | ✅ | — | — | — |
+| POST | `/api/v1/work-orders/{order_id}/projects/{project_id}/delivery` | ✅ | ✅ | — | — | — |
+| POST | `/api/v1/work-orders/{order_id}/projects/{project_id}/delivery/approve` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/work-orders/{order_id}/rating` | — | — | — | ✅ | — |
 | POST | `/api/v1/work-orders/{order_id}/status` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 
