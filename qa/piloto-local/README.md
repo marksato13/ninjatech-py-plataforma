@@ -89,3 +89,22 @@ En la copia, anota en `baseVerificada` el SHA de `git rev-parse HEAD` tras contr
   (`adoptar`, `ajustar` o `retirar`). Adopta solo con mejora demostrada y sin ampliar permisos.
   Si decides ajustar, indica qué se debe volver a probar. Conserva la decisión y las métricas
   agregadas. Mantén los registros individuales fuera de Git.
+
+### Comprobar los tiempos
+
+Desde esta carpeta, indica la ruta de la copia local del registro.
+
+```sh
+python -I -B comprobar_ahorro.py /ruta/local/evaluacion.json
+```
+
+El comando comprueba la resta exacta en segundos, incluidos los decimales.
+Por ejemplo, 7 segundos manuales y 12 con el agente dan un ahorro de −5 segundos.
+Un tiempo de cero es válido. Si las tareas no son comparables, deja el ahorro en
+`null` y explica el motivo en `limitaciones`, aunque tengas ambos tiempos.
+
+La salida separa los cálculos comprobados de las entradas sin cálculo con motivo.
+Si hay un error, el comando devuelve 1 e indica la posición de la herramienta y
+del registro cuando es posible. No imprime los datos de la tarea ni cambia el archivo.
+La plantilla vacía informa que no hay registros. Revisa por separado la comparabilidad,
+las evidencias y la decisión de cada piloto.
