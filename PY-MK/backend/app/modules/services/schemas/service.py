@@ -15,7 +15,7 @@ class ServiceRead(ORMModel):
     price_label: str | None = None
     is_public: bool = True
     active: bool
-    offer_type: OfferType = "service"
+    offer_type: OfferType | None = None
     line_id: int | None = None
     # Area del servicio: el panel lo usa para filtrar por modo Ninja Sec / Ninja Dev.
     area_id: int | None = None

@@ -10,7 +10,7 @@ export type OfferDetails = {
 };
 
 /** El área puede completarse después del alta, antes de convertir una solicitud. */
-export type ServiceItem = { id: number; title: string; slug: string; area_id?: number | null; line_id?: number | null; offer_type?: OfferType; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public?: boolean; active: boolean };
+export type ServiceItem = { id: number; title: string; slug: string; area_id?: number | null; line_id?: number | null; offer_type?: OfferType | null; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public?: boolean; active: boolean };
 export type ServiceRequestItem = { id: number; service_id: number; requester_name: string; requester_email: string; status: string; request_type?: string | null; message?: string | null; created_at?: string | null; client_id?: number | null; project_id?: number | null; line_id?: number | null };
 
 export async function getServices(): Promise<ServiceItem[]> {
