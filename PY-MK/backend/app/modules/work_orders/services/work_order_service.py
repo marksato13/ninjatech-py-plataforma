@@ -35,6 +35,7 @@ from app.db.models.project_member import ProjectMember
 from app.db.models.user import User
 from app.db.models.work_order import Quote, QuoteItem, WorkEvent, WorkOrder, WorkRequest
 from app.db.models.work_order_project import WorkOrderProject
+from app.db.models.work_order_rating import WorkOrderRating
 from app.modules.audit.services.audit_service import AuditService
 from app.modules.work_orders.schemas import work_order as sc
 from app.modules.work_orders.services.quote_pdf import build_quote_pdf
@@ -481,7 +482,55 @@ class WorkOrderService:
         return tipo(**self._order_out(o).model_dump(),
                     items=[sc.WorkOrderItemOut(**self._campos(i, sc.WorkOrderItemOut))
                            for i in self._items(o.quote_id)],
-                    events=self._eventos(o))
+                    events=self._eventos(o),
+                    rating=self._valoracion(o.id))
+
+    # ------------------------------------------------------- valoración (D-44)
+
+    def _valoracion(self, order_id: int) -> sc.WorkOrderRatingOut | None:
+        v = self.db.scalar(select(WorkOrderRating).where(
+            WorkOrderRating.work_order_id == order_id,
+            WorkOrderRating.organization_id == self.user.organization_id))
+        return sc.WorkOrderRatingOut(score=v.score, comment=v.comment, created_at=v.created_at) if v else None
+
+    def rate_order(self, order_id: int, p: sc.WorkOrderRatingIn) -> sc.WorkOrderRatingOut:
+        """El cliente de la orden la valora una vez, después de su conformidad. Es opcional."""
+        if not self._es_cliente():
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Solo el cliente valora su orden.")
+        o = self._order(order_id, bloquear=True)  # su empresa y su cliente; si no, 404
+        if o.status not in ("accepted", "closed"):
+            raise _conflicto("Se valora después de dar la conformidad.")
+        if self._valoracion(o.id) is not None:
+            raise _conflicto("Ya valoraste esta orden.")
+        v = WorkOrderRating(organization_id=o.organization_id, work_order_id=o.id, client_id=o.client_id,
+                            score=p.score, comment=p.comment or None, created_by=self.user.id)
+        self.db.add(v)
+        self.db.flush()
+        # La nota queda en la auditoría; el comentario, no: solo en la valoración.
+        self._auditoria.append(("work_order.rated", "work_orders", str(o.id),
+                                json.dumps({"score": p.score, "with_comment": bool(v.comment)})))
+        self._confirmar()
+        return self._valoracion(o.id)
+
+    def rating_summary(self, recientes: int = 20) -> sc.WorkOrderRatingSummary:
+        """Gestión: promedio y comentarios de su organización. Sin valoraciones, sin promedio."""
+        org = self.user.organization_id
+        cantidad, promedio = self.db.execute(
+            select(func.count(WorkOrderRating.id), func.avg(WorkOrderRating.score))
+            .where(WorkOrderRating.organization_id == org)).one()
+        filas = self.db.execute(
+            select(WorkOrderRating, WorkOrder.number, Client.company_name)
+            .join(WorkOrder, WorkOrder.id == WorkOrderRating.work_order_id)
+            .join(Client, Client.id == WorkOrderRating.client_id)
+            .where(WorkOrderRating.organization_id == org, WorkOrder.organization_id == org)
+            .order_by(WorkOrderRating.created_at.desc(), WorkOrderRating.id.desc())
+            .limit(recientes)).all()
+        return sc.WorkOrderRatingSummary(
+            count=cantidad,
+            average=round(float(promedio), 2) if cantidad else None,
+            recent=[sc.WorkOrderRatingSummaryItem(
+                score=v.score, comment=v.comment, created_at=v.created_at, work_order_id=v.work_order_id,
+                work_order_number=numero, client_name=cliente) for v, numero, cliente in filas])
 
     def list_order_projects(self, order_id: int) -> list[sc.WorkOrderProjectOut]:
         o = self._order(order_id)

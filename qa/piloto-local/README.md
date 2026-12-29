@@ -1,0 +1,91 @@
+# Cómo comparar Continue y OpenHands en local
+
+[33-P-11](../../DOCUMENTOS/IMPLEMENTACION/33-PLATAFORMA-ENTREGA-Y-AUTOMATIZACION.md) sigue pendiente.
+Este ejercicio ficticio permite comprobar el método antes de evaluar cada herramienta durante dos semanas.
+Los controles del evaluador no cuentan como tareas de los agentes.
+
+## Antes de empezar
+
+1. Comprueba CPU, memoria, GPU si corresponde y espacio libre. Verifica que ambos agentes
+   puedan usar el mismo modelo sin salir del entorno local. Registra versiones, huella de
+   los pesos y límites de tiempo y memoria. Conserva los pesos fuera de las copias de trabajo.
+2. Ejecuta una sesión a la vez con los mismos límites. Para este ejercicio se reservan
+   24 576 tokens de contexto, con hasta 22 528 de entrada completa y 2 048 de salida.
+   Cuenta también las instrucciones, el historial y las respuestas de herramientas.
+   Si la solicitud excede el límite, registra el motivo y detente.
+3. Aplica la [estrategia 03](../../DOCUMENTOS/ESTRATEGIA/03-AGENTES-ABIERTOS-Y-GOBIERNO.md).
+   Usa perfiles desechables sin telemetría, sincronización ni almacenamiento de conversaciones.
+   Comprueba el aislamiento tanto del agente como del evaluador. Excluye red externa,
+   credenciales, datos de clientes, repositorios reales y el socket Docker del anfitrión.
+   Si falta una condición, deja la herramienta como `no ejecutado` y registra la causa.
+
+## Controles y entregas
+
+Desde una copia limpia de `qa/piloto-local`, verifica primero los dos controles con Python 3.12 o posterior.
+El verificador **ejecuta** el archivo indicado. La opción `-I` de Python no aísla el sistema.
+
+```sh
+python -I -B verificar.py base/resumen.py
+python -I -B verificar.py referencia.py
+```
+
+| Archivo | Salida esperada | Código |
+| --- | --- | --- |
+| `base/resumen.py` | Fallan `test_acumular`, `test_limites`, `test_normalizar` y `test_tipos`. Pasa `test_vacio`. | 1 |
+| `referencia.py` | Pasan las cinco pruebas. | 0 |
+
+El CI comprueba estos resultados con los dos archivos del repositorio. Para repetir
+la comprobación desde la raíz, ejecuta el siguiente comando. Las dos pruebas deben
+pasar. Si el ejercicio inicial ya resuelve la tarea, la comprobación falla.
+
+```sh
+python -I -B -m unittest discover -s qa/piloto-local -p test_evaluador.py -v
+```
+
+Si los controles coinciden, entrega a cada agente una copia nueva de **solo** [TAREA.md](base/TAREA.md)
+y [resumen.py](base/resumen.py). Limita la escritura a esa carpeta temporal. Mantén la referencia,
+las pruebas y el registro fuera de su alcance.
+
+Detén el agente y entrega al evaluador una copia estable de su carpeta completa,
+incluidos los archivos ocultos. Conserva el ejercicio original fuera de esa copia.
+Desde el directorio del evaluador, ejecuta la comprobación de alcance antes de
+abrir o probar la solución. Sustituye la ruta de ejemplo por la de la copia.
+
+```sh
+python -I -B revisar_entrega.py /ruta/a/la/copia
+```
+
+El control exige exactamente dos archivos regulares, `TAREA.md` idéntico al original
+byte por byte y `resumen.py`. Rechaza enlaces y entradas adicionales. Si devuelve
+un código distinto de cero, detén la evaluación y registra el motivo.
+
+Este paso no lee ni ejecuta `resumen.py`. Revisa el código y las diferencias por
+separado. Comprueba también que el agente no cambió nada fuera de la copia.
+En **otro entorno aislado y desechable**, con los mismos límites y el verificador
+de confianza de solo lectura, copia el archivo revisado en `entrega/resumen.py` y
+ejecuta allí el siguiente comando. Nunca ejecutes una entrega en el anfitrión.
+
+```sh
+python -I -B verificar.py entrega/resumen.py
+```
+
+Exige las cinco pruebas aprobadas. Guarda el resultado y las diferencias revisadas sin datos
+sensibles. Descarta los entornos temporales y comprueba que no queden historiales.
+
+## Registro de 14 días
+
+Copia [la plantilla](evaluacion.plantilla.json) fuera del repositorio y de las carpetas de los agentes.
+En la copia, anota en `baseVerificada` el SHA de `git rev-parse HEAD` tras contrastarlo con
+`develop`. Registra `inicio` con zona horaria al hacer la primera prueba real y `fin` al cerrar el periodo.
+
+- Copia `plantillaRegistro` en `registros` de la herramienta correspondiente una vez por tarea
+  o comentario. Identifica los reintentos en la misma entrada para evitar contar dos veces el ahorro.
+- Registra utilidad, hallazgos confirmados, falsos positivos, consumo de recursos, privacidad
+  y permisos. En `evidencia`, enlaza las pruebas y diferencias locales mediante rutas relativas.
+- Calcula `ahorroSegundos = tiempoManualSegundos - duracionSegundos` para tareas comparables.
+  Incluye preparación, ejecución, revisión y correcciones una sola vez. Conserva los valores
+  negativos. Si falta una medición, usa `null` y explica la causa en `limitaciones`.
+- Al cierre, documenta por separado la fecha, el fundamento y una decisión para cada agente
+  (`adoptar`, `ajustar` o `retirar`). Adopta solo con mejora demostrada y sin ampliar permisos.
+  Si decides ajustar, indica qué se debe volver a probar. Conserva la decisión y las métricas
+  agregadas. Mantén los registros individuales fuera de Git.
