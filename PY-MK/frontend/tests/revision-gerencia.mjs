@@ -96,6 +96,7 @@ function scenario(status, { quote = {}, edit = true, reviewer = false, note, con
     "@/components/ninja-dev/etiquetas": formats,
     "@/components/ordenes/etiquetas": { ...labels, diaDeLima: () => today },
     "@/components/ordenes/ordenes.module.css": {},
+    "@/components/ordenes/descargar-cotizacion": { DescargarCotizacion: () => "Descargar PDF" },
     "@/components/ordenes/piezas": pieces,
     "../../work-requests/queue": queue,
   };

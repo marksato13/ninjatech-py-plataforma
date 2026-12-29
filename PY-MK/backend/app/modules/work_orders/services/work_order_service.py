@@ -38,6 +38,7 @@ from app.db.models.work_order_project import WorkOrderProject
 from app.db.models.work_order_rating import WorkOrderRating
 from app.modules.audit.services.audit_service import AuditService
 from app.modules.work_orders.schemas import work_order as sc
+from app.modules.work_orders.services.quote_pdf import build_quote_pdf
 from app.modules.work_orders.services.states import (
     ADMIN,
     ASSIGNEE,
@@ -338,6 +339,17 @@ class WorkOrderService:
             review=self._review(q) if self.admin and q.status == "draft" else None,
             items=[sc.QuoteItemOut(**self._campos(i, sc.QuoteItemOut)) for i in self._items(q.id)],
             events=self._eventos(q))
+
+    def quote_pdf(self, quote_id: int) -> tuple[bytes, str]:
+        """D-40: el PDF de la misma cotización que ve la pantalla. El cliente no recibe borradores (404)."""
+        detalle = self.get_quote(quote_id)  # alcance y borradores: las mismas reglas que la pantalla
+        _, req = self._quote(quote_id)
+        cliente = self.db.get(Client, req.client_id)
+        pdf = build_quote_pdf(detalle, cliente=cliente.company_name if cliente else "", asunto=req.title)
+        AuditService(self.db).record(
+            self.user.organization_id, "quote.pdf_exported", "quotes", str(quote_id), self.user.id,
+            json.dumps({"version": detalle.version, "status": detalle.status}))
+        return pdf, f"{detalle.number}-v{detalle.version}.pdf"
 
     def _poner(self, q: Quote, p: sc.QuoteIn) -> None:
         lineas = [(i.quantity * i.unit_price).quantize(_CENT, ROUND_HALF_UP) for i in p.items]

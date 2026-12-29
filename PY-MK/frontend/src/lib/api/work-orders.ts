@@ -1,4 +1,4 @@
-import { buildQuery, request } from "./client";
+import { buildQuery, downloadFile, request } from "./client";
 
 /**
  * Solicitudes, cotizaciones y órdenes de trabajo (planificación 36).
@@ -83,6 +83,8 @@ export const getQuotes = () => request<Cotizacion[]>("/quotes");
 export const getClientQuotes = (clientId: number) =>
   request<Cotizacion[]>(`/quotes${buildQuery({ client_id: clientId })}`);
 export const getQuote = (id: number) => request<CotizacionDetalle>(`/quotes/${id}`);
+/** D-40: el PDF lo arma el servidor con los mismos importes que la pantalla. */
+export const downloadQuotePdf = (id: number, nombre: string) => downloadFile(`/quotes/${id}/pdf`, `${nombre}.pdf`);
 export const updateQuote = (id: number, p: CotizacionInput, revision: number) =>
   enviar<CotizacionDetalle>(`/quotes/${id}${buildQuery({ revision })}`, p, "PUT");
 export const sendQuote = (id: number, revision: number) =>

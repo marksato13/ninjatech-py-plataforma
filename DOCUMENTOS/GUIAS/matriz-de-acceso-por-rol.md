@@ -334,6 +334,7 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | GET | `/api/v1/quotes/{quote_id}` | ✅ | ✅ | — | ✅ | — |
 | PUT | `/api/v1/quotes/{quote_id}` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/quotes/{quote_id}/decision` | ✅ | ✅ | — | ✅ | — |
+| GET | `/api/v1/quotes/{quote_id}/pdf` | ✅ | ✅ | — | ✅ | — |
 | POST | `/api/v1/quotes/{quote_id}/review` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/quotes/{quote_id}/send` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/quotes/{quote_id}/versions` | ✅ | ✅ | — | — | — |
