@@ -74,6 +74,8 @@ function Editor({ data, project, editable, busy, error, submit, reload }: {
     profile: "web", scope: data.scope, artifact: "", support: false, window_id: null, deployment_id: null, evidence: [],
   });
   const [dirty, setDirty] = useState(false);
+  // La API cuenta caracteres Unicode. El maxlength nativo contaría doble algunos símbolos.
+  const scopeTooLong = value.scope.length > 32_000 && Array.from(value.scope).length > 32_000;
   function update(patch: Partial<Content>) {
     setValue({ ...value, ...patch });
     setDirty(true);
@@ -115,7 +117,7 @@ function Editor({ data, project, editable, busy, error, submit, reload }: {
           <p role="status">Otra persona con permisos de edición debe aprobar esta versión.</p>}
         <form onSubmit={(event) => {
           event.preventDefault();
-          if (busy) return;
+          if (busy || scopeTooLong) return;
           submit({ revision: current?.revision ?? 0, was_approved: dirty ? base : Boolean(current?.approved_at),
             content: { ...value, evidence: selection(data, value) } });
         }}>
@@ -132,7 +134,8 @@ function Editor({ data, project, editable, busy, error, submit, reload }: {
               </label>
             </div>
             <label>Alcance de la entrega
-              <textarea rows={4} required minLength={5} maxLength={2000} value={value.scope} onChange={(e) => update({ scope: e.target.value })} />
+              <textarea rows={4} required minLength={5} aria-invalid={scopeTooLong} value={value.scope} onChange={(e) => update({ scope: e.target.value })} />
+              {scopeTooLong && <span role="alert">El alcance admite hasta 32 000 caracteres.</span>}
             </label>
             <label className={s.check}><input type="checkbox" checked={value.support}
               onChange={(e) => update({ support: e.target.checked })} /> Incluye soporte y acuerdo de servicio</label>
@@ -158,7 +161,7 @@ function Editor({ data, project, editable, busy, error, submit, reload }: {
               description="Guarda un borrador. Para aprobar, activa y verifica las evidencias en el proyecto." />}
             <EvidenceList data={data} value={value} update={(evidence) => update({ evidence })} />
             {current?.approved_at && <p>Al guardar otra versión, la firma anterior quedará en el historial. La nueva versión requerirá otra aprobación.</p>}
-            <button className="button button-primary" disabled={busy || (!!current && !dirty && !data.stale)} type="submit">
+            <button className="button button-primary" disabled={busy || scopeTooLong || (!!current && !dirty && !data.stale)} type="submit">
               {busy ? "Procesando…" : current ? "Guardar nueva versión" : "Guardar borrador"}
             </button>
           </fieldset>

@@ -342,3 +342,21 @@ El colaborador consulta sus vínculos en Mi trabajo y el aliado en Mis proyectos
 | Migración en PostgreSQL | Pasó | `Running downgrade 20261229_04 -> 20261229_03`, `Running upgrade 20261229_03 -> 20261229_04`, `20261229_04 (head)` |
 | Chrome local | Pasó | Datos ficticios, 390 y 1440 px en claro y oscuro, apertura por teclado. Administrador preparó cinco evidencias y superadmin aprobó la segunda versión. Al editar el artefacto se conservó la firma anterior y la tercera versión quedó pendiente. Se abrió el documento desde su referencia. Un 503 simulado conservó el borrador, Reintentar recuperó la lectura y un 403 retiró el contenido |
 | Producción y correos | No se ejecutó | Pruebas aisladas, sin acciones sobre sistemas externos |
+
+## Bloque 06 · Validación comercial previa a la integración
+
+Datos ficticios y dos organizaciones en local. La orden de prueba se abrió desde **Órdenes de trabajo → Proyectos vinculados → Expediente de entrega**. La validación corresponde a la rama del PR [#634](https://github.com/marksato13/ninjatech-py-plataforma/pull/634). La integración y el despliegue siguen pendientes de autorización.
+
+| Prueba | Estado | Evidencia |
+| --- | --- | --- |
+| Cotización extensa antes del ajuste | Falló | La partida en el índice 7 quedó incompleta. Faltaban otras 91 partidas al recortar el alcance a 2 000 caracteres |
+| Del paquete al historial después del ajuste | Pasó | `test_quote_catalog.py` y `test_order_delivery.py` dieron `10 passed, 2 warnings in 55.19s`. Se mantiene el nombre emitido aunque cambie el catálogo, con cinco cuentas por doce meses. De cien partidas, se guardan las 99 contratadas y se excluye la opcional. El expediente no contiene referencias privadas |
+| Límite y persistencia | Pasó | El editor y la API admiten 32 000 caracteres. Con 32 001, el editor avisa y bloquea el guardado, y la API devuelve 422. En PostgreSQL y Chrome se guardaron las 99 partidas de una segunda orden ficticia, se recargó la página y coincidieron los 7 820 caracteres del historial |
+| Autorización en la API | Pasó | Administrador y superadmin con permisos efectivos reciben 200. Cliente, colaborador y aliado reciben 403 al consultar, guardar y aprobar. Una cuenta de administración de otra organización recibe 404 en las tres acciones |
+| Sesiones en Chrome | Pasó | A 390 y 1 440 px. El administrador puede revisar la versión preparada por superadmin. El autor no puede firmarla. El cliente y el aliado regresan a su portal. El colaborador sin asignación ve el estado de orden no disponible. Ninguno de estos tres perfiles ve el expediente |
+| Sitio público | Pasó | Siete rutas en Chrome sin sesión a ambos anchos, con navegación por teclado y sin contenido de los expedientes. Inicio, nosotros, servicios, proyectos, contacto e ingreso devolvieron 200. El enlace de agenda llegó a contacto y conservó el origen de campaña |
+| Interfaz y recuperación | Pasó | Cuatro pruebas de expediente en cada zona (Lima, UTC y Madrid), incluido el estado de error de red y el retiro de información al perder acceso. `tests=0 eslint=0 tsc=0` |
+| Base de datos | Pasó | PostgreSQL local en `20261229_04 (head)`. Se reutilizó el ensayo de reversión del bloque 05 realizado antes de crear datos. Este ajuste no cambia tablas |
+| Producción, correos externos y ejecución del pase | No se ejecutó | Fuera del alcance de la validación local |
+
+Para repetir la comprobación, emitir una cotización con 99 partidas de cinco cuentas cada una y una opcional. Aceptarla desde el portal del cliente, vincular un proyecto del mismo cliente y abrir el expediente. Confirmar que el texto incluye la última sede y excluye el opcional. Guardar un borrador, volver a entrar y cotejar cada línea de la versión guardada. La falta de evidencias debe impedir su aprobación.

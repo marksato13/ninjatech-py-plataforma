@@ -28,7 +28,7 @@ const evidence = load("evidence", {
 });
 const req = (code, mandatory) => ({ code, label: code, responsible: "Equipo", guidance: "", mandatory });
 const data = {
-  project: "Web piloto", service: "Sitio inicial", quote: "COT-123", quote_version: 2,
+  project: "Web piloto", scope: "Entrega web", service: "Sitio inicial", quote: "COT-123", quote_version: 2,
   profiles: { web: [req("qa", true)], ot: [req("qa", true), req("plant", true)] },
   sla: req("sla", true), history: [], issues: [], documents: [], can_edit: true, windows: [], deployments: [],
 };
@@ -67,6 +67,18 @@ test("fallo de red, recuperación y pérdida de acceso con una versión en cach�
   assert.match(offline, /COT-123/);
   assert.doesNotMatch(view({ data, isError: true, error: 403 }), /COT-123|Guardar|Aprobar/);
   assert.doesNotMatch(view({ data }, false), /Guardar|Aprobar/);
+});
+
+test("el editor conserva el alcance completo y avisa antes de superar el límite de la API", () => {
+  const scope = "📦".repeat(2000) + " última partida";
+  const complete = view({ data: { ...data, scope } });
+  assert.ok(complete.includes(scope));
+  assert.doesNotMatch(complete, /hasta 32 000 caracteres|maxLength="2000"/i);
+  const limit = "📦".repeat(32000);
+  assert.doesNotMatch(view({ data: { ...data, scope: limit } }), /hasta 32 000 caracteres/);
+  const invalid = view({ data: { ...data, scope: limit + "x" } });
+  assert.match(invalid, /hasta 32 000 caracteres/);
+  assert.match(invalid, /<button[^>]*disabled[^>]*>Guardar borrador/);
 });
 
 test("las firmas conservan el día de Lima y el enlace al documento del proyecto", () => {

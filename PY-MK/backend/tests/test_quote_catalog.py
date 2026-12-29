@@ -7,11 +7,14 @@ from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from sqlalchemy import create_engine, inspect
 
+from app.db.models.enums import RoleCode
+from app.db.models.organization import Organization
+from app.db.models.project import Project
 from app.db.models.service import Service
 from app.db.models.service_request import ServiceRequest
 from tests.conftest import API
 from tests.test_cotizacion_pdf import _texto
-from tests.work_orders_util import Caso
+from tests.work_orders_util import Caso, usuario
 
 pytestmark = pytest.mark.usefixtures("seed_data")
 
@@ -130,3 +133,60 @@ def test_migration_preserves_legacy_rows():
         migration.downgrade()
         assert [col["name"] for col in inspect(conn).get_columns("work_requests")] == ["id"]
         assert conn.exec_driver_sql("SELECT id FROM work_requests").scalar() == 1
+
+
+def test_delivery_preserves_long_package_and_permissions(case, db):
+    """Del paquete al expediente. La última partida también forma parte del contrato."""
+    c = case
+    quote = draft(c)
+    first = quote["items"][0]
+    items = [{"description": first["description"], "kind": first["kind"],
+              "quantity": first["quantity"], "unit_price": "10", "billing": "setup"}]
+    for i in range(1, 99):
+        desc = f"Partida {i} ".ljust(300, "a")
+        items.append({"description": desc, "kind": "labor", "billing": "standard",
+                      "quantity": "1.25", "unit_price": "1"})
+    items.append(lines()[-1])
+    updated = save(c, quote, items=items)
+    assert updated.status_code == 200, updated.text
+    path = f"/quotes/{quote['id']}"
+    sent = c.post(path + "/send", c.admin)
+    assert sent.status_code == 200, sent.text
+    # Un cambio de catálogo posterior no sustituye las condiciones aceptadas.
+    c.offer.title = "Reemplazo"
+    c.part.title = "Nuevo componente"
+    db.commit()
+    order = c.post(path + "/decision", c.cli, {"decision": "approved"})
+    assert order.status_code == 200, order.text
+    project = Project(organization_id=c.org, name="Entrega paquete", client_id=c.cliente.id, service_id=c.offer.id)
+    other = Organization(name="Organización independiente", slug=f"externa-{c.org}")
+    db.add_all([project, other])
+    db.commit()
+    link = f"/work-orders/{order.json()['work_order_id']}/projects"
+    linked = c.h.patch(f"{API}{link}", headers=c.admin, json={"add": [project.id], "remove": []})
+    assert linked.status_code == 200, linked.text
+    delivery = f"{link}/{project.id}/delivery"
+    response = c.get(delivery, c.admin)
+    assert response.status_code == 200, response.text
+    scope = response.json()["scope"]
+    assert response.json()["service"] == "Fundador" and "12 meses" in scope
+    assert scope.splitlines() == [f"5 × {first['description']}"] + [
+        f"1.25 × {item['description']}" for item in items[1:-1]
+    ]
+    assert "Extra de prueba" not in scope and "github.com" not in response.text
+    payload = {"revision": 0, "was_approved": False,
+               "content": {"profile": "web", "artifact": "demo-06", "scope": scope}}
+    _, partner = usuario(db, c.h, c.org, RoleCode.PARTNER)
+    _, outside = usuario(db, c.h, other.id, RoleCode.SUPER_ADMIN)
+    _, reviewer = usuario(db, c.h, c.org, RoleCode.SUPER_ADMIN)
+    for headers, code in [(partner, 403), (c.cli, 403), (c.tec, 403), (outside, 404)]:
+        assert c.get(delivery, headers).status_code == code
+        assert c.post(delivery, headers, payload).status_code == code
+        assert c.post(delivery + "/approve", headers, {"revision": 1}).status_code == code
+    oversized = {**payload, "content": {**payload["content"], "scope": "x" * 32_001}}
+    assert c.post(delivery, c.admin, oversized).status_code == 422
+    result = c.post(delivery, c.admin, payload)
+    assert result.status_code == 201, result.text
+    stored = c.get(delivery, reviewer).json()
+    assert stored["history"][0]["content"]["scope"] == scope
+    assert stored["issues"] and not stored["can_approve"]

@@ -36,7 +36,8 @@ class Evidence(Input):
 class Content(Input):
     profile: Literal["web", "managed", "cloud", "ot"]
     artifact: str = Field(min_length=1, max_length=60)
-    scope: str = Field(min_length=5, max_length=2000)
+    # Hasta 100 partidas de 300 caracteres, más cantidades, separadores y saltos de línea.
+    scope: str = Field(min_length=5, max_length=32_000)
     support: bool = False
     window_id: int | None = Field(default=None, gt=0)
     deployment_id: int | None = Field(default=None, gt=0)

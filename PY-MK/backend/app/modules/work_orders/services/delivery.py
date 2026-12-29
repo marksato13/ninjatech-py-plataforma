@@ -98,7 +98,7 @@ class DeliveryService:
                  if item.billing != "optional"]
         return sc.Delivery(
             project=self.project.name, quote=self.quote.number, quote_version=self.quote.version,
-            service=self.service, scope="\n".join(items)[:2000],
+            service=self.service, scope="\n".join(items),
             plan_revision=self.sources.plan.revision if self.sources.plan else None,
             profiles=PROFILES, sla=SLA, documents=list(self.sources.documents.values()),
             windows=self.sources.window_options(), deployments=self.sources.deployment_options(),
