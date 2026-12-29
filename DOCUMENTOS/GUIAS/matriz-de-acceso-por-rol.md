@@ -2,7 +2,7 @@
 
 <!-- Generado por PY-MK/backend/scripts/matriz_de_acceso.py. No editar a mano. -->
 
-**500 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
+**506 operaciones** de la API, leídas de las rutas reales. Para regenerarla, desde `PY-MK/backend`: `PYTHONPATH=. python scripts/matriz_de_acceso.py`.
 
 ## Cómo leerla
 
@@ -413,6 +413,7 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | GET | `/api/v1/services/homepage/manage/{service_id}/media/{slot}` | ✅ | — | — | — | — |
 | POST | `/api/v1/services/homepage/manage/{service_id}/media/{slot}` | ✅ | — | — | — | — |
 | GET | `/api/v1/services/homepage/media/{service_id}/{slot}` | 🌐 | 🌐 | 🌐 | 🌐 | 🌐 |
+| GET | `/api/v1/services/my-capabilities` | — | — | ✅ | — | ✅ |
 | GET | `/api/v1/services/requests` | ✅ | ✅ | — | ✅ | — |
 | POST | `/api/v1/services/requests` | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
 | PATCH | `/api/v1/services/requests/{request_id}` | ✅ | ✅ | — | — | — |
@@ -420,6 +421,11 @@ Si cada consulta se limita a la organización y a los clientes del usuario no se
 | GET | `/api/v1/services/revisions/open` | ✅ | ✅ | — | — | — |
 | DELETE | `/api/v1/services/{service_id}` | ✅ | — | — | — | — |
 | PATCH | `/api/v1/services/{service_id}/area` | ✅ | ✅ | — | — | — |
+| GET | `/api/v1/services/{service_id}/capabilities` | ✅ | ✅ | — | — | — |
+| DELETE | `/api/v1/services/{service_id}/capabilities/profiles/{user_id}` | ✅ | ✅ | — | — | — |
+| PUT | `/api/v1/services/{service_id}/capabilities/profiles/{user_id}` | ✅ | ✅ | — | — | — |
+| DELETE | `/api/v1/services/{service_id}/capabilities/skills/{skill_id}` | ✅ | ✅ | — | — | — |
+| PUT | `/api/v1/services/{service_id}/capabilities/skills/{skill_id}` | ✅ | ✅ | — | — | — |
 | DELETE | `/api/v1/services/{service_id}/draft` | ✅ | ✅ | — | — | — |
 | PUT | `/api/v1/services/{service_id}/draft` | ✅ | ✅ | — | — | — |
 | POST | `/api/v1/services/{service_id}/draft/publish` | ✅ | — | — | — | — |

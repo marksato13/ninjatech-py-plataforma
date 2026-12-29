@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getProjects } from "@/lib/api";
 import { getAllianceProjects } from "@/lib/api/alliances";
 import { QK } from "@/lib/query-keys";
+import { MyServices } from "@/components/servicios/mis-servicios";
 import { Goal } from "@/components/dashboard/inicio/goal";
 import { Breakdown, PersonalChart, QueryNotice } from "@/components/dashboard/inicio/personal-chart";
 import { PortalAccess } from "@/components/dashboard/inicio/personal-portal";
@@ -69,6 +70,7 @@ function AllianceProjects({ viewerId }: { viewerId: number }) {
           })}
         </PersonalChart>
       ) : <p className={s.vacio}>No tienes proyectos asignados.</p>)}
+      <MyServices viewerId={viewerId} />
       <Goal metric="partner" label="Proyectos con al menos una entrega propia" value={delivered} direction="min" />
     </section>
   );

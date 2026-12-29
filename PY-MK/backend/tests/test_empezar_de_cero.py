@@ -73,7 +73,8 @@ def _ensayo(capsys, correo=YO):
 def test_toda_tabla_esta_clasificada():
     assert m.SE_CONSERVAN | m.SE_VACIAN == set(Base.metadata.tables)
     assert not m.SE_CONSERVAN & m.SE_VACIAN
-    assert {"password_links", "account_recovery"} <= m.SE_VACIAN
+    assert {"password_links", "account_recovery", "service_providers"} <= m.SE_VACIAN
+    assert "service_required_skills" in m.SE_CONSERVAN
 
 
 def test_nada_que_se_conserva_depende_de_lo_que_se_vacia():

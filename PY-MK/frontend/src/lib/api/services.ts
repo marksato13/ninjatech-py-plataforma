@@ -90,3 +90,36 @@ export async function discardServiceDraft(serviceId: number, editVersion: number
 export async function restoreServiceRevision(serviceId: number, revisionId: number): Promise<ServiceRevisions> {
   return request<ServiceRevisions>(`/services/${serviceId}/revisions/${revisionId}/restore`, { method: "POST" });
 }
+
+export type ServiceCapabilities = {
+  skills: { id: number; name: string; active: boolean; minimum_level: number | null }[];
+  profiles: {
+    id: number; name: string; role: string; active: boolean; linked: boolean;
+    approved_levels: Record<number, number> | null;
+  }[] | null;
+};
+
+export function getServiceCapabilities(serviceId: number): Promise<ServiceCapabilities> {
+  return request<ServiceCapabilities>(`/services/${serviceId}/capabilities`);
+}
+
+export function setServiceCapability(serviceId: number, item:
+  | { kind: "skills"; id: number; level: number | null }
+  | { kind: "profiles"; id: number; linked: boolean }
+): Promise<void> {
+  const enabled = item.kind === "skills" ? item.level !== null : item.linked;
+  const body = item.kind === "skills" && enabled ? JSON.stringify({ minimum_level: item.level }) : undefined;
+  return request<void>(`/services/${serviceId}/capabilities/${item.kind}/${item.id}`, {
+    method: enabled ? "PUT" : "DELETE", body,
+  });
+}
+
+export type PersonalService = {
+  id: number;
+  title: string;
+  requirements: { name: string; minimum_level: number; approved_level: number | null }[] | null;
+};
+
+export function getMyServices(signal?: AbortSignal) {
+  return request<PersonalService[]>("/services/my-capabilities", { signal });
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { MyServices } from "@/components/servicios/mis-servicios";
 import { Goal } from "@/components/dashboard/inicio/goal";
 import { diaDeLima } from "@/components/ordenes/etiquetas";
 import { getAlerts, getMe, getMiAcceso, getMisMenus, getProjectTasks, getSecurityReviews, getSupportTickets, getWorkOrders } from "@/lib/api";
@@ -37,10 +38,11 @@ export function PersonalDashboard() {
       && !menus.data.blocked.some(path => route === path || route.startsWith(`${path}/`));
   }) ?? [];
   const training = trainingDestination(profile.data.role, menus.data, path => access.data.menus[path]);
-  return <WorkSummary viewerId={profile.data.id} visible={visible} training={training} />;
+  const showServices = !menus.data.blocked.includes("/dashboard/services");
+  return <WorkSummary showServices={showServices} viewerId={profile.data.id} visible={visible} training={training} />;
 }
 
-function WorkSummary({ viewerId, visible, training }: { viewerId: number; visible: string[]; training: string | null }) {
+function WorkSummary({ viewerId, visible, training, showServices }: { showServices: boolean; viewerId: number; visible: string[]; training: string | null }) {
   const showTasks = visible.includes(TASKS);
   const showOrders = visible.includes(ORDERS);
   const showTickets = visible.includes(TICKETS);
@@ -150,6 +152,7 @@ function WorkSummary({ viewerId, visible, training }: { viewerId: number; visibl
       {showTasks && <Goal metric="work" label="Tareas internas pendientes o en curso" direction="max"
         value={pending && underway ? pending.length + underway.length : undefined} />}
       {training && !feed.isSuccess && <QueryNotice name="los avisos de certificaciones" query={feed} />}
+      {showServices && <MyServices viewerId={viewerId} />}
       <MiDia asuntos={asuntos} hoy={diaDeLima()} />
     </section>
   );

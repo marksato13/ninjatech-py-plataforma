@@ -84,7 +84,7 @@ let scope;
 fixtures["@/components/commercial/access"] = { useCommercialAccess: () => scope };
 const dialogs = load("components/soluciones/dialogos.tsx");
 fixtures["@/components/soluciones/dialogos"] = dialogs;
-const PIEZAS = ["ofertas.ts", "biblioteca-ofertas.tsx", "datos.ts", "areas.tsx", "nuevo-servicio.tsx", "convertir.tsx", "solicitudes.tsx", "catalogo.tsx"];
+const PIEZAS = ["ofertas.ts", "biblioteca-ofertas.tsx", "datos.ts", "areas.tsx", "nuevo-servicio.tsx", "convertir.tsx", "solicitudes.tsx", "capacidades.tsx", "catalogo.tsx"];
 /** Carga la pantalla con sus piezas reales; `propio` da a cada archivo sus sustitutos. */
 function serviceScreen(propio = () => ({})) {
   const piezas = {};

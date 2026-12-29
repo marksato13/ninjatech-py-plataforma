@@ -276,3 +276,13 @@ Expected substring: not "/solucion"
 | Pendiente | Trabajo | Evidencia |
 | --- | --- | --- |
 | ~~11-P-10~~ | Separar catálogo y solicitudes. Asignar un área activa una sola vez, convertir en proyecto y restringir las relaciones según acceso. | ✅ [Pruebas y alcance](COMERCIAL.md) |
+
+### Bloque 03 · Capacidades y vista personal (#630)
+
+El colaborador consulta sus vínculos en Mi trabajo y el aliado en Mis proyectos. Solo se muestran servicios activos y vigentes vinculados a la persona, con requisitos y niveles propios si Formación está habilitado. El reinicio conserva requisitos del catálogo y vacía asignaciones personales.
+
+| Verificación local | Estado | Evidencia |
+| --- | --- | --- |
+| Reinicio, capacidades y módulos por persona | Pasó | `78 passed, 4 warnings in 322.17s` en contenedor aislado |
+| Catálogo e inicio personal | Pasó | `33 passed` en Node, ESLint y TypeScript con código de salida 0 |
+| Despliegue | No se ejecutó | El alcance termina en develop |

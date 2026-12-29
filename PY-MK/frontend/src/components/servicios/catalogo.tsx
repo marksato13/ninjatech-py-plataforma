@@ -1,8 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
-import { Inbox, Layers, Pencil } from "lucide-react";
+import { Inbox, Layers, Pencil, UserRoundCheck } from "lucide-react";
 import { useCommercialAccess } from "@/components/commercial/access";
 import { ChipLinea } from "@/components/dashboard/chip-linea";
 import { HomepageManager } from "@/components/dashboard/homepage-manager";
@@ -16,6 +16,7 @@ import { confirmDelete, notifyError, notifySuccess } from "@/lib/alerts";
 import { lineaDeArea, mapaDeAreas } from "@/lib/lineas";
 import { visibleEnModo, type Modo } from "@/lib/modo";
 import { QK } from "@/lib/query-keys";
+import { ServiceCapabilitiesEditor } from "./capacidades";
 import { motivo, perdida } from "./datos";
 
 export type Filtros = { query: string; publication: string };
@@ -24,9 +25,11 @@ export function CatalogoServicios({ catalog, mode, filtros, onFiltros, counts, a
   catalog: UseQueryResult<ServiceItem[]>; mode: Modo; filtros: Filtros; onFiltros: (filtros: Filtros) => void;
   counts?: Map<number, number>; asignar: (id: number) => ReactNode; onEdit: (id: number) => void; onRequests: (id: number) => void;
 }) {
-  const { canWrite, viewer } = useCommercialAccess();
+  const { canRead, canWrite, viewer } = useCommercialAccess();
   const canManage = canWrite("services");
   const isSuperAdmin = canManage && viewer.role === "super_admin";
+  const canSeeCapabilities = canRead("services") && (viewer.role === "admin" || viewer.role === "super_admin");
+  const [capabilityService, setCapabilityService] = useState<ServiceItem | null>(null);
   const queryClient = useQueryClient();
   const pending = useQuery({ queryKey: QK.openRevisions(), queryFn: getOpenRevisions, enabled: canManage });
   const areas = useQuery({ queryKey: QK.areas(), queryFn: getAreas });
@@ -99,6 +102,9 @@ export function CatalogoServicios({ catalog, mode, filtros, onFiltros, counts, a
               </>}
               onDelete={isSuperAdmin ? () => void eliminar(service) : undefined}>
               {asignar(service.id)}
+              {canSeeCapabilities && <Button variant="secondary" aria-label={`Capacidades de ${service.title}`} onClick={() => setCapabilityService(service)}>
+                <UserRoundCheck size={18} aria-hidden="true" /> Capacidades
+              </Button>}
               {canManage && <Button variant="secondary" aria-label={`Editar ${service.title}`} onClick={() => onEdit(service.id)}>
                 <Pencil size={18} aria-hidden="true" /> Editar
               </Button>}
@@ -110,6 +116,8 @@ export function CatalogoServicios({ catalog, mode, filtros, onFiltros, counts, a
           ))}
         </div>
       )}
+      {canSeeCapabilities && capabilityService && <ServiceCapabilitiesEditor key={capabilityService.id}
+        service={capabilityService} editable={canManage} onClose={() => setCapabilityService(null)} />}
       {isSuperAdmin && <HomepageManager />}
     </section>
   );
