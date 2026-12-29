@@ -286,3 +286,17 @@ El colaborador consulta sus vínculos en Mi trabajo y el aliado en Mis proyectos
 | Reinicio, capacidades y módulos por persona | Pasó | `78 passed, 4 warnings in 322.17s` en contenedor aislado |
 | Catálogo e inicio personal | Pasó | `33 passed` en Node, ESLint y TypeScript con código de salida 0 |
 | Despliegue | No se ejecutó | El alcance termina en develop |
+
+### Bloque 04 · Comercial
+
+- En **Solicitudes y cotizaciones → Nueva solicitud**, el equipo con lectura de Servicios elige trabajo a medida o ficha de catálogo. Puede enlazar una solicitud previa del mismo cliente y oferta si está abierta y sin proyecto. La relación es única.
+- El borrador sugiere partidas en base al paquete, conserva unidades y meses, y requiere definir el precio. La puesta en marcha y la renovación cotizada se incluyen. Una partida opcional se presenta por separado, se excluye de la base imponible y no pasa a la orden. Su contratación exige cambiar la propuesta.
+- El servidor valida la versión al enviar. Si el catálogo cambió se debe marcar **Actualizar la ficha del catálogo al guardar**, revisar las partidas conservadas y obtener de nuevo la aprobación cuando corresponda. La cotización enviada mantiene su ficha y condiciones en el portal y el PDF. Los identificadores de solicitudes internas y las referencias privadas quedan fuera de la ficha.
+- Migración `20261229_03` sobre `20261229_02`. Las propuestas anteriores mantienen sus importes y reciben la clasificación base. Se probó la reversión solo en una base desechable. Una reversión en uso eliminaría los nuevos vínculos, fichas y clasificaciones.
+
+| Verificación | Estado | Evidencia |
+| --- | --- | --- |
+| Catálogo, revisión, PDF, flujo, accesos y estados de orden | Pasó | `60 passed, 2 warnings in 187.77s`, SQLite aislado |
+| Catálogo, cotizaciones, equipo y ficha de cliente | Pasó | 52 pruebas Node, 0 fallos. ESLint y TypeScript con salida 0 |
+| PostgreSQL y Chrome local | Pasó | Migración a 20261229_03 en base nueva. Superadmin creó solicitud y envió al portal una cotización de cinco cuentas por doce meses. A S/ 20 cada una con IGV, total S/ 118. El opcional de S/ 50 se mostró aparte en la vista cliente a 390 px sin desbordamiento |
+| Producción | No se ejecutó | Borrador para develop, datos ficticios, correo saliente deshabilitado |

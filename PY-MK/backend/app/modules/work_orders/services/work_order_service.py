@@ -33,6 +33,7 @@ from app.db.models.organization_alert_threshold import OrganizationAlertThreshol
 from app.db.models.project import Project
 from app.db.models.project_member import ProjectMember
 from app.db.models.user import User
+from app.modules.work_orders.services import quote_catalog
 from app.db.models.work_order import Quote, QuoteItem, WorkEvent, WorkOrder, WorkRequest
 from app.db.models.work_order_project import WorkOrderProject
 from app.db.models.work_order_rating import WorkOrderRating
@@ -186,12 +187,18 @@ class WorkOrderService:
             stmt = stmt.where(WorkRequest.client_id == client_id)
         if estado:
             stmt = stmt.where(WorkRequest.status == estado)
-        return [sc.WorkRequestOut(**self._campos(r, sc.WorkRequestOut))
+        return [sc.WorkRequestOut(**self._request_fields(r))
                 for r in self.db.scalars(stmt.order_by(WorkRequest.id.desc()).limit(500))]
+
+    def _request_fields(self, request: WorkRequest) -> dict:
+        data = self._campos(request, sc.WorkRequestOut)
+        if not self.admin or not permite_destino(self.db, self.user, "services"):
+            data.update(service_id=None, service_request_id=None)
+        return data
 
     def get_request(self, request_id: int) -> sc.WorkRequestDetailOut:
         r = self._request(request_id)
-        return sc.WorkRequestDetailOut(**self._campos(r, sc.WorkRequestOut), events=self._eventos(r))
+        return sc.WorkRequestDetailOut(**self._request_fields(r), events=self._eventos(r))
 
     def create_request(self, p: sc.WorkRequestIn) -> sc.WorkRequestDetailOut:
         if self.admin:
@@ -210,6 +217,15 @@ class WorkOrderService:
             raise _no("Sede no encontrada")
         r = WorkRequest(organization_id=self.user.organization_id, client_id=client_id, site_id=p.site_id,
                         requested_by=self.user.id, title=p.title, description=p.description, priority=p.priority)
+        if p.service_id is not None or p.service_request_id is not None:
+            if not self.admin:
+                raise HTTPException(403, "Solo el equipo comercial puede vincular una oferta.")
+            if p.service_id is None:
+                raise HTTPException(422, "Selecciona la oferta de la solicitud de servicio.")
+            self._lock_policy()
+            service = quote_catalog.available(self.db, self.user, p.service_id)
+            r.service_id, r.line_id = service.id, service.line_id
+            quote_catalog.link_request(self.db, self.user, r, p.service_request_id)
         self._mover(r, "new", ADMIN if self.admin else CLIENT, nuevo=True)
         self._confirmar()
         return self.get_request(r.id)
@@ -328,6 +344,10 @@ class WorkOrderService:
     def _validate_ready(q: Quote) -> None:
         if not q.items:
             raise _conflicto("La cotización no tiene ítems.")
+        if not any(i.billing != "optional" for i in q.items):
+            raise _conflicto("Incluye al menos una partida que no sea opcional.")
+        if q.catalog_snapshot and q.subtotal <= 0:
+            raise _conflicto("Completa los precios de la oferta antes de enviarla.")
         if q.valid_until < hoy():
             raise _conflicto("La fecha de vigencia ya pasó.")
 
@@ -336,6 +356,7 @@ class WorkOrderService:
         return sc.QuoteDetailOut(
             **self._quote_out(q, self.db.scalar(select(WorkOrder.id).where(
                 WorkOrder.quote_id == q.id, WorkOrder.organization_id == q.organization_id))).model_dump(),
+            catalog_snapshot=q.catalog_snapshot,
             review=self._review(q) if self.admin and q.status == "draft" else None,
             items=[sc.QuoteItemOut(**self._campos(i, sc.QuoteItemOut)) for i in self._items(q.id)],
             events=self._eventos(q))
@@ -353,12 +374,12 @@ class WorkOrderService:
 
     def _poner(self, q: Quote, p: sc.QuoteIn) -> None:
         lineas = [(i.quantity * i.unit_price).quantize(_CENT, ROUND_HALF_UP) for i in p.items]
-        subtotal = sum(lineas, Decimal("0.00"))
+        subtotal = sum((amount for i, amount in zip(p.items, lineas) if i.billing != "optional"), Decimal("0.00"))
         tax = (subtotal * IGV).quantize(_CENT, ROUND_HALF_UP) if p.with_igv else Decimal("0.00")
-        if subtotal + tax > _MAX:
+        if subtotal + tax > _MAX or any(amount > _MAX for amount in lineas):
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "El total es demasiado grande.")
-        q.items = [QuoteItem(organization_id=q.organization_id, kind=i.kind, description=i.description,
-                             quantity=i.quantity, unit_price=i.unit_price, line_total=t)
+        q.items = [QuoteItem(organization_id=q.organization_id, kind=i.kind, billing=i.billing,
+                             description=i.description, quantity=i.quantity, unit_price=i.unit_price, line_total=t)
                    for i, t in zip(p.items, lineas)]
         q.subtotal, q.tax, q.total = subtotal, tax, subtotal + tax
         q.currency, q.valid_until = p.currency, p.valid_until
@@ -367,11 +388,15 @@ class WorkOrderService:
         ultima = self.db.scalar(select(func.max(Quote.version)).where(Quote.request_id == r.id)) or 0
         q = Quote(organization_id=r.organization_id, request_id=r.id, version=ultima + 1,
                   number=f"COT-{r.id}-{ultima + 1}", created_by=self.user.id)
+        q.catalog_snapshot = quote_catalog.capture(self.db, self.user, r)
+        if q.catalog_snapshot and not p.items:
+            p = p.model_copy(update={"items": quote_catalog.suggested_items(q.catalog_snapshot)})
         self._poner(q, p)
         self._mover(q, "draft", ADMIN, nuevo=True)
         return q
 
     def create_quote(self, request_id: int, p: sc.QuoteIn) -> sc.QuoteDetailOut:
+        self._lock_policy()
         r = self._request(request_id, bloquear=True)
         if r.status != "reviewing":
             raise _conflicto("Se cotiza una solicitud en revisión.")
@@ -382,12 +407,16 @@ class WorkOrderService:
         return self.get_quote(q.id)
 
     def update_quote(self, quote_id: int, p: sc.QuoteIn, revision: int | None = None) -> sc.QuoteDetailOut:
-        q, _, review = self._draft(quote_id, revision)
+        q, request, review = self._draft(quote_id, revision)
         if review.status == "pending":
             raise _conflicto("Gerencia debe resolver la revisión antes de editar.")
+        if p.refresh_catalog:
+            if not request.service_id:
+                raise _conflicto("Esta solicitud no tiene una oferta vinculada.")
+            q.catalog_snapshot = quote_catalog.capture(self.db, self.user, request)
         if review.status == "changes_requested":
             def values(items):
-                return [(i.kind, i.description, i.quantity, i.unit_price) for i in items]
+                return [(i.kind, i.billing, i.description, i.quantity, i.unit_price) for i in items]
             if (q.currency == p.currency and q.valid_until == p.valid_until and values(q.items) == values(p.items)
                     and q.tax == ((q.subtotal * IGV).quantize(_CENT, ROUND_HALF_UP) if p.with_igv else 0)):
                 raise _conflicto("Corrige el borrador antes de solicitar otra revisión.")
@@ -404,6 +433,9 @@ class WorkOrderService:
         if review.status not in ("not_required", "approved"):
             raise _conflicto("Falta la revisión de gerencia para enviar esta cotización.")
         self._validate_ready(q)
+        current = quote_catalog.capture(self.db, self.user, r)
+        if q.catalog_snapshot != current:
+            raise _conflicto("La oferta cambió. Actualiza la ficha en el borrador y revisa las partidas antes de enviar.")
         q.sent_at = utcnow()
         self._mover(q, "sent", ADMIN)
         self._mover(r, "quoted", SYSTEM)
@@ -440,6 +472,7 @@ class WorkOrderService:
 
     def new_version(self, quote_id: int) -> sc.QuoteDetailOut:
         """Copia en borrador. La aprobada ya tiene orden y no se reemplaza (R-04, R-06)."""
+        self._lock_policy()
         q, r = self._quote(quote_id, bloquear=True)
         if self._vencida(q):
             self._vencer(q, r)
@@ -449,7 +482,7 @@ class WorkOrderService:
         if abierta is not None and abierta.id != q.id:
             raise _conflicto("Ya hay una cotización abierta.")
         datos = sc.QuoteIn(
-            items=[sc.QuoteItemIn(kind=i.kind, description=i.description, quantity=i.quantity,
+            items=[sc.QuoteItemIn(kind=i.kind, billing=i.billing, description=i.description, quantity=i.quantity,
                                   unit_price=i.unit_price) for i in self._items(q.id)],
             valid_until=max(q.valid_until, hoy()), currency=q.currency, with_igv=q.tax > 0)
         if q.status in ("sent", "expired"):
@@ -481,7 +514,7 @@ class WorkOrderService:
         tipo = sc.WorkOrderDetailOut if self._es_cliente() else sc.WorkOrderTeamDetailOut
         return tipo(**self._order_out(o).model_dump(),
                     items=[sc.WorkOrderItemOut(**self._campos(i, sc.WorkOrderItemOut))
-                           for i in self._items(o.quote_id)],
+                           for i in self._items(o.quote_id) if i.billing != "optional"],
                     events=self._eventos(o),
                     rating=self._valoracion(o.id))
 

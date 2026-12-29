@@ -6,12 +6,12 @@ import { ClipboardCheck, ClipboardList, Plus, RefreshCw, Trash2 } from "lucide-r
 
 import {
   reviewQuote, sendQuote, updateQuote, type CotizacionDetalle, type CotizacionInput,
-  type QuoteReview, type TipoItem,
+  type QuoteReview, type TipoItem, type CobroPartida,
 } from "@/lib/api";
 import { askReason, confirmAction, notifyError, notifySuccess } from "@/lib/alerts";
 import { ApiError } from "@/lib/session-expired";
 import { diaDeLima, dinero, ITEM } from "./etiquetas";
-import { ItemsDeCotizacion } from "./piezas";
+import { COBRO, ItemsDeCotizacion, OfertaCotizada } from "./piezas";
 import s from "./ordenes.module.css";
 
 const IGV = 0.18; // Solo para la vista previa. El servidor calcula el total y aplica el tope.
@@ -54,7 +54,7 @@ const success = {
 type Action = keyof typeof success;
 
 function editableItems(q: CotizacionDetalle) {
-  return q.items.map(({ kind, description, quantity, unit_price }) => ({ kind, description, quantity, unit_price }));
+  return q.items.map(({ kind, description, quantity, unit_price, billing = "standard" }) => ({ kind, description, quantity, unit_price, billing }));
 }
 
 // La copia vive solo en esta pantalla. Nunca se aplica a otra revisión de forma automática.
@@ -76,7 +76,7 @@ export function ConflictCopy({ copy }: { copy: UnsavedQuote }) {
           {!draft.items.length && <span>Sin ítems</span>}
           {draft.items.map((item, index) => (
             <div className={s.linea} key={index}>
-              <span>{ITEM[item.kind]} · {item.description}</span>
+              <span>{ITEM[item.kind]} · {COBRO[item.billing ?? "standard"]} · {item.description}</span>
               <strong className={s.numero}>{item.quantity} × {dinero(item.unit_price, draft.currency)}</strong>
             </div>
           ))}
@@ -93,16 +93,18 @@ export function EditorCotizacion({ q, onCambio, onRefresh, onConflict }: {
   const [items, setItems] = useState(() => editableItems(q));
   const [hasta, setHasta] = useState(q.valid_until);
   const [moneda, setMoneda] = useState(q.currency);
-  const initialTax = q.items.length === 0 || Number(q.tax) > 0;
+  const [refresh, setRefresh] = useState(false);
+  const initialTax = q.items.length === 0 || Number(q.subtotal) === 0 || Number(q.tax) > 0;
   const [igv, setIgv] = useState(initialTax);
   const review = q.review;
-  const dirty = hasta !== q.valid_until || moneda !== q.currency || igv !== initialTax ||
+  const dirty = refresh || hasta !== q.valid_until || moneda !== q.currency || igv !== initialTax ||
     JSON.stringify(items) !== JSON.stringify(editableItems(q));
   const expired = q.valid_until < diaDeLima();
-  const valid = !expired && q.items.length > 0;
+  const valid = !expired && q.items.some(item => item.billing !== "optional") &&
+    (!q.catalog_snapshot || Number(q.subtotal) > 0);
   const locked = !review || review.status === "pending";
   const canSend = review?.status === "not_required" || review?.status === "approved";
-  const draft: CotizacionInput = { items, valid_until: hasta, currency: moneda, with_igv: igv };
+  const draft: CotizacionInput = { items, refresh_catalog: refresh, valid_until: hasta, currency: moneda, with_igv: igv };
   const mutation = useMutation({
     mutationFn: ({ action, note }: { action: Action; note?: string }) => {
       if (!review) throw new Error("Actualiza la cotización para verificar el estado.");
@@ -112,6 +114,7 @@ export function EditorCotizacion({ q, onCambio, onRefresh, onConflict }: {
       return reviewQuote(q.id, review.revision, action, note);
     },
     onSuccess: (v, { action }) => {
+      setRefresh(false);
       notifySuccess(success[action]);
       onCambio(v);
     },
@@ -130,7 +133,7 @@ export function EditorCotizacion({ q, onCambio, onRefresh, onConflict }: {
   });
 
   const poner = (n: number, cambio: Partial<(typeof items)[number]>) => setItems(items.map((x, k) => (k === n ? { ...x, ...cambio } : x)));
-  const subtotal = centavos(items.reduce((t, i) => t + centavos((Number(i.quantity) || 0) * (Number(i.unit_price) || 0)), 0));
+  const subtotal = centavos(items.filter(i => i.billing !== "optional").reduce((t, i) => t + centavos((Number(i.quantity) || 0) * (Number(i.unit_price) || 0)), 0));
   const impuesto = igv ? centavos(subtotal * IGV) : 0;
   const busy = mutation.isPending;
 
@@ -142,6 +145,8 @@ export function EditorCotizacion({ q, onCambio, onRefresh, onConflict }: {
       ? "La vigencia terminó. Gerencia debe devolver el borrador para corregir la fecha."
       : "Actualiza la fecha de vigencia y guarda el borrador.";
     if (!items.length) return "Añade al menos un ítem para continuar.";
+    if (items.every(i => i.billing === "optional")) return "Incluye al menos una partida que no sea opcional.";
+    if (q.catalog_snapshot && !subtotal) return "Completa los precios para poder enviar la oferta.";
     switch (review?.status) {
       case "pending": return "El borrador está bloqueado mientras gerencia lo revisa.";
       case "changes_requested": return "Corrige el borrador según la observación y guarda los cambios. Si el total aún supera el tope, solicita otra revisión.";
@@ -178,8 +183,27 @@ export function EditorCotizacion({ q, onCambio, onRefresh, onConflict }: {
       <ReviewSummary q={q} />
       {locked ? <ItemsDeCotizacion q={q} /> : (
         <fieldset className="grid min-w-0 gap-3" disabled={busy}>
+          {q.catalog_snapshot && (
+            <>
+              <OfertaCotizada q={q} />
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" checked={refresh} onChange={e => setRefresh(e.target.checked)} />
+                <span>Actualizar la ficha del catálogo al guardar. Se conservan las partidas y precios para que los revises.</span>
+              </label>
+            </>
+          )}
           {items.map((i, n) => (
             <div className={s.item} key={n}>
+              <div className="col-span-full flex flex-wrap items-center gap-3">
+                <label className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                  Partida {n + 1}
+                  <select value={i.billing} onChange={e => poner(n, { billing: e.target.value as CobroPartida })}>
+                    {Object.entries(COBRO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                </label>
+                {i.billing === "optional" && <span className="muted-small">Fuera del total, IGV y orden de trabajo</span>}
+                {i.billing === "renewal" && <span className="muted-small">Se cobra en esta propuesta. Indica el período en la descripción.</span>}
+              </div>
               <label className={s.campo}>
                 <span className="muted-small">Tipo</span>
                 <select value={i.kind} onChange={(e) => poner(n, { kind: e.target.value as TipoItem })}>
@@ -206,7 +230,7 @@ export function EditorCotizacion({ q, onCambio, onRefresh, onConflict }: {
           ))}
           <div className={s.fila}>
             <button className="button button-secondary button-sm" type="button" disabled={items.length >= 100}
-              onClick={() => setItems([...items, { kind: "labor", description: "", quantity: "1", unit_price: "0" }])}>
+              onClick={() => setItems([...items, { kind: "labor", billing: "standard", description: "", quantity: "1", unit_price: "0" }])}>
               <Plus size={14} aria-hidden="true" /> Añadir ítem
             </button>
           </div>
