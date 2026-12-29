@@ -1,14 +1,23 @@
 import { request } from "./client";
 
+export type OfferType = "service" | "solution" | "product" | "package";
+export type OfferDetails = {
+  kind: OfferType;
+  valid_from: string | null;
+  valid_until: string | null;
+  components: { service_id: number; service_title?: string | null; quantity: number; unit: string; duration_months: number | null }[];
+  private_repositories?: { label: string; url: string }[] | null;
+};
+
 /** El área puede completarse después del alta, antes de convertir una solicitud. */
-export type ServiceItem = { id: number; title: string; slug: string; area_id?: number | null; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public?: boolean; active: boolean };
+export type ServiceItem = { id: number; title: string; slug: string; area_id?: number | null; line_id?: number | null; offer_type?: OfferType; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public?: boolean; active: boolean };
 export type ServiceRequestItem = { id: number; service_id: number; requester_name: string; requester_email: string; status: string; request_type?: string | null; message?: string | null; created_at?: string | null; client_id?: number | null; project_id?: number | null; line_id?: number | null };
 
 export async function getServices(): Promise<ServiceItem[]> {
   return request<ServiceItem[]>("/services/");
 }
 
-export async function createService(payload: { title: string; slug: string; area_id?: number | null; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public?: boolean; active?: boolean }): Promise<ServiceItem> {
+export async function createService(payload: { title: string; slug: string; offer_type?: OfferType; area_id?: number | null; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public?: boolean; active?: boolean }): Promise<ServiceItem> {
   return request<ServiceItem>("/services/", { method: "POST", body: JSON.stringify(payload) });
 }
 
@@ -41,7 +50,7 @@ export async function convertServiceRequest(requestId: number, payload: { projec
 }
 
 // Borrador, aprobación e historial (20-P-12). La web solo cambia con `publishServiceDraft`.
-export type ServiceContent = { title: string; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public: boolean; active: boolean };
+export type ServiceContent = { offer_details?: OfferDetails | null; title: string; category?: string | null; summary?: string | null; description?: string | null; price_label?: string | null; is_public: boolean; active: boolean };
 export type ServiceRevision = ServiceContent & {
   id: number; service_id: number; revision: number; status: "draft" | "submitted" | "published" | "superseded"; edit_version: number;
   review_note?: string | null; edited_by_name?: string | null; approved_by_name?: string | null; approved_at?: string | null; updated_at: string;

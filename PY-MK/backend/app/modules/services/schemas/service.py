@@ -2,6 +2,7 @@ from datetime import datetime
 from pydantic import EmailStr, Field
 
 from app.common.schemas.base import ORMModel
+from app.modules.services.schemas.offer import OfferType
 
 
 class ServiceRead(ORMModel):
@@ -14,6 +15,8 @@ class ServiceRead(ORMModel):
     price_label: str | None = None
     is_public: bool = True
     active: bool
+    offer_type: OfferType = "service"
+    line_id: int | None = None
     # Area del servicio: el panel lo usa para filtrar por modo Ninja Sec / Ninja Dev.
     area_id: int | None = None
 
@@ -23,6 +26,7 @@ class ServiceArea(ORMModel):
 
 
 class ServiceCreate(ORMModel):
+    offer_type: OfferType | None = None
     area_id: int | None = Field(default=None, gt=0)
     title: str = Field(min_length=2, max_length=120)
     slug: str = Field(min_length=2, max_length=120)

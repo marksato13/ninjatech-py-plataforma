@@ -14,7 +14,8 @@ from app.db.models.service_revision import ServiceRevision
 from app.db.models.user import User
 from app.modules.audit.services.audit_service import AuditService
 from app.modules.auth.schemas import CurrentUser
-from app.modules.services import revisiones
+from app.modules.services import offers, revisiones
+from app.modules.services.schemas.offer import OfferDetails
 from app.modules.services.schemas.revision import (
     ServiceContent,
     ServiceDraftAction,
@@ -25,7 +26,7 @@ from app.modules.services.schemas.revision import (
 )
 
 
-def _respuesta(db: Session, service: Service) -> ServiceRevisions:
+def _respuesta(db: Session, service: Service, user: CurrentUser) -> ServiceRevisions:
     filas = list(db.scalars(select(ServiceRevision).where(
         ServiceRevision.service_id == service.id).order_by(ServiceRevision.revision.desc())))
     ids = {x for f in filas for x in (f.edited_by, f.approved_by) if x is not None}
@@ -33,12 +34,13 @@ def _respuesta(db: Session, service: Service) -> ServiceRevisions:
 
     def leer(fila: ServiceRevision) -> ServiceRevisionRead:
         vista = ServiceRevisionRead.model_validate(fila)
+        vista.offer_details = offers.visible_details(fila, user)
         vista.edited_by_name = nombres.get(fila.edited_by)
         vista.approved_by_name = nombres.get(fila.approved_by)
         return vista
 
     return ServiceRevisions(
-        live=ServiceContent.model_validate(service),
+        live=ServiceContent.model_validate({**revisiones.contenido(service), "offer_details": offers.visible_details(service, user)}),
         draft=next((leer(f) for f in filas if f.status in revisiones.ABIERTAS), None),
         history=[leer(f) for f in filas if f.status not in revisiones.ABIERTAS],
     )
@@ -49,7 +51,7 @@ def _cerrar(db: Session, user: CurrentUser, service: Service, accion: str, revis
     # record() confirma el cambio y su auditoría juntos.
     AuditService(db).record(user.organization_id, f"service.{accion}", "services", str(service.id), user.id,
                             metadata_json=json.dumps({"revision": revision}))
-    return _respuesta(db, service)
+    return _respuesta(db, service, user)
 
 
 def open_revisions(db: Session, user: CurrentUser):
@@ -61,12 +63,24 @@ def open_revisions(db: Session, user: CurrentUser):
 
 
 def read_revisions(db: Session, user: CurrentUser, service_id: int):
-    return _respuesta(db, revisiones.servicio(db, user, service_id))
+    return _respuesta(db, revisiones.servicio(db, user, service_id), user)
 
 
 def save_draft(db: Session, user: CurrentUser, service_id: int, payload: ServiceDraftWrite):
+    offers.lock_catalog(db, user.organization_id)
     service = revisiones.servicio(db, user, service_id, bloquear=True)
-    fila = revisiones.guardar(db, user, service, payload.edit_version, payload.model_dump(exclude={"edit_version"}))
+    draft = revisiones.abierta(db, service)
+    datos = payload.model_dump(exclude={"edit_version", "offer_details"})
+    if payload.offer_details is None:
+        datos["offer_details"] = (draft or service).offer_details
+    else:
+        datos["offer_details"] = offers.draft_details(db, user, service, draft, payload.offer_details, active=payload.active)
+        if (draft or service).offer_details is None and datos["offer_details"] == {
+            "kind": offers.kind_of(draft or service), "valid_from": None, "valid_until": None,
+            "components": [], "private_repositories": None,
+        }:
+            datos["offer_details"] = None
+    fila = revisiones.guardar(db, user, service, payload.edit_version, datos)
     return _cerrar(db, user, service, "draft_saved", fila.revision)
 
 
@@ -84,10 +98,16 @@ def submit_draft(db: Session, user: CurrentUser, service_id: int, payload: Servi
 
 
 def publish_draft(db: Session, user: CurrentUser, service_id: int, payload: ServiceDraftAction):
+    offers.lock_catalog(db, user.organization_id)
     service = revisiones.servicio(db, user, service_id, bloquear=True)
     fila = revisiones.exigir_abierta(db, service, payload.edit_version)
     if fila.status != "submitted":
         raise HTTPException(409, "Solo se publica un borrador enviado a aprobar")
+    if service.active and not fila.active and offers.dependents(db, service):
+        raise HTTPException(409, "Desvincula el servicio de sus paquetes antes de desactivarlo")
+    if fila.offer_details or offers.kind_of(fila) == "package":
+        details = OfferDetails.model_validate(fila.offer_details or {"kind": offers.kind_of(fila)})
+        offers.validate_components(db, user, service, details, active=fila.active, publishing=True)
     revisiones.publicar(db, user, service, fila)
     return _cerrar(db, user, service, "published", fila.revision)
 
@@ -112,6 +132,7 @@ def discard_draft(db: Session, user: CurrentUser, service_id: int, edit_version:
 
 
 def restore_revision(db: Session, user: CurrentUser, service_id: int, revision_id: int):
+    offers.lock_catalog(db, user.organization_id)
     service = revisiones.servicio(db, user, service_id, bloquear=True)
     anterior = db.scalar(select(ServiceRevision).where(
         ServiceRevision.id == revision_id, ServiceRevision.service_id == service.id,
@@ -120,5 +141,11 @@ def restore_revision(db: Session, user: CurrentUser, service_id: int, revision_i
         raise HTTPException(404, "Versión no encontrada")
     if revisiones.abierta(db, service) is not None:
         raise HTTPException(409, "Ya hay un borrador abierto. Publícalo o descártalo antes de recuperar otra versión.")
-    fila = revisiones.nueva(db, service, user.id, "draft", revisiones.contenido(anterior))
+    datos = revisiones.contenido(anterior)
+    visible = OfferDetails.model_validate(datos["offer_details"] or {"kind": offers.kind_of(anterior)})
+    if user.role != "super_admin":
+        repositories = (service.offer_details or {}).get("private_repositories")
+        visible = visible.model_copy(update={"private_repositories": repositories})
+    datos["offer_details"] = offers.validate_components(db, user, service, visible, active=anterior.active)
+    fila = revisiones.nueva(db, service, user.id, "draft", datos)
     return _cerrar(db, user, service, "revision_restored", fila.revision)

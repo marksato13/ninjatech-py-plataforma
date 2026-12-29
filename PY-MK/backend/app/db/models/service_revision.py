@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, UniqueConstraint, text
+from sqlalchemy import JSON, Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.time_utils import utcnow
@@ -40,6 +40,8 @@ class ServiceRevision(Base):
     price_label: Mapped[str | None] = mapped_column(String(80), nullable=True)
     is_public: Mapped[bool] = mapped_column(Boolean, nullable=False)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False)
+
+    offer_details: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
     # Motivo de quien la devolvió sin publicar.
     review_note: Mapped[str | None] = mapped_column(String(500), nullable=True)

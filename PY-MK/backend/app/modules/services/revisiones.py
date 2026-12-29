@@ -20,7 +20,7 @@ from app.core.time_utils import utcnow
 from app.db.models.service import Service
 from app.db.models.service_revision import ServiceRevision
 
-CAMPOS = ("title", "category", "summary", "description", "price_label", "is_public", "active")
+CAMPOS = ("title", "category", "summary", "description", "price_label", "is_public", "active", "offer_details")
 ABIERTAS = ("draft", "submitted")
 
 
