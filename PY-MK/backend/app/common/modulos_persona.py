@@ -71,11 +71,25 @@ def exigir_fuentes_consolidado(db: Session, user: CurrentUser, *, con_cliente: b
 
 
 def exigir(db: Session, user: CurrentUser, request: Request) -> None:
-    modulo = modulo_de(request.method, request.scope["path"])
+    exigir_ruta(db, user, request.method, request.scope["path"])
+
+
+def permite_ruta(db: Session, user: CurrentUser, metodo: str, ruta: str) -> bool:
+    """Si esta persona pasaría el control de módulo de esa petición. Para quien junta datos de
+    varios módulos en una sola respuesta (el buscador, D-41) sin abrir más de lo que abriría cada uno."""
+    try:
+        exigir_ruta(db, user, metodo, ruta)
+    except HTTPException:
+        return False
+    return True
+
+
+def exigir_ruta(db: Session, user: CurrentUser, metodo: str, ruta: str) -> None:
+    modulo = modulo_de(metodo, ruta)
     if modulo is None or user.role not in accesos.AJUSTABLES:
         return
     n = accesos.de_persona(db, user).modulos[modulo]
-    escribe = request.method not in _LEE
+    escribe = metodo not in _LEE
     # Apagado a mano o por su línea: nada, ni leer. Vale también si su rol no usa las pantallas del módulo.
     if n.override == "none" or n.linea == "none":
         raise HTTPException(status.HTTP_403_FORBIDDEN, SIN_ACCESO)

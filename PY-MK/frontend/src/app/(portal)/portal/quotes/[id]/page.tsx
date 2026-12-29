@@ -9,6 +9,7 @@ import { askReason, confirmApprove, notifyError, notifySuccess } from "@/lib/ale
 import { QK } from "@/lib/query-keys";
 import { COTIZACION, dinero } from "@/components/ordenes/etiquetas";
 import { Historial, Insignia, ItemsDeCotizacion } from "@/components/ordenes/piezas";
+import { DescargarCotizacion } from "@/components/ordenes/descargar-cotizacion";
 import { fechaCorta, mensajeError } from "@/components/ninja-dev/etiquetas";
 import s from "@/components/ordenes/ordenes.module.css";
 import { LoadingState } from "@/components/ui/query-state";
@@ -61,7 +62,10 @@ export default function CotizacionPortalPage() {
           <h2>{q.number}</h2>
           <p className="muted-small" style={{ margin: 0 }}>Vigente hasta {fechaCorta(q.valid_until)}</p>
         </div>
-        <Insignia estado={q.status} de={COTIZACION} />
+        <div className={s.fila}>
+          <Insignia estado={q.status} de={COTIZACION} />
+          <DescargarCotizacion q={q} />
+        </div>
       </div>
       {fallo === "conexion" && <AvisoDesactualizado que="la cotización" onRetry={reintentar} retrying={isFetching} />}
       <article className="panel" style={{ display: "grid", gap: 14 }}>

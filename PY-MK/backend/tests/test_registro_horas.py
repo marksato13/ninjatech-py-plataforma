@@ -193,3 +193,54 @@ def test_un_admin_de_una_linea_no_ve_ni_anota_horas_de_proyectos_de_otra(db, c):
     assert _anotar(c, c.admin, task_id=c.tarea.id).status_code == 404
     # El colaborador sigue viendo y corrigiendo lo suyo: a él no lo limita la línea.
     assert c.h.put(f"{API}/time-entries/{entrada}", json={"minutes": 60}, headers=c.tec).status_code == 200
+
+
+def test_si_se_borra_la_tarea_sus_horas_siguen_a_la_vista_de_quien_ve_el_proyecto(db, c):
+    from app.db.models.business_line import BusinessLine, UserLine
+
+    entrada = _anotar(c, c.tec, task_id=c.tarea.id).json()["id"]
+    sec, dev = (BusinessLine(organization_id=c.org, code=f"{n}-{c.org}", name=n, family=n, is_active=True)
+                for n in ("sec", "dev"))
+    db.add_all([sec, dev])
+    db.flush()
+    c.proyecto.line_id = dev.id
+    db.add(UserLine(user_id=c.admin_u.id, line_id=dev.id))
+    db.get(TimeEntry, entrada).task_id = None  # lo que hace la base al borrar la tarea
+    db.commit()
+    assert [f["minutes"] for f in c.get("/time-entries/summary", c.admin).json()] == [90]
+    c.proyecto.line_id = sec.id
+    db.commit()
+    assert c.get("/time-entries/summary", c.admin).json() == []
+
+
+def test_anotar_y_corregir_bloquean_a_la_persona_antes_de_sumar(db, c, monkeypatch):
+    """SQLite ignora FOR UPDATE: se comprueba la orden que recibiría PostgreSQL y que va antes de la suma."""
+    from sqlalchemy.dialects import postgresql
+    from sqlalchemy.orm import Session
+
+    ordenes = []
+    original = Session.execute
+
+    def espia(self, stmt, *a, **k):
+        ordenes.append(str(stmt.compile(dialect=postgresql.dialect())))
+        return original(self, stmt, *a, **k)
+
+    suma = Session.scalar
+
+    def espia_suma(self, stmt, *a, **k):
+        ordenes.append(str(stmt.compile(dialect=postgresql.dialect())))
+        return suma(self, stmt, *a, **k)
+
+    monkeypatch.setattr(Session, "execute", espia)
+    monkeypatch.setattr(Session, "scalar", espia_suma)
+
+    def comprobar():
+        bloqueo = next(i for i, s in enumerate(ordenes) if "FROM users" in s and "FOR NO KEY UPDATE" in s)
+        assert bloqueo < next(i for i, s in enumerate(ordenes) if "sum(time_entries.minutes)" in s)
+        ordenes.clear()
+
+    r = _anotar(c, c.tec, task_id=c.tarea.id)
+    assert r.status_code == 201, r.text
+    comprobar()
+    assert c.h.put(f"{API}/time-entries/{r.json()['id']}", json={"minutes": 30}, headers=c.tec).status_code == 200
+    comprobar()

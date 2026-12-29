@@ -1,0 +1,44 @@
+{
+  "baseVerificada": null,
+  "duracionDias": 14,
+  "inicio": null,
+  "fin": null,
+  "plantillaRegistro": {
+    "fechaHoraConZona": null,
+    "tarea": null,
+    "versionAgente": null,
+    "modeloLocal": null,
+    "aislamientoVerificado": null,
+    "permisosAmpliados": null,
+    "archivosModificados": [],
+    "resultadoPruebas": null,
+    "evidencia": null,
+    "utilidad": null,
+    "hallazgosCorrectos": null,
+    "falsosPositivos": null,
+    "duracionSegundos": null,
+    "tiempoManualSegundos": null,
+    "ahorroSegundos": null,
+    "costoRecursos": null,
+    "riesgoPrivacidad": null,
+    "limitaciones": null
+  },
+  "herramientas": [
+    {
+      "nombre": "Continue",
+      "estado": "no ejecutado",
+      "registros": [],
+      "decision": null,
+      "fechaDecision": null,
+      "fundamento": null
+    },
+    {
+      "nombre": "OpenHands",
+      "estado": "no ejecutado",
+      "registros": [],
+      "decision": null,
+      "fechaDecision": null,
+      "fundamento": null
+    }
+  ]
+}
