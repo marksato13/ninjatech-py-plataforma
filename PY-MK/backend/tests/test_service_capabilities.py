@@ -136,4 +136,5 @@ def test_aliado_sin_contrato_ve_servicios_sin_habilitar_proyectos(http_client, s
     assert http_client.get(f"{API}/services/my-capabilities", headers=headers).json()[0]["id"] == org.s
     assert http_client.get(f"{API}/alliances/projects", headers=headers).json() == []
     assert http_client.delete(profile, headers=org.h[SA]).status_code == 204
+    assert not http_client.get(f"{API}/navigation/me", headers=headers).json().get("personal_services_only")
     assert http_client.get(f"{API}/services/my-capabilities", headers=headers).json() == []

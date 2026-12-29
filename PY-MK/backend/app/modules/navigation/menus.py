@@ -15,6 +15,7 @@ from app.db.models.client_profile import ClientProfile
 from app.db.models.enums import RoleCode
 from app.db.models.nav_visibility import NavVisibility
 from app.db.models.project import Project
+from app.db.models.service_capability import ServiceProvider
 from app.modules.auth.schemas import CurrentUser
 
 
@@ -73,7 +74,12 @@ def menus_de(db: Session, current_user: CurrentUser) -> dict:
     ):
         # Un vínculo de servicio no es un contrato. El aliado puede consultar su ficha
         # personal aunque todavía no tenga una asignación de proyecto.
-        if "/portal/projects" in salida["portal"] and "/dashboard/services" not in sin_acceso:
+        if "/portal/projects" in salida["portal"] and "/dashboard/services" not in sin_acceso and db.scalar(
+            select(select(ServiceProvider.service_id).where(
+                ServiceProvider.organization_id == current_user.organization_id,
+                ServiceProvider.user_id == current_user.id,
+            ).exists())
+        ):
             salida["personal_services_only"] = True
         salida["portal"] = []
     if salida["staff"] is not None:
