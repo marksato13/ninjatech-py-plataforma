@@ -19,6 +19,37 @@ Los controles del evaluador no cuentan como tareas de los agentes.
    credenciales, datos de clientes, repositorios reales y el socket Docker del anfitrión.
    Si falta una condición, deja la herramienta como `no ejecutado` y registra la causa.
 
+## Presupuesto de entrada
+
+El evaluador puede comprobar una solicitud **antes de enviarla** al motor local.
+Usa una copia de confianza de `llama-tokenize` y los mismos pesos GGUF verificados
+que usará el motor. La prueba de referencia usa llama.cpp b13810 y Qwen3-4B Q4_K_M.
+Ejecuta el control en el entorno aislado con una entrada ficticia. No guardes el
+mensaje en archivos, argumentos del proceso ni registros.
+
+Desde esta carpeta, conecta la salida binaria del serializador a la entrada estándar
+del siguiente comando. Sustituye las dos rutas locales. En Windows usa el ejecutable
+`llama-tokenize.exe` y una tubería que conserve los bytes.
+
+```sh
+python -I -B comprobar_contexto.py --tokenizador /ruta/llama-tokenize --modelo /ruta/modelo.gguf
+```
+
+Entrega el mensaje completo en UTF-8 sin BOM, con saltos LF. Incluye la plantilla
+de chat, los marcadores especiales y el inicio de la respuesta. El control no añade
+la plantilla ni corrige el mensaje. Por ejemplo, en Windows el tokenizador puede
+convertir CRLF a LF o terminar la lectura en Ctrl+Z.
+
+| Código | Decisión |
+| --- | --- |
+| 0 | La entrada cabe con 2 048 tokens reservados para la salida. |
+| 1 | La entrada supera 22 528 tokens. Detén la prueba sin recortarla. |
+| 2 | No se pudo medir. Revisa el formato de entrada y el tokenizador antes de continuar. |
+
+Comprueba por separado que el agente transmite esos mismos bytes y emplea
+la misma configuración de tokens especiales. El comando no ejecuta inferencia
+ni configura límites en los agentes. El CI simula la salida del tokenizador.
+
 ## Controles y entregas
 
 Desde una copia limpia de `qa/piloto-local`, verifica primero los dos controles con Python 3.12 o posterior.
