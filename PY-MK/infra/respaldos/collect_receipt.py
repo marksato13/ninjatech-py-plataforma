@@ -43,8 +43,12 @@ def latest_pair(logs):
     return pair
 
 
-def collect(now):
-    verified, complete = latest_pair(docker("logs", "--since", "24h", CONTAINER))
+def read_cycle():
+    return latest_pair(docker("logs", "--since", "24h", CONTAINER))
+
+
+def collect(now=None):
+    verified, complete = read_cycle()
     checked_at, name, stamp, size = verified.groups()
     prefix = ("exec", "-w", "/respaldos", CONTAINER)
     # stat sin -L comprueba el archivo final, sin seguir enlaces simbólicos.
@@ -60,6 +64,13 @@ def collect(now):
         raise ValueError("Fecha sin desfase o formato inesperado.")
     if modified.timestamp() != int(epoch):
         raise ValueError("Cambió la fecha entre las lecturas.")
+    # Durante stat y date pudo empezar o terminar otra copia SQL.
+    last_verified, last_complete = read_cycle()
+    if (last_verified[0], last_complete[0]) != (verified[0], complete[0]):
+        raise ValueError("Cambió el ciclo SQL durante la consulta.")
+    if now is None:
+        now = datetime.now(timezone.utc)
+
     zone = modified.tzinfo
     start = datetime.strptime(stamp, "%Y%m%d-%H%M%S").replace(tzinfo=zone)
     checked = datetime.fromisoformat(checked_at).replace(tzinfo=zone)
@@ -71,7 +82,7 @@ def collect(now):
 
 def main():
     try:
-        receipt = collect(datetime.now(timezone.utc))
+        receipt = collect()
     except (OSError, ValueError, OverflowError, subprocess.SubprocessError):
         # No reenviar mensajes de Docker, registros sin filtrar ni fragmentos de la salida.
         sys.exit("Sin constancia. Revisa el acceso a Docker y el último ciclo SQL de las 24 horas.")
