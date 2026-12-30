@@ -64,8 +64,26 @@ Con el mismo relleno, el historial como texto ocupó 22 522 tokens y el historia
 de herramientas ocupó 22 529. El control detuvo este último y aceptó las entradas
 de 22 527 y 22 528. La llamada fue simulada.
 
-Esta comprobación solo mide la entrada. Sigue pendiente probar la ventana completa
-durante la inferencia y verificar lo que envía cada agente en un entorno aislado.
+### Tiempo de procesamiento de la entrada máxima
+
+El 30/12/2026, Qwen3-4B Q4_K_M tardó **57 min 5,74 s** en procesar
+22 528 tokens sintéticos en CPU con seis hilos. En este equipo conviene medir
+primero solicitudes más cortas antes de usar el máximo en una sesión interactiva.
+
+Se hizo una pasada sin calentamiento ni generación con `llama-bench` b13810
+para Windows x64, los mismos pesos y la caché K/V en FP16. Los parámetros
+fueron `--offline --no-warmup -r 1 -t 6 -ngl 0 -p 22528 -n 0 -o json --prio -1`.
+
+| Medida | Resultado |
+| --- | --- |
+| Duración del motor (`avg_ns`, una muestra) | 3 425 735 574 400 ns |
+| Velocidad (`avg_ts`) | 6,576106 tokens/s |
+| Tiempo total del proceso, medido con reloj monotónico | 3 432,98 s |
+
+La velocidad coincide con dividir los 22 528 tokens entre 3 425,7355744 segundos.
+Queda por probar la ventana completa con generación y medir la latencia de cada
+agente en un entorno aislado. Los [dos pilotos](../../qa/piloto-local/README.md#registro-de-14-días)
+siguen pendientes.
 
 ## 33-P-06 y 33-P-08 · Comprobaciones de infraestructura
 
