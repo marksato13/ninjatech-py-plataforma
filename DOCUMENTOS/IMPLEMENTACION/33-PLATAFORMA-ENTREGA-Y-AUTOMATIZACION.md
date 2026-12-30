@@ -47,6 +47,18 @@ Antes de evaluar agentes, comprobar el aislamiento y la telemetría según la
 no tenía un entorno desechable verificado. La muestra no permite decidir la adopción
 del modelo ni de los agentes.
 
+### Comprobación previa del tamaño de entrada
+
+El 29/12/2026 se probó el [control de entrada](../../qa/piloto-local/README.md#presupuesto-de-entrada)
+con `llama-tokenize` de la misma versión y los mismos pesos. Se midió un mensaje
+ChatML ficticio con historial, una llamada de ejemplo y su respuesta. El control
+aceptó 22 527 y 22 528 tokens y detuvo la entrada de 22 529. Se reservaron
+2 048 tokens de salida en los tres casos. También detuvo seis entradas no válidas
+(vacía, UTF-8 incorrecto, BOM, CRLF, Ctrl+Z y NUL).
+
+Esta comprobación solo mide la entrada. Sigue pendiente probar la ventana completa
+durante la inferencia y verificar lo que envía cada agente en un entorno aislado.
+
 ## 33-P-06 y 33-P-08 · Comprobaciones de infraestructura
 
 **33-P-08 · Publicación del respaldo SQL · 2026-12-24.** En 64588c7e se
