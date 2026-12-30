@@ -50,6 +50,50 @@ Comprueba por separado que el agente transmite esos mismos bytes y emplea
 la misma configuración de tokens especiales. El comando no ejecuta inferencia
 ni configura límites en los agentes. El CI simula la salida del tokenizador.
 
+### Contar una llamada con su respuesta
+
+Mide el historial con el formato que recibirá el motor. En el ejemplo de abajo,
+sustituir la llamada y la respuesta por texto corriente deja seis tokens libres
+en apariencia. Con los marcadores de Qwen, la solicitud excede el límite por uno.
+
+Para reproducir el caso ficticio, usa la plantilla `tokenizer.chat_template` del
+[GGUF verificado de la prueba](../../DOCUMENTOS/IMPLEMENTACION/33-PLATAFORMA-ENTREGA-Y-AUTOMATIZACION.md#33-p-11-prueba-de-capacidad-en-cpu).
+Se usó Jinja 3.1.6 con `trim_blocks=True`, `lstrip_blocks=True` y el filtro
+`tojson` equivalente a `json.dumps(obj, ensure_ascii=False)` de Python. Conserva
+el orden de las claves y los espacios de la serialización.
+
+1. Usa un mensaje de sistema con `Responde en español.` y uno de usuario con
+   `"Suma [7, 3, 2]. " + " x" * 22308` en sintaxis de Python. Conserva el espacio
+   final del primer literal y el inicial de cada repetición.
+2. Para la primera fila, usa `tools=[]`. En las demás, pasa en `tools` la lista
+   siguiente. No ejecutes la función.
+
+   ```json
+   [{"type":"function","function":{"name":"totalizar","description":"Suma de enteros.","parameters":{"type":"object","properties":{"valores":{"type":"array","items":{"type":"integer"}}},"required":["valores"]}}}]
+   ```
+
+3. Para las dos últimas filas, define `call` como el objeto
+   `{"name":"totalizar","arguments":{"valores":[7,3,2]}}`.
+   En la tercera fila, agrega un turno `assistant` con el JSON serializado de
+   `call` como texto y un turno `user` con el texto `12`. En la cuarta, usa
+   `assistant` con contenido vacío y `tool_calls=[{"type":"function","function":call}]`,
+   seguido del rol `tool` con el texto `12`.
+4. En cada variante, renderiza una sola vez con `add_generation_prompt=True`
+   y `enable_thinking=False`. Envía los bytes UTF-8 al control de entrada sin
+   añadir un salto de línea al final.
+
+| Variante | Entrada en tokens | Código esperado |
+| --- | ---: | ---: |
+| Solo sistema y usuario | 22 342 | 0 |
+| Con definición de función | 22 486 | 0 |
+| Con definición e historial como texto | 22 522 | 0 |
+| Con definición e historial de herramientas | 22 529 | 1 |
+
+Al bajar la última variante a 22 307 repeticiones, la entrada ocupa exactamente
+22 528 tokens y el control devuelve 0. Las cifras dependen del ejemplo y de la
+plantilla. Vuelve a contar cada solicitud completa, incluida la respuesta de la
+herramienta, antes de enviarla al motor.
+
 ## Controles y entregas
 
 Desde una copia limpia de `qa/piloto-local`, verifica primero los dos controles con Python 3.12 o posterior.
