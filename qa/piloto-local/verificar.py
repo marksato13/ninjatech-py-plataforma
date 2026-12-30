@@ -11,6 +11,9 @@ class Pruebas(unittest.TestCase):
         resultado = resumen(eventos)
         self.assertIsInstance(resultado, dict)
         self.assertEqual(resultado, esperado)
+        # Al comparar diccionarios, False y True equivalen a 0 y 1.
+        for total in resultado.values():
+            self.assertNotIsInstance(total, bool)
         self.assertEqual(eventos, original)
         # True == 1 y 2.0 == 2 aunque la solución haya cambiado la entrada.
         for (_, antes), (_, despues) in zip(original, eventos):
@@ -48,6 +51,8 @@ class Pruebas(unittest.TestCase):
 
     def test_limites(self):
         self.comprobar([("x", -1), ("y", 0), ("z", 5), ("z", -2)], {"y": 0, "z": 5})
+        # Un cero conserva la suma anterior de la categoría.
+        self.comprobar([("arte", 3), ("arte", 0), ("cine", 1)], {"arte": 3, "cine": 1})
 
 
 if __name__ == "__main__":
