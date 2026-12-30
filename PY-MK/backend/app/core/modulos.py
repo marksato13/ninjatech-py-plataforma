@@ -72,6 +72,8 @@ LIBRES = frozenset({
     "dashboard-goals", "doc-types", "alerts", "audit-logs", "capsulas", "",
     # D-41: el buscador no es un módulo; comprueba el de cada tipo antes de juntar resultados.
     "search",
+    # D-45: avisos del portal. Solo para el cliente, y cada fuente aplica su propio alcance.
+    "client-notices",
 })
 
 # Con el módulo apagado, su listado sigue sirviendo para elegir por el nombre.

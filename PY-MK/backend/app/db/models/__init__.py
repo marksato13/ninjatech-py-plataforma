@@ -101,6 +101,7 @@ from app.db.models.work_order import Quote, QuoteItem, WorkEvent, WorkOrder, Wor
 from app.db.models.work_order_project import WorkOrderProject
 from app.db.models.time_entry import TimeEntry
 from app.db.models.work_order_rating import WorkOrderRating
+from app.db.models.client_notice_read import ClientNoticeRead
 from app.db.models.work_window import WorkWindow
 from app.db.models.user import User
 from app.db.models.user_certification import UserCertification
@@ -218,6 +219,7 @@ __all__ = [
     "WorkOrderProject",
     "TimeEntry",
     "WorkOrderRating",
+    "ClientNoticeRead",
     "WorkEvent",
     "CveInventoryCache",
 ]

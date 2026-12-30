@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "next/navigation";
 
 import {
   createSupportTicket,
@@ -40,6 +41,13 @@ export default function PortalTicketsPage() {
 function TicketsDelPortal() {
   const filtro = useFiltroUrl("abiertos");
   const [detail, setDetail] = useState<SupportTicketDetail | null>(null);
+  // D-45: un aviso abre su ticket con ?ticket=N. Al cerrarlo no se vuelve a abrir solo.
+  const pedido = Number(useSearchParams().get("ticket")) || 0;
+  const [descartado, setDescartado] = useState(0);
+  const desdeAviso = useQuery({
+    queryKey: QK.ticket(pedido), queryFn: () => getSupportTicket(pedido), enabled: pedido > 0 && descartado !== pedido,
+  });
+  const abierto = detail ?? (pedido > 0 && descartado !== pedido ? desdeAviso.data ?? null : null);
   const [createOpen, setCreateOpen] = useState(false);
   const [formKind, setFormKind] = useState<TicketKind>("incidencia");
   const [formSystem, setFormSystem] = useState("");
@@ -240,37 +248,37 @@ function TicketsDelPortal() {
       </Modal>
 
       <Modal
-        isOpen={!!detail}
-        title={detail ? `${detail.kind === "cambio" ? "Cambio" : "Ticket"} #${detail.id}` : "Detalle del ticket"}
-        onClose={() => setDetail(null)}
+        isOpen={!!abierto}
+        title={abierto ? `${abierto.kind === "cambio" ? "Cambio" : "Ticket"} #${abierto.id}` : "Detalle del ticket"}
+        onClose={() => { setDetail(null); setDescartado(pedido); }}
       >
-        {detail ? (
+        {abierto ? (
           <div className="page-stack">
             <div className={styles.etiquetasDetalle}>
-              <BadgeTipo kind={detail.kind} />
-              {nombreSistema(detail.system_id) ? <span className="badge badge-draft">{nombreSistema(detail.system_id)}</span> : null}
-              <AvisoGarantia ticket={detail} />
+              <BadgeTipo kind={abierto.kind} />
+              {nombreSistema(abierto.system_id) ? <span className="badge badge-draft">{nombreSistema(abierto.system_id)}</span> : null}
+              <AvisoGarantia ticket={abierto} />
             </div>
-            {detail.kind === "cambio" ? (
-              <CambioCliente key={detail.id} ticket={detail} onActualizado={(t) => setDetail({ ...detail, ...t })} />
+            {abierto.kind === "cambio" ? (
+              <CambioCliente key={abierto.id} ticket={abierto} onActualizado={(t) => setDetail({ ...abierto, ...t })} />
             ) : null}
             <div className="card-meta">
               <div>
                 <span className="card-label">Descripción</span>
-                <span>{detail.description || "-"}</span>
+                <span>{abierto.description || "-"}</span>
               </div>
               <div>
                 <span className="card-label">Resolución</span>
-                <span>{detail.resolution || "-"}</span>
+                <span>{abierto.resolution || "-"}</span>
               </div>
               <div>
                 <span className="card-label">Apertura</span>
-                <span>{fechaHora(detail.opened_at)}</span>
+                <span>{fechaHora(abierto.opened_at)}</span>
               </div>
             </div>
             <ConversacionTicket
-              key={detail.id}
-              ticket={detail}
+              key={abierto.id}
+              ticket={abierto}
               onActualizado={(t) => {
                 setDetail(t);
                 queryClient.invalidateQueries({ queryKey: QK.ticketsAll() });
