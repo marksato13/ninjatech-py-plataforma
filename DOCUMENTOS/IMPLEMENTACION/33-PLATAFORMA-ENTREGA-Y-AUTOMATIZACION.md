@@ -56,6 +56,14 @@ aceptó 22 527 y 22 528 tokens y detuvo la entrada de 22 529. Se reservaron
 2 048 tokens de salida en los tres casos. También detuvo seis entradas no válidas
 (vacía, UTF-8 incorrecto, BOM, CRLF, Ctrl+Z y NUL).
 
+En la [prueba con la plantilla del GGUF](../../qa/piloto-local/README.md#contar-una-llamada-con-su-respuesta)
+del 29/12/2026, el tokenizador y el control coincidieron en diez casos ficticios.
+Sin relleno, los dos mensajes iniciales ocuparon 34 tokens. La definición de la
+función elevó el total a 178. Con la llamada y su respuesta, el total llegó a 221.
+Con el mismo relleno, el historial como texto ocupó 22 522 tokens y el historial
+de herramientas ocupó 22 529. El control detuvo este último y aceptó las entradas
+de 22 527 y 22 528. La llamada fue simulada.
+
 Esta comprobación solo mide la entrada. Sigue pendiente probar la ventana completa
 durante la inferencia y verificar lo que envía cada agente en un entorno aislado.
 
