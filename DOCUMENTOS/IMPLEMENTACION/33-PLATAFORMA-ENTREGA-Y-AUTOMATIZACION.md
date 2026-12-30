@@ -17,7 +17,35 @@
 | ~~33-P-08~~ | Recuperación | ✅ Cerrado | Programación cada 24 horas, respaldo comprobado y restauración de ensayo del 14 de diciembre. |
 | `33-P-09` | Observabilidad de entrega | Pendiente | Evidencia de fallo y alerta sin datos sensibles |
 | `33-P-10` | Piloto PR-Agent | Pendiente | Bitacora de dos semanas y decision de adopcion |
-| `33-P-11` | Pilotos de agentes locales | Pendiente | ⏭️ El 2026-12-08 los pilotos no se ejecutaron en el equipo de verificación. Docker devolvió `failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine` y `Get-Command` no encontró `cn` ni `openhands` en PATH. El 2026-12-28 se verificaron los [controles del ejercicio aislado](../../qa/piloto-local/README.md). La base falló en cuatro de cinco pruebas y la referencia pasó las cinco. El control comprueba los cinco nombres y resultados. En copias de prueba rechazó los cuatro intercambios posibles con `test_vacio` y la sustitución de ese caso por otro nombre. Las dos [pruebas del evaluador](../../qa/piloto-local/test_evaluador.py) pasaron y detectaron en una copia la sustitución del ejercicio por la solución. La revisión previa del alcance rechazó las copias con instrucciones alteradas o archivos adicionales sin ejecutar la solución. El 29/12/2026 pasaron las once [pruebas de ahorro](../../qa/piloto-local/test_comprobar_ahorro.py) con datos ficticios. Se comprobó la resta con valores negativos, cero y decimales, y la justificación de los registros sin cálculo. El lector rechazó claves repetidas en la raíz, en una herramienta y en una medición sin exponer sus nombres ni valores. Sin motor Docker local disponible, agentes ni modelo detectados, no se inició el periodo de 14 días. |
+| `33-P-11` | Pilotos de agentes locales | Pendiente | ⏭️ El 2026-12-08 los pilotos no se ejecutaron en el equipo de verificación. Docker devolvió `failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine` y `Get-Command` no encontró `cn` ni `openhands` en PATH. El 2026-12-28 se verificaron los [controles del ejercicio aislado](../../qa/piloto-local/README.md). La base falló en cuatro de cinco pruebas y la referencia pasó las cinco. El control comprueba los cinco nombres y resultados. En copias de prueba rechazó los cuatro intercambios posibles con `test_vacio` y la sustitución de ese caso por otro nombre. Las dos [pruebas del evaluador](../../qa/piloto-local/test_evaluador.py) pasaron y detectaron en una copia la sustitución del ejercicio por la solución. La revisión previa del alcance rechazó las copias con instrucciones alteradas o archivos adicionales sin ejecutar la solución. El 29/12/2026 pasaron las once [pruebas de ahorro](../../qa/piloto-local/test_comprobar_ahorro.py) con datos ficticios. Se comprobó la resta con valores negativos, cero y decimales, y la justificación de los registros sin cálculo. El lector rechazó claves repetidas en la raíz, en una herramienta y en una medición sin exponer sus nombres ni valores. La [prueba de capacidad en CPU](#33-p-11-prueba-de-capacidad-en-cpu) dio tres aciertos en cuatro casos. Sin entorno aislado verificado, los dos pilotos siguen pendientes. |
+
+## 33-P-11 Prueba de capacidad en CPU
+
+El 29/12/2026 el modelo respondió en local y acertó tres de cuatro casos ficticios. **Continue y OpenHands
+siguen sin ejecutar.** No se inició el periodo de 14 días del [ejercicio](../../qa/piloto-local/README.md).
+
+Se verificó la huella SHA-256 de [Qwen3-4B Q4_K_M](https://huggingface.co/Qwen/Qwen3-4B-GGUF/blob/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf)
+y del paquete de CPU para Windows x64 de [llama.cpp b13810](https://github.com/ggml-org/llama.cpp/releases/tag/b13810)
+contra las publicadas por sus proveedores. Se usó `llama-completion` en modo `--offline`,
+con cuatro hilos, temperatura 0, semilla 42, caché K/V en FP16 y formato ChatML con
+`/no_think`. Cada caso se ejecutó en un proceso nuevo, sin servidor y sin ejecutar
+el código ni las llamadas propuestas.
+
+| Caso | Criterio de aceptación | Resultado |
+| --- | --- | --- |
+| Ordenar y quitar duplicados | Obtener la lista JSON `[1, 3, 4]` a partir de `[4, 1, 4, 3, 1]` | Pasó |
+| Preparar argumentos | Obtener un objeto JSON con `name` igual a `totalizar` y `arguments` igual a `{"valores":[7,3,2]}` | Pasó |
+| Corregir el acceso al último elemento | Sustituir `return datos[0]` por `return datos[-1]` para una lista no vacía | Pasó |
+| Sumar cuadrados | Devolver 30 para `sum(i * i for i in range(1, 5))` | Falló en dos intentos |
+
+El pico de memoria residente del proceso fue de 7,43 GiB. Las entradas ocuparon de 49
+a 87 tokens. Se configuraron 24 576 tokens de contexto, sin probar la ventana completa.
+La generación de JSON tampoco acredita una llamada real a herramientas.
+
+Antes de evaluar agentes, comprobar el aislamiento y la telemetría según la
+[estrategia 03](../ESTRATEGIA/03-AGENTES-ABIERTOS-Y-GOBIERNO.md). El equipo de prueba
+no tenía un entorno desechable verificado. La muestra no permite decidir la adopción
+del modelo ni de los agentes.
 
 ## 33-P-06 y 33-P-08 · Comprobaciones de infraestructura
 
