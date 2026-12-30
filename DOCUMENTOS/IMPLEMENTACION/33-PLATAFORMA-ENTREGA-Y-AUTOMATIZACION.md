@@ -69,6 +69,14 @@ durante la inferencia y verificar lo que envía cada agente en un entorno aislad
 
 ## 33-P-06 y 33-P-08 · Comprobaciones de infraestructura
 
+**33-P-08 · Constancia de solo lectura · 2026-12-30.** El
+[comando del operador](../../PY-MK/infra/respaldos/README.md#obtener-la-constancia-semanal)
+emite la verificación, el OK del mismo ciclo y los metadatos del archivo final.
+Desde `PY-MK/infra`, `python -B -m unittest discover -s tests -p test_collect_receipt.py -v`
+aprobó ocho pruebas con Docker simulado. Una prueba adicional con BusyBox
+y un archivo ficticio de 70 829 bytes produjo tres líneas coherentes.
+La revisión de producción sigue pendiente.
+
 **33-P-08 · Comprobación semanal del respaldo SQL · 2026-12-30.** La
 [guía de respaldos](../../PY-MK/infra/respaldos/README.md#comprobar-que-está-funcionando)
 explica cómo cotejar el último SQL con su registro y sus metadatos. Con
