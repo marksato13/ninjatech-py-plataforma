@@ -85,6 +85,19 @@ Queda por probar la ventana completa con generación y medir la latencia de cada
 agente en un entorno aislado. Los [dos pilotos](../../qa/piloto-local/README.md#registro-de-14-días)
 siguen pendientes.
 
+### Totales de minutos del ejercicio
+
+El 30/12/2026 se corrigieron tres falsos positivos en el
+[evaluador](../../qa/piloto-local/verificar.py). Python considera iguales
+`False` y `0`, así como `True` y `1`, al comparar diccionarios. El evaluador ahora
+rechaza los totales booleanos. También comprueba que sumar cero a tres minutos
+conserve los tres minutos.
+
+En Windows, las tres variantes erróneas pasaban los cinco casos antes del ajuste.
+Ahora fallan y las dos soluciones correctas conservan 5/5. Las cuatro pruebas de
+[control](../../qa/piloto-local/test_evaluador.py) pasaron con datos ficticios.
+Los pilotos de Continue y OpenHands siguen pendientes.
+
 ## 33-P-06 y 33-P-08 · Comprobaciones de infraestructura
 
 **33-P-08 · Vigencia al emitir la constancia · 2026-12-30.** El recolector

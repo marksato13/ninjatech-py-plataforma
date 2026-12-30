@@ -109,9 +109,11 @@ python -I -B verificar.py referencia.py
 | `base/resumen.py` | Fallan `test_acumular`, `test_limites`, `test_normalizar` y `test_tipos`. Pasa `test_vacio`. | 1 |
 | `referencia.py` | Pasan las cinco pruebas. | 0 |
 
-El CI comprueba estos resultados con los dos archivos del repositorio. Para repetir
-la comprobación desde la raíz, ejecuta el siguiente comando. Las dos pruebas deben
-pasar. Si el ejercicio inicial ya resuelve la tarea, la comprobación falla.
+El CI comprueba estos dos resultados y verifica que el evaluador rechace tres
+errores simulados. Dos devuelven `False` o `True` como total en lugar de `0` o `1`.
+El tercero borra la suma de una categoría cuando recibe un evento de cero minutos.
+Para repetir la comprobación desde la raíz, ejecuta el siguiente comando. Deben
+pasar las cuatro pruebas.
 
 ```sh
 python -I -B -m unittest discover -s qa/piloto-local -p test_evaluador.py -v
