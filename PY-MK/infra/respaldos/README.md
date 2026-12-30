@@ -94,9 +94,12 @@ python3 -I -B PY-MK/infra/respaldos/collect_receipt.py
 ```
 
 El [comando](collect_receipt.py) consulta el registro de las últimas 24 horas y
-lee los metadatos del archivo final con `stat` y `date`. No reinicia el
-contenedor ni abre el volcado. Comprueba el destino `/respaldos`, el mínimo
-predeterminado de 10 240 bytes, el tamaño exacto y la secuencia de fechas.
+lee los metadatos del archivo final con `stat` y `date`. Después consulta el
+registro otra vez. Si empezó otro respaldo SQL durante la consulta, espera
+a que termine y repite el comando. La vigencia se calcula al final.
+El comando no reinicia el contenedor ni abre el volcado. Comprueba el destino
+`/respaldos`, el mínimo predeterminado de 10 240 bytes, el tamaño exacto y la
+secuencia de fechas.
 Para interpretar el reloj del contenedor usa el desfase del archivo.
 Si el desfase cambió durante la copia, confirma los tiempos con el operador.
 

@@ -69,6 +69,13 @@ durante la inferencia y verificar lo que envía cada agente en un entorno aislad
 
 ## 33-P-06 y 33-P-08 · Comprobaciones de infraestructura
 
+**33-P-08 · Vigencia al emitir la constancia · 2026-12-30.** El recolector
+vuelve a consultar el registro tras leer los metadatos. En un ensayo con
+el productor y datos ficticios, emitió tres líneas para el mismo ciclo,
+incluso con adjuntos, y ninguna si empezó o falló otro respaldo SQL.
+Las diez pruebas del recolector también cubren la caducidad durante
+la consulta. Sigue pendiente la constancia de producción.
+
 **33-P-08 · Constancia de solo lectura · 2026-12-30.** El
 [comando del operador](../../PY-MK/infra/respaldos/README.md#obtener-la-constancia-semanal)
 emite la verificación, el OK del mismo ciclo y los metadatos del archivo final.

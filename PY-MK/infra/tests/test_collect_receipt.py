@@ -25,22 +25,23 @@ EXPECTED = f"{PAIR}\n{DATE} 70829 {NAME}"
 
 class ReceiptTests(unittest.TestCase):
     def collect(self, logs=LOG, info=INFO, date=DATE, now=NOW):
-        with patch.object(receipt, "docker", side_effect=[logs, info, date]):
+        with patch.object(receipt, "docker", side_effect=[logs, info, date, logs]):
             return receipt.collect(now)
 
     def test_reads_only_metadata_and_emits_three_lines(self):
         logs = LOG.replace("120000", "110000") + "\n" + LOG + "\n" + FILES + "\ntexto_privado"
-        with patch.object(receipt, "docker", side_effect=[logs, INFO, DATE]) as docker:
+        with patch.object(receipt, "docker", side_effect=[logs, INFO, DATE, logs]) as docker:
             self.assertEqual(receipt.collect(NOW), EXPECTED)
         prefix = ("exec", "-w", "/respaldos", "ninjasec-respaldos")
         self.assertEqual(docker.call_args_list, [
             call("logs", "--since", "24h", "ninjasec-respaldos"),
             call(*prefix, "stat", "-c", "%f %s %Y", NAME),
             call(*prefix, "date", "-r", NAME, "-Iseconds"),
+            call("logs", "--since", "24h", "ninjasec-respaldos"),
         ])
 
     def test_console_filters_logs_and_normalizes_offset(self):
-        responses = [LOG + "\n" + FILES, INFO, DATE.replace("-05:00", "-0500")]
+        responses = [LOG, INFO, DATE.replace("-05:00", "-0500"), LOG + "\n" + FILES]
         results = [subprocess.CompletedProcess([], 0, (text + "\n").encode()) for text in responses]
         out = io.StringIO()
         with patch.object(receipt.subprocess, "run", side_effect=results) as run, \
@@ -48,7 +49,7 @@ class ReceiptTests(unittest.TestCase):
             clock.now.return_value = NOW
             receipt.main()
         self.assertEqual(out.getvalue(), EXPECTED + "\n")
-        self.assertEqual(run.call_count, 3)
+        self.assertEqual(run.call_count, 4)
         for args, kwargs in run.call_args_list:
             self.assertEqual(args[0][0], "docker")
             self.assertEqual(kwargs["stderr"], subprocess.DEVNULL)
@@ -70,6 +71,17 @@ class ReceiptTests(unittest.TestCase):
             with self.subTest(logs=logs), self.assertRaises(ValueError):
                 self.collect(logs)
 
+    def test_cycle_changes_during_metadata_queries(self):
+        newer = LOG.replace("120000", "120100").replace("12:00:", "12:01:")
+        for last in (LOG + "\n" + START, LOG + "\n" + newer, subprocess.TimeoutExpired("docker", 30)):
+            with self.subTest(last=last), redirect_stdout(io.StringIO()) as out, \
+                    patch.object(receipt, "docker", side_effect=[LOG, INFO, DATE, last]), \
+                    patch.object(receipt, "datetime", wraps=datetime) as clock:
+                clock.now.return_value = NOW + timedelta(minutes=1)
+                with self.assertRaisesRegex(SystemExit, "^Sin constancia"):
+                    receipt.main()
+                self.assertEqual(out.getvalue(), "")
+
     def test_final_file(self):
         for info in ("", INFO.replace("81b4", "41ed"), INFO.replace("81b4", "a1ff"),
                      INFO.replace("70829", "70828"), INFO + "0", INFO + " extra"):
@@ -78,6 +90,15 @@ class ReceiptTests(unittest.TestCase):
         for size in ("10239", str(2**63)):
             with self.subTest(size=size), self.assertRaises(ValueError):
                 self.collect(LOG.replace("70829", size), INFO.replace("70829", size))
+
+    def test_receipt_expires_during_queries(self):
+        limit = MODIFIED + timedelta(hours=24)
+        responses = [LOG, INFO, DATE, LOG]
+        with patch.object(receipt, "docker", side_effect=responses) as docker, \
+                patch.object(receipt, "datetime", wraps=datetime) as clock:
+            clock.now.side_effect = lambda zone: limit if docker.call_count == 4 else NOW
+            with self.assertRaisesRegex(ValueError, "Ciclo vencido"):
+                receipt.collect()
 
     def test_dates_and_cutoff(self):
         limit = MODIFIED + timedelta(hours=24)
