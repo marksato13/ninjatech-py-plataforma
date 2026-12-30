@@ -83,13 +83,51 @@ find adjuntos-restaurados -type f | wc -l
 
 ## Comprobar que está funcionando
 
+Para la revisión semanal, consulta las últimas 24 horas en el servidor de
+producción. Los mensajes de rotación y de adjuntos pueden ocupar las últimas
+líneas del registro. Filtra los de la base sin reiniciar el contenedor.
+
 ```bash
-docker logs ninjasec-respaldos --tail 20
-ls -lh backups/
+(
+  set -o pipefail
+  sql='ninjasec-[0-9]{8}-[0-9]{6}\.sql\.gz'
+  docker logs --since 24h ninjasec-respaldos |
+    grep -E "^\[[0-9: -]+\] (verificado: $sql\.parcial \([0-9]+ bytes\)|OK: /respaldos/$sql)$"
+)
 ```
 
-Si no hay ningún `.sql.gz` de las últimas 24 horas, algo falla. Los `.parcial`
-sueltos son respaldos abortados: se pueden borrar.
+Busca el último `OK` de un `.sql.gz` y su `verificado` anterior para el mismo
+nombre con sufijo `.parcial`. Si falta una línea o falla el comando, deja la
+comprobación pendiente. El `OK` de un `.tar.gz` solo corresponde a los adjuntos.
+
+Sustituye el nombre del ejemplo por el del último `OK`, sin la ruta. Consulta
+el archivo final dentro del mismo contenedor para conservar la zona horaria
+del registro y obtener el tamaño exacto en bytes.
+
+```bash
+archivo=ninjasec-20261220-120000.sql.gz
+docker exec -w /respaldos ninjasec-respaldos stat -c '%F | %s | %n' "$archivo"
+docker exec -w /respaldos ninjasec-respaldos date -r "$archivo" -Iseconds
+```
+
+Comprueba que ambos comandos terminaron bien, que el archivo es regular
+y que los bytes coinciden con los de `verificado`. La modificación debe
+corresponder al mismo ciclo, entre el inicio que figura en el nombre y la
+verificación. Si la fecha es futura o tiene 24 horas o más, el respaldo
+queda sin acreditar.
+
+Conserva solo las dos líneas del registro y, en la tercera, la fecha de
+modificación con su desfase, los bytes y el nombre. Este ejemplo usa datos
+ficticios.
+
+```text
+[2026-12-20 12:00:05] verificado: ninjasec-20261220-120000.sql.gz.parcial (70829 bytes)
+[2026-12-20 12:00:06] OK: /respaldos/ninjasec-20261220-120000.sql.gz
+2026-12-20T12:00:04+00:00 70829 ninjasec-20261220-120000.sql.gz
+```
+
+Para comprobar que se puede recuperar la base, sigue
+la [prueba de restauración](#restaurar).
 
 ## 🔴 Lo que esto NO resuelve
 
