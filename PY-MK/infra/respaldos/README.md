@@ -83,6 +83,31 @@ find adjuntos-restaurados -type f | wc -l
 
 ## Comprobar que está funcionando
 
+### Obtener la constancia semanal
+
+En el servidor de producción, un operador con acceso autorizado a Docker
+puede ejecutar este comando desde la raíz del repositorio con Python 3.10
+o posterior.
+
+```bash
+python3 -I -B PY-MK/infra/respaldos/collect_receipt.py
+```
+
+El [comando](collect_receipt.py) consulta el registro de las últimas 24 horas y
+lee los metadatos del archivo final con `stat` y `date`. No reinicia el
+contenedor ni abre el volcado. Comprueba el destino `/respaldos`, el mínimo
+predeterminado de 10 240 bytes, el tamaño exacto y la secuencia de fechas.
+Para interpretar el reloj del contenedor usa el desfase del archivo.
+Si el desfase cambió durante la copia, confirma los tiempos con el operador.
+
+Con código cero, guarda solo las tres líneas de la salida para la revisión.
+Si hay un ciclo SQL posterior sin terminar, el archivo tiene 24 horas o más
+o falla una consulta, el comando devuelve un error sin imprimir constancia.
+Revisa el último intento antes de repetir la consulta. Este control no
+comprueba la restauración ni el estado de los adjuntos.
+
+### Comprobación manual
+
 Para la revisión semanal, consulta las últimas 24 horas en el servidor de
 producción. Los mensajes de rotación y de adjuntos pueden ocupar las últimas
 líneas del registro. Filtra los de la base sin reiniciar el contenedor.
@@ -96,6 +121,8 @@ líneas del registro. Filtra los de la base sin reiniciar el contenedor.
 )
 ```
 
+Antes de aceptar el resultado, descarta que otro intento de la base haya
+empezado o fallado después. El filtro solo muestra verificaciones y éxitos.
 Busca el último `OK` de un `.sql.gz` y su `verificado` anterior para el mismo
 nombre con sufijo `.parcial`. Si falta una línea o falla el comando, deja la
 comprobación pendiente. El `OK` de un `.tar.gz` solo corresponde a los adjuntos.
