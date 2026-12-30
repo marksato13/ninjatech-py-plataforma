@@ -69,6 +69,15 @@ durante la inferencia y verificar lo que envía cada agente en un entorno aislad
 
 ## 33-P-06 y 33-P-08 · Comprobaciones de infraestructura
 
+**33-P-08 · Comprobación semanal del respaldo SQL · 2026-12-30.** La
+[guía de respaldos](../../PY-MK/infra/respaldos/README.md#comprobar-que-está-funcionando)
+explica cómo cotejar el último SQL con su registro y sus metadatos. Con
+datos ficticios, el filtro de BusyBox conservó las dos líneas del SQL y
+descartó otras 33, incluidos los avisos de adjuntos y rotación. Para un
+archivo de 70 829 bytes, `ls -lh` mostró `69.2K` y `stat` devolvió `70829`.
+La prueba local cubrió el filtro, la fecha y el tamaño. La comprobación
+del respaldo de producción sigue pendiente.
+
 **33-P-08 · Publicación del respaldo SQL · 2026-12-24.** En 64588c7e se
 reprodujeron dos falsos `OK` al fallar el renombrado y al existir un directorio
 en el destino. Las pruebas ahora exigen que en ambos casos se informe el error
