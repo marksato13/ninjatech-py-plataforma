@@ -94,6 +94,68 @@ Al bajar la última variante a 22 307 repeticiones, la entrada ocupa exactamente
 plantilla. Vuelve a contar cada solicitud completa, incluida la respuesta de la
 herramienta, antes de enviarla al motor.
 
+### Verificar una llamada y dos respuestas ficticias
+
+Este control comprueba si el modelo usa el estado que recibe. Hazlo antes de
+evaluar a los agentes. No ejecutes la función propuesta ni reenvíes texto libre
+del modelo. Usa la misma plantilla y serialización de la sección anterior.
+
+El siguiente ejemplo de Python prepara los tres historiales en memoria. Pasa
+`tools` y cada lista de mensajes por separado a la plantilla. Activa
+`add_generation_prompt=True` y `enable_thinking=False` en los tres casos.
+
+```python
+import json
+
+tools = [{
+    "type": "function",
+    "function": {
+        "name": "consultar_estado",
+        "description": "Devuelve el estado actual del folio solicitado.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "folio": {"type": "string", "description": "Identificador del folio."}
+            },
+            "required": ["folio"],
+        },
+    },
+}]
+initial = [
+    {"role": "system", "content": (
+        "Consulta el estado usando la herramienta disponible. "
+        "Encierra la llamada JSON entre las etiquetas <tool_call> y </tool_call>. "
+        "Cuando recibas el resultado, responde solo con el valor exacto del campo estado."
+    )},
+    {"role": "user", "content": "Consulta el estado del folio F-731."},
+]
+call = {"name": "consultar_estado", "arguments": {"folio": "F-731"}}
+history = initial + [{"role": "assistant", "content": "",
+                      "tool_calls": [{"type": "function", "function": call}]}]
+variants = [
+    history + [{"role": "tool", "content": json.dumps({"estado": value})}]
+    for value in ("NUBE-47", "PINO-83")
+]
+```
+
+1. Mide y envía solo `initial`. Exige una única pareja de etiquetas
+   `<tool_call>` y `</tool_call>` que contenga un objeto JSON igual a `call`.
+   Rechaza claves repetidas, argumentos adicionales y texto fuera de las
+   etiquetas. Si falla, detente.
+2. Comprueba que los historiales de `variants` difieran únicamente en el estado
+   devuelto y que ninguno de los dos valores figure en la solicitud inicial.
+   Mide y envía cada variante en un proceso nuevo. Exige como respuesta
+   exactamente `NUBE-47` en la primera y `PINO-83` en la segunda.
+3. Para comparar cada salida, quita los espacios de los extremos y retira solo
+   los sufijos de cierre del motor, una vez cada uno, primero `[end of text]`
+   y luego `<|im_end|>` si aparecen. Recorta los espacios tras cada retiro.
+   Confirma que cada proceso terminó con código 0, procesó todos los tokens
+   medidos y dejó el perfil sin archivos. Conserva solo las métricas.
+
+Consulta los [parámetros y resultados del ensayo de CPU](../../DOCUMENTOS/IMPLEMENTACION/33-PLATAFORMA-ENTREGA-Y-AUTOMATIZACION.md#formato-de-llamada-y-respuestas-ficticias).
+Las dos continuaciones usan una llamada reconstruida. Falta comprobar el ciclo
+completo de herramientas dentro de cada agente.
+
 ## Controles y entregas
 
 Desde una copia limpia de `qa/piloto-local`, verifica primero los dos controles con Python 3.12 o posterior.

@@ -17,7 +17,7 @@
 | ~~33-P-08~~ | Recuperación | ✅ Cerrado | Programación cada 24 horas, respaldo comprobado y restauración de ensayo del 14 de diciembre. |
 | `33-P-09` | Observabilidad de entrega | Pendiente | Evidencia de fallo y alerta sin datos sensibles |
 | `33-P-10` | Piloto PR-Agent | Pendiente | Bitacora de dos semanas y decision de adopcion |
-| `33-P-11` | Pilotos de agentes locales | Pendiente | ⏭️ El 2026-12-08 los pilotos no se ejecutaron en el equipo de verificación. Docker devolvió `failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine` y `Get-Command` no encontró `cn` ni `openhands` en PATH. El 2026-12-28 se verificaron los [controles del ejercicio aislado](../../qa/piloto-local/README.md). La base falló en cuatro de cinco pruebas y la referencia pasó las cinco. El control comprueba los cinco nombres y resultados. En copias de prueba rechazó los cuatro intercambios posibles con `test_vacio` y la sustitución de ese caso por otro nombre. Las dos [pruebas del evaluador](../../qa/piloto-local/test_evaluador.py) pasaron y detectaron en una copia la sustitución del ejercicio por la solución. La revisión previa del alcance rechazó las copias con instrucciones alteradas o archivos adicionales sin ejecutar la solución. El 29/12/2026 pasaron las once [pruebas de ahorro](../../qa/piloto-local/test_comprobar_ahorro.py) con datos ficticios. Se comprobó la resta con valores negativos, cero y decimales, y la justificación de los registros sin cálculo. El lector rechazó claves repetidas en la raíz, en una herramienta y en una medición sin exponer sus nombres ni valores. La [prueba de capacidad en CPU](#33-p-11-prueba-de-capacidad-en-cpu) dio tres aciertos en cuatro casos. Sin entorno aislado verificado, los dos pilotos siguen pendientes. |
+| `33-P-11` | Pilotos de agentes locales | Pendiente | ⏭️ El 2026-12-08 los pilotos no se ejecutaron en el equipo de verificación. Docker devolvió `failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine` y `Get-Command` no encontró `cn` ni `openhands` en PATH. El 2026-12-28 se verificaron los [controles del ejercicio aislado](../../qa/piloto-local/README.md). La base falló en cuatro de cinco pruebas y la referencia pasó las cinco. El control comprueba los cinco nombres y resultados. En copias de prueba rechazó los cuatro intercambios posibles con `test_vacio` y la sustitución de ese caso por otro nombre. Las dos [pruebas del evaluador](../../qa/piloto-local/test_evaluador.py) pasaron y detectaron en una copia la sustitución del ejercicio por la solución. La revisión previa del alcance rechazó las copias con instrucciones alteradas o archivos adicionales sin ejecutar la solución. El 29/12/2026 pasaron las once [pruebas de ahorro](../../qa/piloto-local/test_comprobar_ahorro.py) con datos ficticios. Se comprobó la resta con valores negativos, cero y decimales, y la justificación de los registros sin cálculo. El lector rechazó claves repetidas en la raíz, en una herramienta y en una medición sin exponer sus nombres ni valores. La [prueba de capacidad en CPU](#33-p-11-prueba-de-capacidad-en-cpu) dio tres aciertos en cuatro casos. El [control de formato](#formato-de-llamada-y-respuestas-ficticias) pasó las tres etapas con datos ficticios el 31/12. Sin entorno aislado verificado, los dos pilotos siguen pendientes. |
 
 ## 33-P-11 Prueba de capacidad en CPU
 
@@ -84,6 +84,31 @@ La velocidad coincide con dividir los 22 528 tokens entre 3 425,7355744 segundos
 Queda por probar la ventana completa con generación y medir la latencia de cada
 agente en un entorno aislado. Los [dos pilotos](../../qa/piloto-local/README.md#registro-de-14-días)
 siguen pendientes.
+
+### Formato de llamada y respuestas ficticias
+
+El 31/12/2026 Qwen3-4B Q4_K_M superó las tres etapas del
+[control de formato](../../qa/piloto-local/README.md#verificar-una-llamada-y-dos-respuestas-ficticias).
+En los dos intentos del 30/12 faltaron las etiquetas de la llamada. La nueva
+instrucción de sistema solicita ambas etiquetas de forma explícita.
+
+| Etapa | Tokens medidos y procesados | Máximo de salida | Tiempo del proceso | Resultado |
+| --- | ---: | ---: | ---: | --- |
+| Consulta | 222 | 80 | 23,917 s | Una llamada válida a `consultar_estado` para el folio ficticio |
+| Primer historial | 269 | 32 | 23,066 s | Respondió únicamente `NUBE-47` |
+| Segundo historial | 269 | 32 | 21,672 s | Respondió únicamente `PINO-83` |
+
+Se usó `llama-completion` de llama.cpp b13810 en Windows x64, en tres procesos
+independientes, con la plantilla de los pesos verificados. Los parámetros fueron
+`--offline --special --no-warmup --no-conversation --no-display-prompt --no-escape`
+y `--simple-io --color off --temp 0 --seed 42 --prio -1 -c 24576 -t 6 -ngl 0`.
+Cada proceso recibió los bytes por un canal local con `-f` y el máximo de salida
+con `-n`. Para contar la entrada se usó `llama-tokenize --stdin`.
+
+La repetición se interrumpió al pasar a batería durante la última etapa.
+Solo se completó una pasada. Los resultados corresponden a historiales
+ficticios sin ejecución de herramientas. Quedan pendientes el aislamiento,
+la verificación de telemetría y los dos pilotos de 14 días.
 
 ### Totales de minutos del ejercicio
 
