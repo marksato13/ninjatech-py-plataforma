@@ -82,6 +82,7 @@ export const QK = {
 
   // Alerts
   allAlerts:       ()                          => ["alerts"]                     as const,
+  clientNotices:   ()                          => ["client-notices"]             as const,
   alerts:          (clientId?: number)         => ["alerts", clientId]           as const,
   alertThresholds: (userId: number)            => ["alert-thresholds", userId]   as const,
 

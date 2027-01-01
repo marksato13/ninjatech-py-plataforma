@@ -58,7 +58,7 @@ SE_VACIAN = frozenset({
     "risk_vulnerabilities", "risks", "security_events", "security_reviews", "service_requests", "service_revisions", "solution_leads", "solution_projects",
     "solutions", "study_enrollments", "study_progress", "study_repo_access_requests", "support_ticket_events", "support_tickets", "task_reviews",
     "ticket_links", "user_certifications", "user_lines", "user_module_blocks", "user_capabilities", "user_skills", "work_events", "order_deliveries", "work_order_projects", "work_orders", "work_requests",
-    "work_windows", "time_entries", "work_order_ratings",
+    "work_windows", "time_entries", "work_order_ratings", "client_notice_reads",
 })
 
 # Columnas con las que se reconoce una fila en el ensayo.

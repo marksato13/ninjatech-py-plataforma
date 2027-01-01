@@ -96,7 +96,7 @@ test("Tickets: cerrar, cambiar de tipo o reabrir no borra el ticket a medio escr
 });
 
 test("Tickets: mientras cargan los sistemas no dice que no hay ninguno", async () => {
-  const t = await montar("app/(portal)/portal/tickets/page.tsx", { api: { ...api, getClientSystems: () => new Promise(() => {}) }, reales });
+  const t = await tickets({}, { datos: { getClientSystems: () => new Promise(() => {}) } });
   // La consulta de sistemas nunca termina: el resto ya respondió.
   t.render();
   const html = await t.press("Pedir un cambio");
@@ -132,4 +132,18 @@ test("Tickets: sin resultados ofrece quitar los filtros; sin tickets lo dice sin
   const vacio = (await tickets({}, { q: "q=zzz" })).render();
   assert.match(vacio, /Todavía no tienes tickets/);
   assert.doesNotMatch(vacio, /Sin resultados/);
+});
+
+// D-45: un aviso abre su ticket con ?ticket=N; al cerrarlo no se vuelve a abrir solo.
+test("Tickets: ?ticket=N abre ese ticket y cerrarlo lo deja cerrado", async () => {
+  const detalle = { id: 11, kind: "incidencia", title: "La impresora no imprime", status: "open", priority: "medium",
+    system_id: null, description: "No sale nada", resolution: null, opened_at: "2026-12-29T15:00:00", events: [] };
+  const t = await tickets({}, { q: "ticket=11", datos: { getSupportTicket: detalle } });
+  let html = await t.refresh();
+  assert.match(html, /<dialog open="" title="Ticket #11">/);
+  assert.match(html, /No sale nada/);
+  assert.deepEqual(t.llamadas.find(([n]) => n === "getSupportTicket"), ["getSupportTicket", [11]]);
+  t.modals.get("Ticket #11")();
+  html = t.render();
+  assert.doesNotMatch(html, /<dialog/);
 });

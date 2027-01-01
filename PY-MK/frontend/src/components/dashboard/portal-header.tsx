@@ -6,6 +6,7 @@ import { UserMenu } from "./user-menu";
 import { usePortalUser } from "./portal-guard";
 import { clientNavItems } from "./portal-sidebar";
 import { Buscador } from "./buscador";
+import { AvisosCliente } from "@/components/portal/avisos-cliente";
 
 export function PortalHeader({ onToggleSidebar, expanded }: { onToggleSidebar?: () => void; expanded: boolean }) {
   const user = usePortalUser();
@@ -22,7 +23,7 @@ export function PortalHeader({ onToggleSidebar, expanded }: { onToggleSidebar?: 
       title={title ?? home}
       expanded={expanded}
       onToggle={onToggleSidebar}
-      actions={partner ? undefined : <Buscador />}
+      actions={partner ? undefined : <><AvisosCliente /><Buscador /></>}
     >
       <UserMenu
         name={user.name || user.full_name || user.email}
