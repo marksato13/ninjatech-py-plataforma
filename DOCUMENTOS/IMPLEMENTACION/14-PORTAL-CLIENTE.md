@@ -117,6 +117,18 @@
 | ~~14-P-05~~ | ~~Entregables por revisar en el inicio~~ | ✅ El inicio muestra solo entregables activos y visibles para el cliente sin decisión, con enlace a Documentos. Conserva tickets, distingue errores de cada fuente de un estado vacío y no promete avisos automáticos. |
 | ~~14-P-06~~ | ~~Conservar documentos ante fallos auxiliares~~ | ✅ Integrado en #334 (`39b4f62`). Regresión en `PY-MK/frontend/tests/portal-documentos.mjs`. Fallos de proyectos o tipos conservan el listado y sus acciones, con aviso y solo filtros disponibles. Un fallo del listado o del usuario sigue mostrando error de carga. Con ambos catálogos la gestión existente conserva su funcionamiento. Ver evidencia debajo. |
 
+### 14-P-06 · Pruebas de documentos en Windows (2027-01-01)
+
+El cargador de `tests/portal-documentos.mjs` compara las rutas relativas con prefijos escritos con `/`. En Windows, `path.relative` devuelve separadores `\`. Los componentes reales quedaban fuera de la lista y los 20 casos fallaban. El cargador normaliza los separadores antes de comparar, igual que `tests/soporte/pantalla.mjs`.
+
+| Comprobación en Windows con Node 24.22.1 | Resultado |
+|---|---|
+| Antes del cambio | ❌ `TypeError: Cannot read properties of null (reading 'length')` en los 20 casos. |
+| `node --test --test-isolation=none tests/portal-documentos.mjs` | ✅ `ℹ pass 20`, `ℹ fail 0`. |
+| ESLint sobre el archivo con `--max-warnings=0` | ✅ Código 0, sin salida. |
+
+El entorno local bloqueó los procesos secundarios del ejecutor de Node (`spawn EPERM`). Al ejecutar el mismo comando de prueba por separado para cada uno de los 98 archivos, pasaron 818 casos sin omisiones.
+
 ### 14-P-06 · Refresco de documentos (2026-12-07)
 
 Un fallo de red, HTTP 408, 429 o 5xx permite consultar la última lista cargada y reintentar. Una denegación en el listado, el usuario o los catálogos oculta los documentos y la vista previa. El dossier se deshabilita mientras alguna consulta tenga error.

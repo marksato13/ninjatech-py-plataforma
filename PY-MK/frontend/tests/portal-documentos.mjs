@@ -27,7 +27,7 @@ const REALES = ['components/portal/documentos/', 'components/ui/query-state', 'c
 function resolver(name, parent) {
   const base = name.startsWith('@/') ? path.join(SRC, name.slice(2)) : name.startsWith('.') ? path.resolve(path.dirname(parent), name) : null;
   if (!base) return null;
-  const rel = path.relative(SRC, base);
+  const rel = path.relative(SRC, base).split(path.sep).join("/");
   if (!REALES.some((prefix) => rel.startsWith(prefix))) return null;
   return ['.tsx', '.ts', ''].map((ext) => base + ext).find((file) => fs.existsSync(file) && fs.statSync(file).isFile());
 }
