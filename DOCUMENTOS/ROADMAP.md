@@ -32,7 +32,7 @@
 
 ## Controles antes de promover una versión
 
-Seguir el [orden de entrega](PLANIFICACION/33-PLATAFORMA-ENTREGA-Y-AUTOMATIZACION.md). Primero acreditar un PR de npm de Dependabot (`33-P-05`) y ensayar la reversión de la misma versión en staging (`33-P-06`). Conservar la evidencia de restauración de `33-P-08`. Verificar las protecciones de producción (`33-P-07`) y las alertas ante fallos (`33-P-09`) antes de promover. Los pilotos de agentes (`33-P-10` y `33-P-11`) vienen después.
+Seguir el [orden de entrega](PLANIFICACION/33-PLATAFORMA-ENTREGA-Y-AUTOMATIZACION.md). Dependabot ya cubre los tres ecosistemas ([`33-P-05`](IMPLEMENTACION/33-PLATAFORMA-ENTREGA-Y-AUTOMATIZACION.md#evidencia-de-33-p-05)). Sigue pendiente ensayar la reversión de la misma versión en staging (`33-P-06`). Conservar la evidencia de restauración de `33-P-08`. Verificar las protecciones de producción (`33-P-07`) y las alertas ante fallos (`33-P-09`) antes de promover. Los pilotos de agentes (`33-P-10` y `33-P-11`) vienen después.
 
 Comprobar el CI del cambio exacto, el acceso y los datos por organización, las copias y la recuperación en el entorno de destino. La fusión y la publicación requieren autorización humana. [Verificación y evidencia](IMPLEMENTACION/33-PLATAFORMA-ENTREGA-Y-AUTOMATIZACION.md).
 

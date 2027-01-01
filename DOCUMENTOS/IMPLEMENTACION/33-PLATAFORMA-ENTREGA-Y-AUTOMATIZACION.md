@@ -11,7 +11,7 @@
 | ~~33-P-02~~ | ~~Calidad y determinismo~~ | ✅ **Cerrado** | Python 3.12 y **Node 24 LTS** (antes Node 20, cambio `df5b9ba`); dependencias directas fijadas en `PY-MK/backend/requirements.txt:1-21` (`dfcd79a`), `npm ci` con `package-lock.json`, lint, tests y build en `.github/workflows/ci.yml:39-88`. PR verde histórica `32688994382`. |
 | ~~33-P-03~~ | ~~Gate de secretos~~ | ✅ **Cerrado** | Gitleaks bloqueante en `.github/workflows/security.yml:12-24`, llamado desde `.github/workflows/ci.yml:253-255`. Política de falsos positivos y revisión de exclusiones en `DOCUMENTOS/ESTRATEGIA/01-CI-Y-CONTROLES-DE-PR.md:46,83-85,124`. Commit `f00c35f`; PR verde documentada `32688994382`. |
 | ~~33-P-04~~ | ~~SAST y supply chain~~ | ✅ **Cerrado** | Semgrep CE falla ante hallazgos de las reglas locales y Trivy bloquea `HIGH,CRITICAL` (`.github/workflows/security.yml:26-59`). Commit `f00c35f`; PR verde documentada `32688994382`. |
-| `33-P-05` | Gestión de dependencias | 🟡 Parcial · npm pendiente | Dependabot abrió PR para Python y GitHub Actions. La [revisión de npm del 01/12](https://github.com/marksato13/py-00/actions/runs/46624796277) terminó sin actualizaciones. Falta un PR de npm a `develop`. |
+| ~~33-P-05~~ | ~~Gestión de dependencias~~ | ✅ **Cerrado** | Dependabot abrió PR a `develop` para Python (#228), GitHub Actions (#227) y npm ([#658](https://github.com/marksato13/ninjatech-py-plataforma/pull/658)). [Evidencia de los tres ecosistemas](#evidencia-de-33-p-05). |
 | `33-P-06` | Versión y staging | 🟡 Staging privado validado parcialmente | SHA `714a2b265d7a9e95f45dbc40f5f67177637a32fb`; Caddy, frontend, backend y PostgreSQL sanos; falta validar rollback sin reconstruir otra rama |
 | `33-P-07` | Producción protegida | Pendiente | Entorno GitHub, aprobacion, deploy runner y health check |
 | ~~33-P-08~~ | Recuperación | ✅ Cerrado | Programación cada 24 horas, respaldo comprobado y restauración de ensayo del 14 de diciembre. |
@@ -222,23 +222,29 @@ PUERTA_CI_EXIT=0
 
 ⏭️ Sin ejecución local en Linux. La ejecución de Ubuntu se comprueba en el paso **Probar el frontend** de GitHub Actions del PR. Los controles negativos se hicieron solo en copias locales para no introducir fallos deliberados en GitHub.
 
-## Evidencia parcial de 33-P-05 · 2026-12-08
+## Evidencia de 33-P-05
 
-La [configuración de Dependabot](../../.github/dependabot.yml) incluye los tres ecosistemas con destino a `develop`. La consulta de PR de `app/dependabot` en todos los estados devolvió los dos siguientes.
+La [configuración de Dependabot](../../.github/dependabot.yml) incluye los tres ecosistemas con destino a `develop`. El 08/12/2026 ya había PR de Python y GitHub Actions. La revisión mensual del 01/01/2027 completó la evidencia de npm.
 
 | Ecosistema | PR revisable | Verificación |
 | --- | --- | --- |
 | Python (`pip`) | [#228](https://github.com/marksato13/ninjasec-platform/pull/228), integrado en `d817d07` | ✅ Los nueve [controles de #228](https://github.com/marksato13/ninjasec-platform/pull/228/checks) devolvieron `SUCCESS`. |
 | GitHub Actions | [#227](https://github.com/marksato13/ninjasec-platform/pull/227), integrado en `a05b22c` | ✅ Los nueve [controles de #227](https://github.com/marksato13/ninjasec-platform/pull/227/checks) devolvieron `SUCCESS`. |
-| Node (`npm`) | Pendiente para `/PY-MK/frontend` | ✅ [Revisión mensual](https://github.com/marksato13/py-00/actions/runs/46624796277/job/142563567613) completada. ⏭️ Sin PR generado, no hubo controles de PR que verificar. |
+| Node (`npm`) | [#658](https://github.com/marksato13/ninjatech-py-plataforma/pull/658), integrado en [`411a15a8`](https://github.com/marksato13/ninjatech-py-plataforma/commit/411a15a852a72f84e55039d1824f3016b786ab90) | ✅ Los siete controles de [CI](https://github.com/marksato13/ninjatech-py-plataforma/actions/runs/53124203521) y el de [GitFlow](https://github.com/marksato13/ninjatech-py-plataforma/actions/runs/53124203493) devolvieron `SUCCESS`. ⏭️ La prueba de enlaces en producción solo se ejecuta a pedido. |
 
-En ambos PR, GitHub registró `SUCCESS` en `Backend tests`, `Cerrar issue de la tarea`, `GitFlow / origen`, `Frontend build`, `Contrato OpenAPI`, `Security / Gitleaks`, `Security / Semgrep CE`, `Security / Trivy filesystem` y `E2E · Playwright`.
+En #227 y #228, GitHub registró `SUCCESS` en `Backend tests`, `Cerrar issue de la tarea`, `GitFlow / origen`, `Frontend build`, `Contrato OpenAPI`, `Security / Gitleaks`, `Security / Semgrep CE`, `Security / Trivy filesystem` y `E2E · Playwright`.
 
 ### npm · Comprobación del 23/12/2026
 
-El 01/12/2026 Dependabot revisó `develop` en [`7844135`](https://github.com/marksato13/py-00/commit/78441358624772c7b0be14e0968ab5cb1ce7d802). El trabajo terminó con `SUCCESS` y registró `Nothing to update` para los grupos `frontend-produccion` y `frontend-desarrollo`. El resultado corresponde a esa revisión. El manifiesto y el archivo de bloqueo cambiaron después.
+El 01/12/2026 [Dependabot revisó](https://github.com/marksato13/py-00/actions/runs/46624796277/job/142563567613) `develop` en [`7844135`](https://github.com/marksato13/py-00/commit/78441358624772c7b0be14e0968ab5cb1ce7d802). El trabajo terminó con `SUCCESS` y registró `Nothing to update` para los grupos `frontend-produccion` y `frontend-desarrollo`. El resultado corresponde a esa revisión. El manifiesto y el archivo de bloqueo cambiaron después.
 
-El [merge de agosto](https://github.com/marksato13/py-00/commit/d91fc88022c6cc4053227c68f1c83bafc1ca738b) actualizó `@xyflow/react` de `^12.11.2` a `^12.11.3` con la configuración semanal anterior. Para cerrar `33-P-05`, registrar el próximo PR de Dependabot para npm dirigido a `develop` con la [configuración mensual](https://github.com/marksato13/py-00/commit/25c3addea0857c01a20e40bb5360b9a1fc423a6d) y verificar sus controles.
+El [merge de agosto](https://github.com/marksato13/py-00/commit/d91fc88022c6cc4053227c68f1c83bafc1ca738b) actualizó `@xyflow/react` de `^12.11.2` a `^12.11.3` con la configuración semanal anterior. En diciembre quedaba por comprobar un PR de npm a `develop` con la [configuración mensual](https://github.com/marksato13/py-00/commit/25c3addea0857c01a20e40bb5360b9a1fc423a6d) y sus controles.
+
+### npm · Cierre del 01/01/2027
+
+La [revisión mensual](https://github.com/marksato13/ninjatech-py-plataforma/actions/runs/53124009805) de `/PY-MK/frontend` partió de [`f8910cad`](https://github.com/marksato13/ninjatech-py-plataforma/commit/f8910cad8177b08271b954e8b344c6fa00bfe312). Dependabot abrió [#658](https://github.com/marksato13/ninjatech-py-plataforma/pull/658) para `frontend-produccion` y [#660](https://github.com/marksato13/ninjatech-py-plataforma/pull/660) para `frontend-desarrollo`. En [`7f7290d1`](https://github.com/marksato13/ninjatech-py-plataforma/pull/658/commits/7f7290d1b94094f07549cd91b1ef0043d27b611c), #658 solo modificó `package.json` y `package-lock.json`. Incluyó los tipos de Three.js junto con la biblioteca.
+
+Tras actualizar la rama de #660 sobre `411a15a8`, el [CI](https://github.com/marksato13/ninjatech-py-plataforma/actions/runs/53144534237) y [GitFlow](https://github.com/marksato13/ninjatech-py-plataforma/actions/runs/53144664464) aprobaron [`b8b19a2d`](https://github.com/marksato13/ninjatech-py-plataforma/commit/b8b19a2d1345a01adfee48a9604a7ef1d45b287c). Las cuatro dependencias de desarrollo se integraron en [`05a8e603`](https://github.com/marksato13/ninjatech-py-plataforma/commit/05a8e6036814975b20a616f8769b0c22f1bf88fd).
 
 ## Reglas de implementacion
 
